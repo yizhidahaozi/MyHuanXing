@@ -1,8 +1,8 @@
-package org.openlocus.app.xposed.hooks
+package com.myqinglu.app.xposed.hooks
 
-import org.openlocus.app.data.JOYSTICK_SPEED_ACCURACY
-import org.openlocus.app.data.JOYSTICK_STALE_MS
-import org.openlocus.app.data.model.JoystickState
+import com.myqinglu.app.data.JOYSTICK_SPEED_ACCURACY
+import com.myqinglu.app.data.JOYSTICK_STALE_MS
+import com.myqinglu.app.data.model.JoystickState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

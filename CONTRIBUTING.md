@@ -1,6 +1,6 @@
-# Contributing to OpenLocus
+# Contributing to My轻路
 
-OpenLocus 是 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 的 MIT 派生项目。提交改动前：
+My轻路 是 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 的 MIT 派生项目。提交改动前：
 
 - 用 `./gradlew :app:assembleDebug`（Windows 可用 `gradlew.bat`）确认能编译通过；需要 JDK 21 与 Android SDK Platform 36。
 - 保留 `LICENSE` 中的上游版权声明与许可全文，不要在源码里删除署名注释。

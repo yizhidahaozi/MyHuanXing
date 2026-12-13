@@ -1,7 +1,7 @@
-package org.openlocus.app.data.model
+package com.myqinglu.app.data.model
 
-import org.openlocus.app.data.EncodedPolyline
-import org.openlocus.app.manager.route.RouteEditor
+import com.myqinglu.app.data.EncodedPolyline
+import com.myqinglu.app.manager.route.RouteEditor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,4 +1,4 @@
-package org.openlocus.app.manager.joystick
+package com.myqinglu.app.manager.joystick
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

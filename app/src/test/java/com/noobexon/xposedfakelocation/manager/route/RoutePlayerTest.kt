@@ -1,4 +1,4 @@
-package org.openlocus.app.manager.route
+package com.myqinglu.app.manager.route
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

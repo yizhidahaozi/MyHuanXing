@@ -1,4 +1,4 @@
-package org.openlocus.app
+package com.myqinglu.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

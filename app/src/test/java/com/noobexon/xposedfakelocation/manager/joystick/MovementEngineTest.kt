@@ -1,9 +1,9 @@
-package org.openlocus.app.manager.joystick
+package com.myqinglu.app.manager.joystick
 
-import org.openlocus.app.data.GeoMath
-import org.openlocus.app.data.model.JoystickMode
-import org.openlocus.app.data.model.JoystickPreset
-import org.openlocus.app.data.model.JoystickSettings
+import com.myqinglu.app.data.GeoMath
+import com.myqinglu.app.data.model.JoystickMode
+import com.myqinglu.app.data.model.JoystickPreset
+import com.myqinglu.app.data.model.JoystickSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

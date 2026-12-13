@@ -1,0 +1,22 @@
+package com.myqinglu.app.manager.ui.map
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import com.myqinglu.app.data.MAP_SOURCE_AMAP
+import com.myqinglu.app.data.MAP_SOURCE_AUTO
+import com.myqinglu.app.data.MAP_SOURCE_OPENFREEMAP
+
+class MapStyleTest {
+
+    @Test
+    fun autoPicksAmapForChineseLocale() {
+        assertEquals(MAP_SOURCE_AMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = true))
+        assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = false))
+    }
+
+    @Test
+    fun explicitSourcesAreNotOverridden() {
+        assertEquals(MAP_SOURCE_AMAP, effectiveSource(MAP_SOURCE_AMAP, localeIsChinese = false))
+        assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_OPENFREEMAP, localeIsChinese = true))
+    }
+}

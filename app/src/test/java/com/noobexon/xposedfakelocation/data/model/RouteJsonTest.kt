@@ -1,4 +1,4 @@
-package org.openlocus.app.data.model
+package com.myqinglu.app.data.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

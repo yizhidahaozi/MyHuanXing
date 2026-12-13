@@ -1,6 +1,6 @@
-package org.openlocus.app.manager.route
+package com.myqinglu.app.manager.route
 
-import org.openlocus.app.data.GeoMath
+import com.myqinglu.app.data.GeoMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

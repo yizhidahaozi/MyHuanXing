@@ -1,6 +1,6 @@
-package org.openlocus.app.data.model
+package com.myqinglu.app.data.model
 
-import org.openlocus.app.data.JOYSTICK_MAX_SPEED_MPS
+import com.myqinglu.app.data.JOYSTICK_MAX_SPEED_MPS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

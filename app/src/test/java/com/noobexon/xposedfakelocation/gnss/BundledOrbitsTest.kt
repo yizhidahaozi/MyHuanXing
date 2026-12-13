@@ -1,4 +1,4 @@
-package org.openlocus.app.gnss
+package com.myqinglu.app.gnss
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

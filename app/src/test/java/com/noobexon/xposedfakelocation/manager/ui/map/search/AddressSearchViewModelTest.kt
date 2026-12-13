@@ -1,9 +1,9 @@
-package org.openlocus.app.manager.ui.map.search
+package com.myqinglu.app.manager.ui.map.search
 
-import org.openlocus.app.manager.geo.GeocodingClient
-import org.openlocus.app.manager.geo.GeocodingException
-import org.openlocus.app.manager.geo.LatLon
-import org.openlocus.app.manager.geo.Place
+import com.myqinglu.app.manager.geo.GeocodingClient
+import com.myqinglu.app.manager.geo.GeocodingException
+import com.myqinglu.app.manager.geo.LatLon
+import com.myqinglu.app.manager.geo.Place
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

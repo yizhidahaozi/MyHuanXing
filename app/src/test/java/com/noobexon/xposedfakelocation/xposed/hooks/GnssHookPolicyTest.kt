@@ -1,4 +1,4 @@
-package org.openlocus.app.xposed.hooks
+package com.myqinglu.app.xposed.hooks
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

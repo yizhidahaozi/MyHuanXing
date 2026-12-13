@@ -9,7 +9,7 @@ plugins {
 
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "1.1.0"
+val fallbackVersionName = "1.1.1"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -41,11 +41,11 @@ val releaseKeyFile = signingProps.getProperty("storeFile")
     ?.takeIf { it.isFile }
 
 android {
-    namespace = "org.openlocus.app"
+    namespace = "com.myqinglu.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "org.openlocus.app"
+        applicationId = "com.myqinglu.app"
         minSdk = 29
         targetSdk = 36
         versionCode = appVersionCode

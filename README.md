@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="art/icon-preview.png" width="132" alt="OpenLocus icon" />
+  <img src="art/icon-preview.png" width="132" alt="My轻路 icon" />
 </p>
 
-# OpenLocus
+# My轻路
 
 **开源坐标 · 免费的、无账号的 Android 定位调试模块（LSPosed / Xposed）。**
 
-OpenLocus 是一个从 MIT 开源上游独立派生出来的新项目，用于**合法授权**的应用调试与定位链路测试。
+My轻路 是一个从 MIT 开源上游独立派生出来的新项目，用于**合法授权**的应用调试与定位链路测试。
 
 > **完全免费 · 无账号 · 无会员 · 无订阅 · 无试用 · 无激活码 · 无授权校验 · 无云端许可服务**
 > 全部功能开箱即用，代码里不存在登录、激活、订阅或 entitlement 检查，也没有任何功能被付费墙挡住。
 
-**仓库**：https://github.com/yizhidahaozi/OpenLocus 　·　**下载已签名 APK**：https://github.com/yizhidahaozi/OpenLocus/releases/latest
+**仓库**：https://github.com/yizhidahaozi/My轻路 　·　**下载已签名 APK**：https://github.com/yizhidahaozi/My轻路/releases/latest
 
 ---
 
@@ -19,11 +19,11 @@ OpenLocus 是一个从 MIT 开源上游独立派生出来的新项目，用于**
 
 | 项目 | 定稿 |
 | --- | --- |
-| 应用名 / 模块名 | `OpenLocus`（LSPosed 列表显示为 `OpenLocus (开源坐标)`） |
+| 应用名 / 模块名 | `My轻路`（LSPosed 列表显示为 `My轻路 (开源坐标)`） |
 | 中文名 | 开源坐标 |
 | 短名（工具栏） | `OL` |
 | 标语 | 开源定位调试 · 无账号 无订阅 / *Open location testing. No account, no subscription.* |
-| 包名 / namespace | `org.openlocus.app` |
+| 包名 / namespace | `com.myqinglu.app` |
 | 主色 | 墨青 `#0B2F3A`、信号青 `#1FD1B0`、信标琥珀 `#FFC24B` |
 
 图标是**开放坐标环 + 四方位刻度 + 虚线内环 + 琥珀靶心**，落在淡坐标网格上：分别对应开源、坐标系、可控定位点，与上游「实拍地图 + 粉色图钉」明确区分。全套资源由 `art/generate_icons.py` 可复现生成，包含 adaptive icon 的 background / foreground / monochrome 三层（Android 13+ 主题图标）、各密度旧版圆形图标与品牌预览图：
@@ -46,7 +46,7 @@ LocusMimic 自 1.2.1 起源码私有维护，公开仓库只有发布资料与�
 - [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) — MIT，完整 Android 工程，本身就是本项目的主要基座
 - [auag0/HideMockLocation](https://github.com/auag0/HideMockLocation) — 隐藏模拟位置标记的思路来源
 
-OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新构建，因此不存在绕过任何商业授权的问题，也不需要任何账号。功能覆盖与 LocusMimic 公开描述的能力高度重叠，但实现、包名、界面与配置体系都是独立的。
+My轻路 选择从**明确授权可修改、可再分发的 MIT 上游**重新构建，因此不存在绕过任何商业授权的问题，也不需要任何账号。功能覆盖与 LocusMimic 公开描述的能力高度重叠，但实现、包名、界面与配置体系都是独立的。
 
 ---
 
@@ -54,7 +54,7 @@ OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 
 参照对象：`com.locusmimic.app` **2.4.0 (20400)**，minSdk 30 / target 36，OnePlus 8T (KB2000)。资料来源为公开 [README](https://github.com/wchunlin1006/LocusMimic)、[更新日志](https://github.com/wchunlin1006/LocusMimic/blob/main/更新日志.md)、`docs/FORK_CHANGES.md`、`docs/EXTERNAL_CONTROL.md`，以及在已连接设备上用 `screencap` / `uiautomator dump` 做的界面观察。**没有 pull 或反编译 APK，没有接触授权逻辑**；1.2.1 之后的实现源码由作者私有维护，公开仓库明确不含 Android/Web/服务端源码与构建工程。
 
-| 能力 | OpenLocus |
+| 能力 | My轻路 |
 | --- | --- |
 | 按应用作用域（搜索、系统应用、强制重开使新进程生效） | ✅ 已有 |
 | 每应用独立坐标系 / 随机偏移 | ✅ 1.1.0 新增 |
@@ -122,7 +122,7 @@ OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 | --- | --- | --- |
 | Hook 模式（默认） | Root + LSPosed（API 101） | 在 LSPosed 中启用模块，只勾选需要测试的应用 |
 | 系统模式 | Root + LSPosed | 需同时在设置中开启「系统级 Hook」并添加 `system` 作用域 |
-| 开发者模式 | 无 Root，需设备所有者授权 | 开发者选项设为模拟位置应用，或 `adb shell appops set org.openlocus.app android:mock_location allow`；系统仍会标记为模拟位置 |
+| 开发者模式 | 无 Root，需设备所有者授权 | 开发者选项设为模拟位置应用，或 `adb shell appops set com.myqinglu.app android:mock_location allow`；系统仍会标记为模拟位置 |
 | ROOT 模式 | Root（无需 LSPosed / 电脑） | 用 `su` 在设备本机授予 `android:mock_location` app-op，再运行公开测试位置提供者引擎 |
 
 同一时间只启用一种模式。切换后建议重启目标应用或设备。Android 10（API 29）及以上，支持 `arm64-v8a` / `armeabi-v7a`。
@@ -162,7 +162,7 @@ export ANDROID_HOME=/f/AndroidDev/Sdk
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
 release 构建读取项目根 `keystore.properties`（已 gitignore）指向的正式密钥，签出 v2 签名的分发包；克隆仓库但没有该密钥时自动回退 debug 签名，不影响编译。详见下节。
-现成安装包在 `dist/`：`OpenLocus-1.1.0-release.apk`（推荐）、`OpenLocus-1.1.0-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
+现成安装包在 `dist/`：`My轻路-1.1.0-release.apk`（推荐）、`My轻路-1.1.0-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
 
 不需要任何 API Key、账号、私有服务端或 `local.properties`。
 
@@ -170,10 +170,10 @@ release 构建读取项目根 `keystore.properties`（已 gitignore）指向的�
 
 ## 分发与签名
 
-`dist/OpenLocus-1.1.0-release.apk` 用独立的正式 keystore 签名（RSA 3072、有效期 10000 天、APK Signature Scheme v2），可以直接发给别人安装。证书指纹与校验命令见 `dist/CERT_FINGERPRINT.txt`：
+`dist/My轻路-1.1.0-release.apk` 用独立的正式 keystore 签名（RSA 3072、有效期 10000 天、APK Signature Scheme v2），可以直接发给别人安装。证书指纹与校验命令见 `dist/CERT_FINGERPRINT.txt`：
 
 ```bash
-apksigner verify --print-certs OpenLocus-1.1.0-release.apk
+apksigner verify --print-certs My轻路-1.1.0-release.apk
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -186,7 +186,7 @@ sha256sum -c SHA256SUMS.txt
 ## 安装与使用
 
 1. 安装 APK。
-2. 在 LSPosed 中启用 OpenLocus，仅勾选需要调试的目标应用（最小作用域原则）。
+2. 在 LSPosed 中启用 My轻路，仅勾选需要调试的目标应用（最小作用域原则）。
 3. 打开应用，在地图上选点或搜索地点，按需调整位置参数。
 4. 抽屉 →「运行模式」选择模式、坐标系；点击「开始模拟」。
 5. 结束测试后停止模拟；必要时强制停止并重新打开目标应用。
@@ -248,4 +248,4 @@ app/src/main/
 └── resources/META-INF/xposed/ java_init.list / module.prop / scope.list
 ```
 
-新增于 OpenLocus 的关键文件：`data/CoordinateSystem.kt`、`manager/mock/MockProviderEngine.kt`、`manager/ui/mode/ModeScreen.kt`、`xposed/hooks/MockLocationMaskHooks.kt`，品牌资源见 `art/`。
+新增于 My轻路 的关键文件：`data/CoordinateSystem.kt`、`manager/mock/MockProviderEngine.kt`、`manager/ui/mode/ModeScreen.kt`、`xposed/hooks/MockLocationMaskHooks.kt`，品牌资源见 `art/`。

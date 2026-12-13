@@ -1,9 +1,9 @@
-package org.openlocus.app.gnss.nmea
+package com.myqinglu.app.gnss.nmea
 
-import org.openlocus.app.gnss.Constellation
-import org.openlocus.app.gnss.nmea.NmeaFixtures.FIX
-import org.openlocus.app.gnss.nmea.NmeaFixtures.NO_FIX
-import org.openlocus.app.gnss.nmea.NmeaFixtures.sat
+import com.myqinglu.app.gnss.Constellation
+import com.myqinglu.app.gnss.nmea.NmeaFixtures.FIX
+import com.myqinglu.app.gnss.nmea.NmeaFixtures.NO_FIX
+import com.myqinglu.app.gnss.nmea.NmeaFixtures.sat
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

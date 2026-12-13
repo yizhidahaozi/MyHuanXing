@@ -1,6 +1,6 @@
-package org.openlocus.app.manager.joystick
+package com.myqinglu.app.manager.joystick
 
-import org.openlocus.app.data.model.JoystickSettings
+import com.myqinglu.app.data.model.JoystickSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

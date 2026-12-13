@@ -1,7 +1,7 @@
-package org.openlocus.app.manager.geo
+package com.myqinglu.app.manager.geo
 
-import org.openlocus.app.data.DEFAULT_ROUTING_SERVER_URL
-import org.openlocus.app.data.model.RoadProfile
+import com.myqinglu.app.data.DEFAULT_ROUTING_SERVER_URL
+import com.myqinglu.app.data.model.RoadProfile
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Locale

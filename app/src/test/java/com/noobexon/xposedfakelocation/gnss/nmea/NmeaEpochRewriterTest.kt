@@ -1,4 +1,4 @@
-package org.openlocus.app.gnss.nmea
+package com.myqinglu.app.gnss.nmea
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

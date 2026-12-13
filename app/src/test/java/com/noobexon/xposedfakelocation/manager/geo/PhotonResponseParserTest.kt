@@ -1,4 +1,4 @@
-package org.openlocus.app.manager.geo
+package com.myqinglu.app.manager.geo
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

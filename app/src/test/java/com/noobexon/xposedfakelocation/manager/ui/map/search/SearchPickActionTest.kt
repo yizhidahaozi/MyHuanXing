@@ -1,6 +1,6 @@
-package org.openlocus.app.manager.ui.map.search
+package com.myqinglu.app.manager.ui.map.search
 
-import org.openlocus.app.manager.geo.Place
+import com.myqinglu.app.manager.geo.Place
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

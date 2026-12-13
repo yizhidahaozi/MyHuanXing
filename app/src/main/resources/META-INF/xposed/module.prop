@@ -1,8 +1,8 @@
-name=OpenLocus (开源坐标)
-version=1.1.0 (10100)
-versionCode=10100
-author=OpenLocus contributors
-description=Open, account-free location testing for LSPosed. All features free, no login, no subscription, no entitlement check.
+name=My轻路
+version=1.1.1 (10101)
+versionCode=10101
+author=My轻路 contributors
+description=Free, account-free location testing for LSPosed. No login, no subscription, no entitlement check.
 minApiVersion=101
 targetApiVersion=101
 staticScope=false

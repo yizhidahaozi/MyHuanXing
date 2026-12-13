@@ -1,8 +1,8 @@
-package org.openlocus.app.manager.geo
+package com.myqinglu.app.manager.geo
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import org.openlocus.app.data.EncodedPolyline
+import com.myqinglu.app.data.EncodedPolyline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test

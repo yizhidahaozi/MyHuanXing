@@ -1,13 +1,13 @@
-package org.openlocus.app.manager.route
+package com.myqinglu.app.manager.route
 
-import org.openlocus.app.data.GeoMath
-import org.openlocus.app.data.model.JoystickPreset
-import org.openlocus.app.data.model.JoystickSettings
-import org.openlocus.app.data.model.Route
-import org.openlocus.app.data.model.RoutePoint
-import org.openlocus.app.data.model.SegmentSettings
-import org.openlocus.app.data.model.SpeedChoice
-import org.openlocus.app.data.model.segmentKey
+import com.myqinglu.app.data.GeoMath
+import com.myqinglu.app.data.model.JoystickPreset
+import com.myqinglu.app.data.model.JoystickSettings
+import com.myqinglu.app.data.model.Route
+import com.myqinglu.app.data.model.RoutePoint
+import com.myqinglu.app.data.model.SegmentSettings
+import com.myqinglu.app.data.model.SpeedChoice
+import com.myqinglu.app.data.model.segmentKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

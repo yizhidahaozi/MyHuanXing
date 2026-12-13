@@ -1,9 +1,9 @@
-package org.openlocus.app.manager.route
+package com.myqinglu.app.manager.route
 
-import org.openlocus.app.data.model.Route
-import org.openlocus.app.data.model.RoutePoint
-import org.openlocus.app.data.model.SegmentSettings
-import org.openlocus.app.data.model.segmentKey
+import com.myqinglu.app.data.model.Route
+import com.myqinglu.app.data.model.RoutePoint
+import com.myqinglu.app.data.model.SegmentSettings
+import com.myqinglu.app.data.model.segmentKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

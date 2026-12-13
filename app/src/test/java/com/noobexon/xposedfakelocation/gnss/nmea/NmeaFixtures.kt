@@ -1,7 +1,7 @@
-package org.openlocus.app.gnss.nmea
+package com.myqinglu.app.gnss.nmea
 
-import org.openlocus.app.gnss.Constellation
-import org.openlocus.app.gnss.SkySatellite
+import com.myqinglu.app.gnss.Constellation
+import com.myqinglu.app.gnss.SkySatellite
 
 /** A fixed update (New York, 2026-11-16 15:47:41 UTC) whose sentences were computed by `ref.py`. */
 internal object NmeaFixtures {

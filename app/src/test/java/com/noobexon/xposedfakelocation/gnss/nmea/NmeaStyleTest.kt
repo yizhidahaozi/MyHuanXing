@@ -1,6 +1,6 @@
-package org.openlocus.app.gnss.nmea
+package com.myqinglu.app.gnss.nmea
 
-import org.openlocus.app.gnss.Constellation
+import com.myqinglu.app.gnss.Constellation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

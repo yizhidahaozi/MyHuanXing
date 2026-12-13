@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (versionCode 10101)
+
+- 新增**在线更新**：设置 →「更新」一键查询 GitHub Releases 最新版本；有新版时弹窗显示发布说明，可下载 APK 并调起系统安装器（需授予「安装未知应用」权限）。检查只读元数据，不会静默下载。
+- 新增**中文地图源**：设置 →「地图源」可选 自动 / OpenFreeMap / 高德。自动模式在系统语言为中文时切换到免 Key 的高德中文瓦片，解决国内 OpenFreeMap 显示拼音/英文且需科学上网的问题；海外仍用 OpenFreeMap。
+- 优化**首次启动地图定位**：拿不到定位/未授权时，中文地区默认定位到中国城市级视图（而非缩放到全世界）。
+- 新增 `MapSource` 模型、`amapRasterStyleJson` 栅格样式、`UpdateChecker` 及其单元测试。
+
 ## 1.1.0 (versionCode 10100)
 
 以 **作用域 + LSPosed 模块能力** 为核心的一次对齐：参照 `com.locusmimic.app` 2.4.0 的公开功能说明与设备黑盒观察，补齐其相对共同 MIT 上游的关键增量。**没有反编译或从设备提取任何私有代码**。
@@ -18,7 +25,7 @@
 
 品牌定稿与上游残留清理，功能与授权模型不变（依旧无账号、无订阅、无授权校验）。
 
-- 名称定稿：`OpenLocus` / 中文名「开源坐标」/ 短名 `OL` / 标语「开源定位调试 · 无账号 无订阅」
+- 名称定稿：`My轻路` / 中文名「开源坐标」/ 短名 `OL` / 标语「开源定位调试 · 无账号 无订阅」
 - 全新图标：开放坐标环 + 四方位刻度 + 虚线内环 + 琥珀靶心，配墨青坐标网格底；由 `art/generate_icons.py` 可复现生成
 - 提供 adaptive 三层（含 Android 13+ monochrome 主题图标）与各密度旧版圆形图标，前景收缩至 66dp 安全区避免遮罩裁切
 - Compose / XML 主题色改为品牌墨青 + 信号青 + 琥珀，替换上游默认的 Material 紫色；Android 12+ 仍支持动态色
@@ -30,9 +37,9 @@
 
 ## 1.0.0 (versionCode 10000)
 
-首个 OpenLocus 版本，基于 MIT 上游 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 派生。
+首个 My轻路 版本，基于 MIT 上游 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 派生。
 
-- 独立应用标识：名称 OpenLocus，包名 / namespace `org.openlocus.app`，Xposed 入口 `org.openlocus.app.xposed.ModuleEntry`
+- 独立应用标识：名称 My轻路，包名 / namespace `com.myqinglu.app`，Xposed 入口 `com.myqinglu.app.xposed.ModuleEntry`
 - 补齐 LSPosed `module.prop` 元信息（name / version / versionCode / author / description，API 101）
 - 新增运行模式页：Xposed/LSPosed Hook、系统 Hook、免 Root 的 Mock Provider
 - 新增 WGS-84 / GCJ-02 / BD-09 坐标系转换，Hook 侧在构造 Location 前完成转换

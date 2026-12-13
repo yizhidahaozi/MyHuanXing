@@ -1,8 +1,8 @@
-package org.openlocus.app.xposed.hooks
+package com.myqinglu.app.xposed.hooks
 
-import org.openlocus.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
-import org.openlocus.app.data.DEFAULT_WIFI_SSID
-import org.openlocus.app.data.normalizeWifiSsid
+import com.myqinglu.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
+import com.myqinglu.app.data.DEFAULT_WIFI_SSID
+import com.myqinglu.app.data.normalizeWifiSsid
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +32,7 @@ class WifiIdentityHookPolicyTest {
         )
 
         assertTrue(identity.targets("codex.wifiprobe"))
-        assertFalse(identity.targets("org.openlocus.app"))
+        assertFalse(identity.targets("com.myqinglu.app"))
     }
 
     @Test

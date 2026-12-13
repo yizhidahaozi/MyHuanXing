@@ -1,11 +1,11 @@
-package org.openlocus.app.manager.ui.map
+package com.myqinglu.app.manager.ui.map
 
-import org.openlocus.app.data.DEFAULT_MAP_ZOOM
-import org.openlocus.app.data.WORLD_MAP_ZOOM
-import org.openlocus.app.manager.geo.LatLon
+import com.myqinglu.app.data.DEFAULT_MAP_ZOOM
+import com.myqinglu.app.manager.geo.LatLon
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InitialCameraTest {
@@ -41,7 +41,10 @@ class InitialCameraTest {
     @Test
     fun worldViewWhenNothingIsFound() = runTest {
         val camera = resolveInitialCamera(null, savedZoom = 12.0, lastKnown = { null }, liveFix = { null }, attempts = 5, delayMs = 100)
-        assertEquals(InitialCamera(LatLon(0.0, 0.0), WORLD_MAP_ZOOM, InitialCameraSource.WORLD), camera)
+        // The fallback is region-aware (China city view vs world view), so only assert the source
+        // and that it is a zoomed-out fallback, not the exact target.
+        assertEquals(InitialCameraSource.WORLD, camera.source)
+        assertTrue(camera.zoom < 12.0)
         assertEquals(500L, currentTime)
     }
 

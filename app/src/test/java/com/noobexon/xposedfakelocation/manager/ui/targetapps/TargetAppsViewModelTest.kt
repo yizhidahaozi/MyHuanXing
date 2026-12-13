@@ -1,4 +1,4 @@
-package org.openlocus.app.manager.ui.targetapps
+package com.myqinglu.app.manager.ui.targetapps
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

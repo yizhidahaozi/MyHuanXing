@@ -1,14 +1,14 @@
-package org.openlocus.app.manager.ui.map
+package com.myqinglu.app.manager.ui.map
 
-import org.openlocus.app.data.EncodedPolyline
-import org.openlocus.app.data.model.RoadPath
-import org.openlocus.app.data.model.RoadProfile
-import org.openlocus.app.data.model.Route
-import org.openlocus.app.data.model.RoutePoint
-import org.openlocus.app.data.model.directedKey
-import org.openlocus.app.manager.geo.RoutingException
-import org.openlocus.app.manager.route.RoadFailure
-import org.openlocus.app.manager.route.roadRequest
+import com.myqinglu.app.data.EncodedPolyline
+import com.myqinglu.app.data.model.RoadPath
+import com.myqinglu.app.data.model.RoadProfile
+import com.myqinglu.app.data.model.Route
+import com.myqinglu.app.data.model.RoutePoint
+import com.myqinglu.app.data.model.directedKey
+import com.myqinglu.app.manager.geo.RoutingException
+import com.myqinglu.app.manager.route.RoadFailure
+import com.myqinglu.app.manager.route.roadRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

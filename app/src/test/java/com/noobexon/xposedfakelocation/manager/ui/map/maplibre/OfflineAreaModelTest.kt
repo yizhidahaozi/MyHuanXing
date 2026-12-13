@@ -1,10 +1,10 @@
-package org.openlocus.app.manager.ui.map.maplibre
+package com.myqinglu.app.manager.ui.map.maplibre
 
-import org.openlocus.app.data.OPENFREEMAP_DARK_STYLE_URL
-import org.openlocus.app.data.OPENFREEMAP_LIGHT_STYLE_URL
-import org.openlocus.app.data.model.OfflineAreaMetadata
-import org.openlocus.app.data.model.OfflineAreaStyle
-import org.openlocus.app.manager.geo.Place
+import com.myqinglu.app.data.OPENFREEMAP_DARK_STYLE_URL
+import com.myqinglu.app.data.OPENFREEMAP_LIGHT_STYLE_URL
+import com.myqinglu.app.data.model.OfflineAreaMetadata
+import com.myqinglu.app.data.model.OfflineAreaStyle
+import com.myqinglu.app.manager.geo.Place
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
