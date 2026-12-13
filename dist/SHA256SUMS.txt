@@ -1,2 +1,2 @@
-32aa186def0b50637a89f3a8a5abb9abc0b21d0d0af49b754d9fb205062b26e8 *MyQingLu-1.1.1-debug.apk
-3ba5c529ecb638a224a7438489c3a202f9d4b835a3d6cd9aa51f401c61fc155b *MyQingLu-1.1.1-release.apk
+32aa186def0b50637a89f3a8a5abb9abc0b21d0d0af49b754d9fb205062b26e8 *MyQingLu-1.1.2-debug.apk
+ce46aa87e8c54348f9a7ce0abd868c0cd0abbf03bde3621a508a6c07c1969085 *MyQingLu-1.1.2-release.apk

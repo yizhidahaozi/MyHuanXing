@@ -174,9 +174,6 @@ const val OPENFREEMAP_DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dar
  * is the most stable without a key.
  */
 const val AMAP_RASTER_TILE_URL =
-    "https://webrd0{1-4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}"
-/** Offline-mirrorable single-host variant, useful when {1-4} round-robin hosts are unreachable. */
-const val AMAP_RASTER_TILE_URL_SINGLE =
     "https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}"
 
 // Map source selection: AUTO picks the region-appropriate source (AMap in China, OpenFreeMap
