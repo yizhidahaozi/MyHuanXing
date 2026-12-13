@@ -3,6 +3,9 @@ package org.openlocus.app.xposed
 import android.app.Application
 import android.util.Log
 import android.widget.Toast
+import org.openlocus.app.data.INJECTION_CLASSIC
+import org.openlocus.app.data.INJECTION_FAST
+import org.openlocus.app.data.INJECTION_TWO_STAGE
 import org.openlocus.app.data.REMOTE_PREFS_GROUP
 import org.openlocus.app.xposed.hooks.AppWifiHooks
 import org.openlocus.app.xposed.hooks.GnssApiHooks
@@ -34,6 +37,10 @@ private const val TAG = "[ModuleEntry]"
  *   - `system` (system_server, when opted in) → [SystemServicesHooks].
  */
 class ModuleEntry : XposedModule() {
+    /** Guards against installing the same hook set twice in TWO_STAGE injection mode. */
+    @Volatile
+    private var hooksInstalled = false
+
     /**
      * Called once when the module is first loaded into a process.
      * Wires the module logger into [LocationUtil] and [PreferencesUtil] so hook-side
@@ -52,6 +59,11 @@ class ModuleEntry : XposedModule() {
     override fun onPackageLoaded(param: PackageLoadedParam) {
         log(Log.INFO, TAG, "onPackageLoaded: ${param.packageName}")
         initRemotePreferences()
+        // FAST / TWO_STAGE install as soon as the process class loader is available,
+        // before Application.onCreate, which avoids leaking the real location on first frame.
+        if (param.isFirstPackage && shouldInstallEarly()) {
+            installHooks(param.defaultClassLoader, param.packageName)
+        }
     }
 
     /**
@@ -68,10 +80,13 @@ class ModuleEntry : XposedModule() {
 
         if (!param.isFirstPackage) return // Run per-package setup only once.
 
+        // Scope profiles are resolved from the package name of this process.
+        LocationUtil.currentPackageName = param.packageName
+
         if (param.packageName == "com.android.phone") {
-            initPhoneServiceHooks(param.classLoader) 
+            initPhoneServiceHooks(param.classLoader)
         } else {
-            initHooks(param.classLoader, param.packageName)
+            if (shouldInstallLate()) installHooks(param.classLoader, param.packageName)
 
             val result = PreferencesUtil.getHideFakeLocationToast()
             if (result == null || !result) {
@@ -111,6 +126,23 @@ class ModuleEntry : XposedModule() {
      * Installs [LocationApiHooks], [LocationManagerApiHooks], [AppWifiHooks], [GnssApiHooks],
      * [GnssStatusApiHooks] and [GnssNmeaApiHooks] into the target app process.
      */
+    private fun shouldInstallEarly(): Boolean =
+        PreferencesUtil.getInjectionMode().let { it == INJECTION_FAST || it == INJECTION_TWO_STAGE }
+
+    private fun shouldInstallLate(): Boolean =
+        PreferencesUtil.getInjectionMode().let { it == INJECTION_CLASSIC || it == INJECTION_TWO_STAGE }
+
+    /** Idempotent hook installation shared by the process-ready and Application-ready stages. */
+    private fun installHooks(classLoader: ClassLoader, packageName: String) {
+        if (hooksInstalled) return
+        synchronized(this) {
+            if (hooksInstalled) return
+            log(Log.INFO, TAG, "Installing hooks for $packageName (${PreferencesUtil.getInjectionMode()})")
+            initHooks(classLoader, packageName)
+            hooksInstalled = true
+        }
+    }
+
     private fun initHooks(classLoader: ClassLoader, packageName: String) {
         LocationApiHooks(this, classLoader).init()
         LocationManagerApiHooks(this, classLoader).init()

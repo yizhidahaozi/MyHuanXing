@@ -1,6 +1,6 @@
 name=OpenLocus (开源坐标)
-version=1.0.1 (10001)
-versionCode=10001
+version=1.1.0 (10100)
+versionCode=10100
 author=OpenLocus contributors
 description=Open, account-free location testing for LSPosed. All features free, no login, no subscription, no entitlement check.
 minApiVersion=101

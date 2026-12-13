@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -45,7 +48,6 @@ import compose.icons.lineawesomeicons.HeartSolid
 import compose.icons.lineawesomeicons.BookSolid
 import compose.icons.lineawesomeicons.InfoCircleSolid
 import compose.icons.lineawesomeicons.MapSolid
-import compose.icons.lineawesomeicons.MobileAltSolid
 
 /** Centralised spacing and size constants for the navigation drawer layout. */
 private object DrawerDimensions {
@@ -132,10 +134,17 @@ fun DrawerContent(
                 )
 
                 DrawerItem(
-                    icon = LineAwesomeIcons.MobileAltSolid,
+                    icon = Icons.Default.Apps,
                     label = stringResource(R.string.screen_target_apps),
                     onClick = { navigateTo(Screen.TargetApps.route) },
                     isSelected = currentRoute == Screen.TargetApps.route
+                )
+
+                DrawerItem(
+                    icon = Icons.Default.AccountTree,
+                    label = stringResource(R.string.screen_scope_config),
+                    onClick = { navigateTo(Screen.ScopeConfig.route) },
+                    isSelected = currentRoute == Screen.ScopeConfig.route
                 )
 
                 DrawerItem(
@@ -146,7 +155,7 @@ fun DrawerContent(
                 )
 
                 DrawerItem(
-                    icon = LineAwesomeIcons.MobileAltSolid,
+                    icon = Icons.Default.Tune,
                     label = stringResource(R.string.screen_modes),
                     onClick = { navigateTo(Screen.Modes.route) },
                     isSelected = currentRoute == Screen.Modes.route

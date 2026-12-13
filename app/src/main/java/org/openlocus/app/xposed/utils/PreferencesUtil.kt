@@ -19,7 +19,11 @@ import org.openlocus.app.data.KEY_ACCURACY
 import org.openlocus.app.data.KEY_ALTITUDE
 import org.openlocus.app.data.DEFAULT_COORDINATE_SYSTEM
 import org.openlocus.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
+import org.openlocus.app.data.DEFAULT_INJECTION_MODE
 import org.openlocus.app.data.KEY_COORDINATE_SYSTEM
+import org.openlocus.app.data.KEY_INJECTION_MODE
+import org.openlocus.app.data.KEY_PER_APP_PROFILES
+import org.openlocus.app.data.ScopeProfiles
 import org.openlocus.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
 import org.openlocus.app.data.KEY_ENABLE_SYSTEM_HOOKS
 import org.openlocus.app.data.KEY_GNSS_ORBITS
@@ -124,6 +128,30 @@ object PreferencesUtil {
     /** Coordinate system the target app expects. Defaults to [DEFAULT_COORDINATE_SYSTEM]. */
     fun getCoordinateSystem(): String =
         preferences?.getString(KEY_COORDINATE_SYSTEM, DEFAULT_COORDINATE_SYSTEM) ?: DEFAULT_COORDINATE_SYSTEM
+
+    /** LSPosed hook-install timing selected in the manager (FAST / TWO_STAGE / CLASSIC). */
+    fun getInjectionMode(): String =
+        preferences?.getString(KEY_INJECTION_MODE, DEFAULT_INJECTION_MODE) ?: DEFAULT_INJECTION_MODE
+
+    /**
+     * Per-app overrides keyed by the package name of the process this hook set runs in.
+     * Parsed on each call so changes in the manager take effect without a restart of the hook.
+     */
+    fun getScopeProfiles() = ScopeProfiles.parse(preferences?.getString(KEY_PER_APP_PROFILES, null))
+
+    /** Coordinate system for [packageName], falling back to the global setting. */
+    fun getCoordinateSystemFor(packageName: String?): String =
+        ScopeProfiles.coordinateSystemFor(getScopeProfiles(), packageName, getCoordinateSystem())
+
+    /** Randomize flag for [packageName], falling back to the global setting. */
+    fun getUseRandomizeFor(packageName: String?): Boolean =
+        ScopeProfiles.useRandomizeFor(getScopeProfiles(), packageName, getUseRandomize() ?: false)
+
+    /** Randomize radius for [packageName], falling back to the global setting. */
+    fun getRandomizeRadiusFor(packageName: String?): Double =
+        ScopeProfiles.randomizeRadiusFor(
+            getScopeProfiles(), packageName, getRandomizeRadius() ?: DEFAULT_RANDOMIZE_RADIUS
+        )
 
     /** Opt-in mock-location flag masking, adapted from auag0/HideMockLocation. */
     fun getEnableMockLocationMask(): Boolean =

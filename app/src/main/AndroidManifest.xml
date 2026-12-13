@@ -33,6 +33,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Lets the Xposed/LSPosed manager open this module's settings directly. -->
+        <activity-alias
+            android:name=".manager.LsposedSettingsAlias"
+            android:targetActivity=".manager.MainActivity"
+            android:label="@string/app_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity-alias>
+
         <!--
             Off by default. The user opts in via Settings → External Control,
             which calls PackageManager.setComponentEnabledSetting(...) to flip

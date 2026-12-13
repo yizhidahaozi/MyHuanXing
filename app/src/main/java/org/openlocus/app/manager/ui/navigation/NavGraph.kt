@@ -22,6 +22,7 @@ import org.openlocus.app.manager.ui.map.route.RouteEditorViewModel
 import org.openlocus.app.manager.ui.map.search.AddressSearchViewModel
 import org.openlocus.app.manager.ui.mode.ModeScreen
 import org.openlocus.app.manager.ui.permissions.PermissionsScreen
+import org.openlocus.app.manager.ui.scope.ScopeConfigScreen
 import org.openlocus.app.manager.ui.settings.SettingsScreen
 import org.openlocus.app.manager.ui.targetapps.TargetAppsScreen
 import org.osmdroid.util.GeoPoint
@@ -73,6 +74,9 @@ fun AppNavGraph(
         }
         composable(route = Screen.Permissions.route) {
             PermissionsScreen(navController = navController)
+        }
+        composable(route = Screen.ScopeConfig.route) {
+            ScopeConfigScreen(navController = navController)
         }
         composable(route = Screen.Settings.route) {
             SettingsScreen(navController = navController)

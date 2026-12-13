@@ -17,6 +17,11 @@ import org.openlocus.app.data.KEY_RUNTIME_MODE
 import org.openlocus.app.data.DEFAULT_ACCURACY
 import org.openlocus.app.data.DEFAULT_ALTITUDE
 import org.openlocus.app.data.DEFAULT_ENABLE_BROADCAST_CONTROL
+import org.openlocus.app.data.DEFAULT_INJECTION_MODE
+import org.openlocus.app.data.KEY_INJECTION_MODE
+import org.openlocus.app.data.KEY_PER_APP_PROFILES
+import org.openlocus.app.data.ScopeProfile
+import org.openlocus.app.data.ScopeProfiles
 import org.openlocus.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import org.openlocus.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import org.openlocus.app.data.DEFAULT_GEOCODING_SERVER_URL
@@ -714,6 +719,28 @@ class PreferencesRepository(context: Context) {
         it.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
     }
     suspend fun saveRuntimeMode(mode: String) = editLocal { putString(KEY_RUNTIME_MODE, mode) }
+    // endregion
+
+    // region Per-app scope profiles (remote: read by the hook side)
+    fun getScopeProfilesFlow(): Flow<Map<String, ScopeProfile>> =
+        remoteFlow(KEY_PER_APP_PROFILES, emptyMap()) { ScopeProfiles.parse(it.getString(KEY_PER_APP_PROFILES, null)) }
+
+    fun getScopeProfiles(): Map<String, ScopeProfile> =
+        ScopeProfiles.parse(remotePrefs()?.getString(KEY_PER_APP_PROFILES, null))
+
+    /** Pass `null` to remove the override and fall back to the global setting. */
+    suspend fun saveScopeProfile(packageName: String, profile: ScopeProfile?) = editRemote {
+        val updated = getScopeProfiles().toMutableMap()
+        if (profile == null) updated.remove(packageName) else updated[packageName] = profile
+        putString(KEY_PER_APP_PROFILES, ScopeProfiles.encode(updated))
+    }
+    // endregion
+
+    // region LSPosed injection timing (remote: read by the module entry)
+    fun getInjectionModeFlow(): Flow<String> = remoteFlow(KEY_INJECTION_MODE, DEFAULT_INJECTION_MODE) {
+        it.getString(KEY_INJECTION_MODE, DEFAULT_INJECTION_MODE) ?: DEFAULT_INJECTION_MODE
+    }
+    suspend fun saveInjectionMode(mode: String) = editRemote { putString(KEY_INJECTION_MODE, mode) }
     // endregion
 
 }

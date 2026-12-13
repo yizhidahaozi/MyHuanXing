@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (versionCode 10100)
+
+以 **作用域 + LSPosed 模块能力** 为核心的一次对齐：参照 `com.locusmimic.app` 2.4.0 的公开功能说明与设备黑盒观察，补齐其相对共同 MIT 上游的关键增量。**没有反编译或从设备提取任何私有代码**。
+
+- 运行模式由三种扩为四种：Hook 模式（默认）、系统模式、开发者模式（Mock Provider）、**ROOT 模式**。ROOT 模式用 `su` 在设备本机授予 `android:mock_location` app-op，再启动公开的测试位置提供者引擎，无需 LSPosed / 电脑 adb
+- 新增**每应用作用域独立配置**：`ScopeProfile`（坐标系、随机偏移）写入 LSPosed 远程偏好，Hook 侧按当前进程包名解析，未设置的字段自动跟随全局
+- 新增**Hook 注入时机**三档：极速挂载（进程类加载器就绪即挂）／双阶重试（进程启动 + onCreate 后补挂，幂等）／经典兼容（仅 onCreate 后），由 `ModuleEntry` 的 `onPackageLoaded` / `onPackageReady` 控制
+- 新增「作用域配置」页与抽屉入口，运行模式页可一键跳转；抽屉图标按入口区分
+- 新增 `.manager.LsposedSettingsAlias`，Xposed/LSPosed 管理器可直接打开模块设置
+- 新增 `ScopeProfiles` 纯 Kotlin 编解码与回退工具，以及对应 JVM 单元测试
+- README 新增「功能对照（公开资料 + 设备黑盒观察）」表，逐项标注已有／新增／未覆盖／明确不做
+
+仍然完全免费：无账号、无会员、无订阅、无试用、无激活码、无授权校验、无云端许可服务。订阅墙后的蓝牙/NFC 模拟、依赖私有服务端的权益与自动化体系不在本次范围。
+
 ## 1.0.1 (versionCode 10001)
 
 品牌定稿与上游残留清理，功能与授权模型不变（依旧无账号、无订阅、无授权校验）。

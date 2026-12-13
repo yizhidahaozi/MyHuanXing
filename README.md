@@ -50,6 +50,33 @@ OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 
 ---
 
+## 功能对照（公开资料 + 设备黑盒观察）
+
+参照对象：`com.locusmimic.app` **2.4.0 (20400)**，minSdk 30 / target 36，OnePlus 8T (KB2000)。资料来源为公开 [README](https://github.com/wchunlin1006/LocusMimic)、[更新日志](https://github.com/wchunlin1006/LocusMimic/blob/main/更新日志.md)、`docs/FORK_CHANGES.md`、`docs/EXTERNAL_CONTROL.md`，以及在已连接设备上用 `screencap` / `uiautomator dump` 做的界面观察。**没有 pull 或反编译 APK，没有接触授权逻辑**；1.2.1 之后的实现源码由作者私有维护，公开仓库明确不含 Android/Web/服务端源码与构建工程。
+
+| 能力 | OpenLocus |
+| --- | --- |
+| 按应用作用域（搜索、系统应用、强制重开使新进程生效） | ✅ 已有 |
+| 每应用独立坐标系 / 随机偏移 | ✅ 1.1.0 新增 |
+| 注入时机：极速挂载 / 双阶重试 / 经典兼容 | ✅ 1.1.0 新增 |
+| 四种运行模式：Hook / 系统 / 开发者(Mock Provider) / ROOT | ✅ 1.1.0 对齐 |
+| 系统级 Hook、`com.android.phone` 与系统服务链路 | ✅ 已有 |
+| 外部广播控制（默认关闭，需用户主动开启） | ✅ 已有 |
+| `Location` / `LocationManager` / GNSS / NMEA / Wi-Fi 身份 / 三态 Mock 标记 | ✅ 已有（掩码可选） |
+| 4G/5G 基站模拟（telephony Hook） | ✅ 已有；环境扫描、地图匹配、数据库导入与模板管理 🔜 |
+| 地图选点、地点搜索、收藏、坐标跳转、离线地图、样式与服务器可配 | ✅ 已有 |
+| 路径模拟（多航点、OSRM、摇杆、循环、速度、悬浮控制） | ✅ 已有 |
+| 位置参数（精度/海拔/速度/随机偏移）、坐标系 WGS-84/GCJ-02/BD-09 | ✅ 已有 |
+| 蓝牙模拟、NFC 模拟、WIFI/基站高级配置 | 🔜 2.4.0 中属订阅墙能力，未纳入本次 |
+| 地址解析（逆地理编码）、选点历史记录 | 🔜 |
+| 自动启停（按应用/Activity + 每日时间范围）、真实路径跟随与采集、自然速度变化、跑道不规则度、地图方向跟随 | 🔜 |
+| 收藏夹搜索/重命名、2D/3D 与图层切换、在线更新、加速度步频适配、运行日志导出 | 🔜（部分已有等价能力） |
+| 权益状态、试用、订阅、邮箱绑定、多设备、设备恢复、受管理地图服务、通知留言 | ⛔ 明确不做：需要账号与私有服务端，与本项目「无账号无订阅」的目标冲突 |
+
+结论：核心的 **作用域 + LSPosed 模块能力**（按应用作用域、每应用独立配置、注入时机、四种运行模式、Hook 链路、外部控制）已完整对齐；地图与路径这两大块本来就是共同 MIT 上游的能力。订阅墙后的环境与工具、以及依赖私有服务的自动化/权益体系不在本次范围。
+
+---
+
 ## 功能
 
 ### 地图与选点
@@ -81,10 +108,11 @@ OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 - 关于页展示上游贡献者，抽屉内保留开源归属入口
 
 ### 本项目新增
-1. **运行模式页**：Xposed/LSPosed Hook、系统 Hook、Mock Provider（免 Root）三选一
-2. **坐标系转换**：纯 Kotlin 实现 WGS-84 ↔ GCJ-02 ↔ BD-09，Hook 侧在构造 `Location` 前完成转换
-3. **Mock Provider 模式**：用 Android 公开的测试位置提供者接口注入位置，不需要 Root / LSPosed
-4. **隐藏模拟位置标记**：独立实现的开关式 Hook 集，默认关闭
+1. **运行模式页**：Hook 模式、系统模式、开发者模式、ROOT 模式四选一
+2. **作用域配置页**：每应用独立坐标系 / 随机偏移，以及 LSPosed Hook 注入时机三档
+3. **坐标系转换**：纯 Kotlin 实现 WGS-84 ↔ GCJ-02 ↔ BD-09，Hook 侧在构造 `Location` 前完成转换
+4. **开发者 / ROOT 模式**：用 Android 公开的测试位置提供者接口注入位置，ROOT 模式可在本机自行授权 app-op
+5. **隐藏模拟位置标记**：独立实现的开关式 Hook 集，默认关闭
 
 ---
 
@@ -92,11 +120,24 @@ OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 
 | 模式 | 要求 | 说明 |
 | --- | --- | --- |
-| Xposed / LSPosed Hook（默认） | Root + LSPosed（API 101） | 在 LSPosed 中启用模块，只勾选需要测试的应用 |
-| 系统 Hook | Root + LSPosed | 需同时在设置中开启「系统级 Hook」并添加 `system` 作用域 |
-| Mock Provider | 无 Root，需设备所有者授权 | 开发者选项设为模拟位置应用，或 `adb shell appops set org.openlocus.app android:mock_location allow`；系统仍会标记为模拟位置 |
+| Hook 模式（默认） | Root + LSPosed（API 101） | 在 LSPosed 中启用模块，只勾选需要测试的应用 |
+| 系统模式 | Root + LSPosed | 需同时在设置中开启「系统级 Hook」并添加 `system` 作用域 |
+| 开发者模式 | 无 Root，需设备所有者授权 | 开发者选项设为模拟位置应用，或 `adb shell appops set org.openlocus.app android:mock_location allow`；系统仍会标记为模拟位置 |
+| ROOT 模式 | Root（无需 LSPosed / 电脑） | 用 `su` 在设备本机授予 `android:mock_location` app-op，再运行公开测试位置提供者引擎 |
 
 同一时间只启用一种模式。切换后建议重启目标应用或设备。Android 10（API 29）及以上，支持 `arm64-v8a` / `armeabi-v7a`。
+
+### 作用域与注入时机
+
+「作用应用」页管理 LSPosed 作用域（搜索、系统应用、强制重开使新进程生效）；「作用域配置」页为作用域内**每个应用单独**设置坐标系与随机偏移，并选择 Hook 注入时机：
+
+| 注入时机 | 行为 |
+| --- | --- |
+| 极速挂载 | 进程类加载器就绪即挂载，早于 `Application.onCreate`，开销最低且避免首帧泄露真实位置 |
+| 双阶重试 | 进程启动时挂载 + `onCreate` 后补挂（幂等），适合厂商定位 SDK / 自定义类加载器 |
+| 经典兼容（默认） | 仅 `onCreate` 完成后挂载，对启动敏感应用最稳妥，但首帧可能是真实位置 |
+
+每应用配置由 `data/ScopeProfile.kt` 编解码后写入 LSPosed 远程偏好，`ModuleEntry` 把进程包名注入 `LocationUtil`，Hook 侧据此解析各自的坐标系与随机偏移；未单独设置的字段自动跟随全局。切换注入时机后请重启目标应用。
 
 > 隐藏模拟位置标记只在普通应用进程安装，**绝不注入 `system_server`**：在 `system_server` 中 Hook `android.location.Location` 会导致 `LocationProviderManager` 请求计数失配并触发反复软重启（HideMockLocation issue #29）。
 
@@ -121,7 +162,7 @@ export ANDROID_HOME=/f/AndroidDev/Sdk
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
 release 构建读取项目根 `keystore.properties`（已 gitignore）指向的正式密钥，签出 v2 签名的分发包；克隆仓库但没有该密钥时自动回退 debug 签名，不影响编译。详见下节。
-现成安装包在 `dist/`：`OpenLocus-1.0.1-release.apk`（推荐）、`OpenLocus-1.0.1-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
+现成安装包在 `dist/`：`OpenLocus-1.1.0-release.apk`（推荐）、`OpenLocus-1.1.0-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
 
 不需要任何 API Key、账号、私有服务端或 `local.properties`。
 
@@ -129,10 +170,10 @@ release 构建读取项目根 `keystore.properties`（已 gitignore）指向的�
 
 ## 分发与签名
 
-`dist/OpenLocus-1.0.1-release.apk` 用独立的正式 keystore 签名（RSA 3072、有效期 10000 天、APK Signature Scheme v2），可以直接发给别人安装。证书指纹与校验命令见 `dist/CERT_FINGERPRINT.txt`：
+`dist/OpenLocus-1.1.0-release.apk` 用独立的正式 keystore 签名（RSA 3072、有效期 10000 天、APK Signature Scheme v2），可以直接发给别人安装。证书指纹与校验命令见 `dist/CERT_FINGERPRINT.txt`：
 
 ```bash
-apksigner verify --print-certs OpenLocus-1.0.1-release.apk
+apksigner verify --print-certs OpenLocus-1.1.0-release.apk
 sha256sum -c SHA256SUMS.txt
 ```
 

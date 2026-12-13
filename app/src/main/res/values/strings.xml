@@ -417,13 +417,23 @@
     <string name="screen_modes">Runtime modes</string>
     <string name="mode_free_banner">Fully free. No account, no membership, no subscription.</string>
     <string name="mode_free_banner_desc">Every feature is available out of the box. There is no login, activation, trial or entitlement check anywhere in this app.</string>
-    <string name="mode_section_mode">Working mode</string>
-    <string name="mode_xposed_title">Xposed / LSPosed hook</string>
-    <string name="mode_xposed_desc">Default. Enable the module in LSPosed and pick only the apps you need to test. Requires Root.</string>
-    <string name="mode_system_title">System hook</string>
-    <string name="mode_system_desc">Also targets the system location chain. Turn on System Hooks in Settings and add the system scope. Requires Root.</string>
-    <string name="mode_mock_provider_title">Mock provider (no Root)</string>
-    <string name="mode_mock_provider_desc">Uses Android\'s public test-provider API. No Root or LSPosed. Android marks the location as mocked.</string>
+    <string name="mode_section_mode">Running mode</string>
+    <string name="mode_xposed_title">Hook mode</string>
+    <string name="mode_xposed_desc">Default. Requires Root + LSPosed. Enable the module in LSPosed and pick only the apps you need to test.</string>
+    <string name="mode_system_title">System mode</string>
+    <string name="mode_system_desc">Targets the system location chain. Turn on System Hooks in Settings and add the system scope. Requires Root + LSPosed.</string>
+    <string name="mode_mock_provider_title">Developer mode (no Root)</string>
+    <string name="mode_mock_provider_desc">Uses Android\'s public test-provider API. Grant the mock-location app-op in Developer options. No Root or LSPosed; Android marks the location as mocked.</string>
+    <string name="mode_root_title">ROOT mode</string>
+    <string name="mode_root_desc">Root-only. Grants the mock-location app-op through su on the device, then runs the test-provider engine. No LSPosed and no computer/adb needed.</string>
+    <string name="mode_root_no_root">No root access. Grant su to OpenLocus first.</string>
+    <string name="mode_root_granted">Root granted the mock-location app-op; injecting test locations.</string>
+    <string name="mode_root_grant_failed">Could not grant the app-op with su: %1$s</string>
+    <string name="mode_section_start">Start / stop</string>
+    <string name="mode_hook_hint">Hook and System modes run inside LSPosed: enable the module there, keep the scope minimal, then pick a location on the map and start simulating.</string>
+    <string name="mode_root_hint">ROOT mode grants the app-op on-device over su. Android still marks the location as mocked; keep the app in the foreground for stable injection.</string>
+    <string name="mode_open_scope_config">Per-app scope config →</string>
+    <string name="scope_injection_recommended">Recommended</string>
     <string name="mode_section_coordinate">Coordinate system</string>
     <string name="mode_coordinate_desc">Map tiles are WGS-84. Pick GCJ-02 or BD-09 if the target app uses a Chinese map SDK.</string>
     <string name="mode_mask_title">Hide mock-location flag</string>
@@ -437,5 +447,26 @@
     <string name="mode_coordinate_wgs84">WGS-84 (global)</string>
     <string name="mode_coordinate_gcj02">GCJ-02 (Mars)</string>
     <string name="mode_coordinate_bd09">BD-09 (Baidu)</string>
+    <!-- OpenLocus: per-app LSPosed scope configuration -->
+    <string name="screen_scope_config">Scope config</string>
+    <string name="scope_banner_title">Per-app scope overrides · LSPosed</string>
+    <string name="scope_banner_desc">Choose the scope on the Target Apps screen; here each scoped app gets its own coordinate system, randomize setting and hook-install timing. Stored in LSPosed remote preferences, read by hooks in that app\'s process.</string>
+    <string name="scope_section_injection">Hook injection timing</string>
+    <string name="scope_injection_fast">Fast attach</string>
+    <string name="scope_injection_fast_desc">Install hooks as soon as the process class loader exists, before Application.onCreate. Lowest overhead and avoids leaking the real location on the first frame.</string>
+    <string name="scope_injection_two_stage">Two-stage retry</string>
+    <string name="scope_injection_two_stage_desc">Install at process start and again after Application.onCreate (idempotent). For apps with vendor location SDKs or custom class loaders.</string>
+    <string name="scope_injection_classic">Classic compatibility</string>
+    <string name="scope_injection_classic_desc">Install only after Application.onCreate. Safest for startup-sensitive apps, but the real location may appear on the first frame.</string>
+    <string name="scope_injection_note">Restart the target app after switching injection timing. Unrelated apps should never be added to the scope.</string>
+    <string name="scope_section_apps">Per-app overrides</string>
+    <string name="scope_apps_desc">Apps listed here come from the current LSPosed scope. Unset fields follow the global setting on the Running modes screen.</string>
+    <string name="scope_apps_empty">No apps in scope yet. Add apps on the Target Apps screen.</string>
+    <string name="scope_follow_global">Follow global</string>
+    <string name="scope_coordinate_follow">Follow global (%1$s)</string>
+    <string name="scope_coordinate_label">Coordinate system</string>
+    <string name="scope_randomize_label">Random offset</string>
+    <string name="scope_randomize_on">On</string>
+    <string name="scope_randomize_off">Off</string>
 
 </resources>

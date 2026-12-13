@@ -42,6 +42,14 @@ object LocationUtil {
      */
     @Volatile
     var logger: ((priority: Int, tag: String, message: String) -> Unit)? = null
+
+    /**
+     * Package name of the process this hook set was installed into. Set once by
+     * [org.openlocus.app.xposed.ModuleEntry] before hooks fire, so per-app scope
+     * profiles can be resolved without threading a parameter through every hook.
+     */
+    @Volatile
+    var currentPackageName: String? = null
     private fun log(message: String, priority: Int = Log.INFO) = logger?.invoke(priority, TAG, message)
 
     /** Current spoofed latitude in decimal degrees. Updated by [updateLocation]. */
@@ -181,9 +189,10 @@ object LocationUtil {
                 return
             }
 
+            val scopePackage = currentPackageName
             val motion = JoystickHookPolicy.resolveMotion(
                 joystick = JoystickHookPolicy.activeState(PreferencesUtil.getJoystickState(), System.currentTimeMillis()),
-                useRandomize = PreferencesUtil.getUseRandomize() == true,
+                useRandomize = PreferencesUtil.getUseRandomizeFor(scopePackage),
                 useSpeed = PreferencesUtil.getUseSpeed() == true,
                 speed = PreferencesUtil.getSpeed() ?: DEFAULT_SPEED,
                 useSpeedAccuracy = PreferencesUtil.getUseSpeedAccuracy() == true,
@@ -191,7 +200,7 @@ object LocationUtil {
             )
 
             if (motion.randomize) {
-                val randomizationRadius = PreferencesUtil.getRandomizeRadius() ?: DEFAULT_RANDOMIZE_RADIUS
+                val randomizationRadius = PreferencesUtil.getRandomizeRadiusFor(scopePackage)
                 val (randomLat, randomLon) = getRandomLocation(location.latitude, location.longitude, randomizationRadius)
                 latitude = randomLat
                 longitude = randomLon
@@ -202,7 +211,7 @@ object LocationUtil {
 
             // OpenLocus: map tiles are WGS-84, so convert the picked coordinate into the
             // coordinate system expected by the target app (GCJ-02 / BD-09 for Chinese map SDKs).
-            val targetSystem = CoordinateSystem.fromTag(PreferencesUtil.getCoordinateSystem())
+            val targetSystem = CoordinateSystem.fromTag(PreferencesUtil.getCoordinateSystemFor(scopePackage))
             if (targetSystem != CoordinateSystem.WGS84) {
                 val (convertedLat, convertedLon) =
                     CoordinateTransform.fromWgs84(latitude, longitude, targetSystem)

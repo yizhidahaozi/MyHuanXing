@@ -39,10 +39,13 @@ import org.openlocus.app.data.DEFAULT_COORDINATE_SYSTEM
 import org.openlocus.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import org.openlocus.app.data.DEFAULT_RUNTIME_MODE
 import org.openlocus.app.data.MODE_MOCK_PROVIDER
+import org.openlocus.app.data.MODE_ROOT
 import org.openlocus.app.data.MODE_SYSTEM_HOOK
 import org.openlocus.app.data.MODE_XPOSED_HOOK
 import org.openlocus.app.data.repository.PreferencesRepository
 import org.openlocus.app.manager.mock.MockProviderEngine
+import org.openlocus.app.manager.mock.RootModeHelper
+import org.openlocus.app.manager.ui.navigation.Screen
 
 /**
  * OpenLocus runtime-mode screen.
@@ -100,6 +103,12 @@ fun ModeScreen(navController: NavController) {
             }
         }
 
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { navController.navigate(Screen.ScopeConfig.route) }) {
+                Text(stringResource(R.string.mode_open_scope_config))
+            }
+        }
+
         SectionTitle(stringResource(R.string.mode_section_mode))
         ModeOption(MODE_XPOSED_HOOK, R.string.mode_xposed_title, R.string.mode_xposed_desc, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
@@ -108,6 +117,9 @@ fun ModeScreen(navController: NavController) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
         ModeOption(MODE_MOCK_PROVIDER, R.string.mode_mock_provider_title, R.string.mode_mock_provider_desc, mode) {
+            scope.launch { repository.saveRuntimeMode(it) }
+        }
+        ModeOption(MODE_ROOT, R.string.mode_root_title, R.string.mode_root_desc, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
         Hint(stringResource(R.string.mode_note_restart))
@@ -139,35 +151,61 @@ fun ModeScreen(navController: NavController) {
             })
         }
 
-        SectionTitle(stringResource(R.string.mode_mock_provider_title))
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                if (MockProviderEngine.isRunning()) {
-                    MockProviderEngine.stop(context)
-                    mockRunning = false
-                    status = context.getString(R.string.mode_mock_stop)
-                } else {
-                    val point = repository.getLastClickedLocation()
-                    if (point == null) {
-                        status = context.getString(R.string.mode_status_no_point)
+        SectionTitle(stringResource(R.string.mode_section_start))
+        if (mode == MODE_MOCK_PROVIDER || mode == MODE_ROOT) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (MockProviderEngine.isRunning()) {
+                        MockProviderEngine.stop(context)
+                        mockRunning = false
+                        status = context.getString(R.string.mode_mock_stop)
                     } else {
-                        val error = MockProviderEngine.start(
-                            context,
-                            MockProviderEngine.Config(latitude = point.latitude, longitude = point.longitude),
-                        )
-                        mockRunning = MockProviderEngine.isRunning()
-                        status = error ?: context.getString(R.string.mode_mock_running)
+                        val point = repository.getLastClickedLocation()
+                        if (point == null) {
+                            status = context.getString(R.string.mode_status_no_point)
+                        } else {
+                            scope.launch {
+                                if (mode == MODE_ROOT) {
+                                    if (!RootModeHelper.hasRoot()) {
+                                        status = context.getString(R.string.mode_root_no_root)
+                                        return@launch
+                                    }
+                                    val grantError = RootModeHelper.grantMockLocationAppOp(context.packageName)
+                                    if (grantError != null) {
+                                        status = context.getString(R.string.mode_root_grant_failed, grantError)
+                                        return@launch
+                                    }
+                                }
+                                val error = MockProviderEngine.start(
+                                    context,
+                                    MockProviderEngine.Config(
+                                        latitude = point.latitude,
+                                        longitude = point.longitude,
+                                    ),
+                                )
+                                mockRunning = MockProviderEngine.isRunning()
+                                status = error ?: context.getString(
+                                    if (mode == MODE_ROOT) R.string.mode_root_granted else R.string.mode_mock_running
+                                )
+                            }
+                        }
                     }
-                }
-            },
-        ) {
-            Text(stringResource(if (mockRunning) R.string.mode_mock_stop else R.string.mode_mock_start))
+                },
+            ) {
+                Text(stringResource(if (mockRunning) R.string.mode_mock_stop else R.string.mode_mock_start))
+            }
+            Hint(
+                stringResource(
+                    if (mode == MODE_ROOT) R.string.mode_root_hint else R.string.mode_mock_adb_hint
+                )
+            )
+        } else {
+            Hint(stringResource(R.string.mode_hook_hint))
         }
         if (status.isNotEmpty()) {
             Text(text = status, style = MaterialTheme.typography.bodySmall)
         }
-        Hint(stringResource(R.string.mode_mock_adb_hint))
         Spacer(modifier = Modifier.height(24.dp))
     }
 }

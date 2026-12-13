@@ -10,9 +10,9 @@ SHA-1          : 16:3F:12:55:69:4F:CC:84:69:8F:35:5A:20:32:F7:E1:6F:F3:0C:74
 MD5            : 9F:19:9B:78:8A:CA:5E:67:42:A8:09:57:72:61:61:06
 
 Verify a downloaded copy:
-  apksigner verify --print-certs OpenLocus-1.0.1-release.apk
+  apksigner verify --print-certs OpenLocus-1.1.0-release.apk
 The SHA-256 digest above must match "Signer #1 certificate SHA-256 digest".
 
 IMPORTANT: this key is private to the distributor and is NOT in the git repository.
 Back it up; losing it makes future updates uninstallable on top of this build.
-If an earlier debug-signed build of the same version is installed, uninstall it first.
+The same certificate signs 1.0.1 and 1.1.0, so 1.1.0 installs as an in-place update.

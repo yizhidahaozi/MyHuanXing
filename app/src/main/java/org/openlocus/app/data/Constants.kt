@@ -209,3 +209,24 @@ const val DEFAULT_RUNTIME_MODE = "XPOSED_HOOK"
 const val MODE_XPOSED_HOOK = "XPOSED_HOOK"
 const val MODE_SYSTEM_HOOK = "SYSTEM_HOOK"
 const val MODE_MOCK_PROVIDER = "MOCK_PROVIDER"
+/**
+ * ROOT mode: uses root to grant the mock-location app-op on-device, then runs the public
+ * test-provider engine without LSPosed and without a computer/adb. Root-only by design.
+ */
+const val MODE_ROOT = "ROOT"
+
+// region Scope / LSPosed injection (remote: read by the hook side)
+/** JSON map of `packageName -> ScopeProfile`, stored in remote preferences. */
+const val KEY_PER_APP_PROFILES = "per_app_profiles"
+
+/**
+ * When hooks are installed relative to the target app's `Application.onCreate`:
+ * [INJECTION_FAST] at process-ready, [INJECTION_CLASSIC] after onCreate,
+ * [INJECTION_TWO_STAGE] at both points (idempotent) for late-loading location SDKs.
+ */
+const val KEY_INJECTION_MODE = "injection_mode"
+const val INJECTION_FAST = "FAST"
+const val INJECTION_TWO_STAGE = "TWO_STAGE"
+const val INJECTION_CLASSIC = "CLASSIC"
+const val DEFAULT_INJECTION_MODE = INJECTION_CLASSIC
+// endregion
