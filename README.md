@@ -11,6 +11,8 @@ OpenLocus 是一个从 MIT 开源上游独立派生出来的新项目，用于**
 > **完全免费 · 无账号 · 无会员 · 无订阅 · 无试用 · 无激活码 · 无授权校验 · 无云端许可服务**
 > 全部功能开箱即用，代码里不存在登录、激活、订阅或 entitlement 检查，也没有任何功能被付费墙挡住。
 
+**仓库**：https://github.com/yizhidahaozi/OpenLocus 　·　**下载已签名 APK**：https://github.com/yizhidahaozi/OpenLocus/releases/latest
+
 ---
 
 ## 品牌与标识
