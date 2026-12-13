@@ -1,2 +1,2 @@
-3dea6ca79fcb9335bacd3d4dac985517cd945aea9bf397db74593c8fc4b2c8f8 *OpenLocus-1.1.0-debug.apk
-5a9243178ce7d4a316b0878c990d2cd956698b540669d1e2839bc35b930325a0 *OpenLocus-1.1.0-release.apk
+32aa186def0b50637a89f3a8a5abb9abc0b21d0d0af49b754d9fb205062b26e8 *MyQingLu-1.1.1-debug.apk
+3ba5c529ecb638a224a7438489c3a202f9d4b835a3d6cd9aa51f401c61fc155b *MyQingLu-1.1.1-release.apk
