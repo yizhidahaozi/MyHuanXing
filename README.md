@@ -1,0 +1,166 @@
+# OpenLocus
+
+**免费的、无账号的 Android 定位调试模块（LSPosed / Xposed）。**
+
+OpenLocus 是一个从 MIT 开源上游独立派生出来的新项目，用于**合法授权**的应用调试与定位链路测试。
+
+> **完全免费 · 无账号 · 无会员 · 无订阅 · 无试用 · 无激活码 · 无授权校验 · 无云端许可服务**
+> 全部功能开箱即用，代码里不存在登录、激活、订阅或 entitlement 检查，也没有任何功能被付费墙挡住。
+
+---
+
+## 与 LocusMimic 的关系
+
+本项目**不是** LocusMimic 的破解版、去广告版或修改版，也没有反编译、patch 或移除过它的任何授权逻辑。
+
+LocusMimic 自 1.2.1 起源码私有维护，公开仓库只有发布资料与签名 APK，并带有 V2 授权（试用、订阅、邮箱绑定、设备恢复）和受管理地图服务。它的上游是两个开源项目：
+
+- [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) — MIT，完整 Android 工程，本身就是本项目的主要基座
+- [auag0/HideMockLocation](https://github.com/auag0/HideMockLocation) — 隐藏模拟位置标记的思路来源
+
+OpenLocus 选择从**明确授权可修改、可再分发的 MIT 上游**重新构建，因此不存在绕过任何商业授权的问题，也不需要任何账号。功能覆盖与 LocusMimic 公开描述的能力高度重叠，但实现、包名、界面与配置体系都是独立的。
+
+---
+
+## 功能
+
+### 地图与选点
+- MapLibre / osmdroid 双渲染器，OpenFreeMap 明暗样式，自定义样式 URL
+- 离线地图区域下载与管理
+- 地图选点、坐标跳转、地点搜索（Photon 兼容服务）、当前位置定位
+- 收藏地点；路径收藏与模板
+
+### 位置参数
+- 精度、海拔、垂直精度、平均海平面高度及其精度、速度、速度精度
+- 随机偏移半径（在设定半径内均匀随机取点）
+- 坐标系：WGS-84 / GCJ-02 / BD-09（新增）
+
+### 路径与移动模拟
+- 多航点路径编辑，OSRM 沿道路贴合
+- 自动播放、暂停、循环、速度档位、悬浮播放控制
+- 摇杆手动移动、速度预设、悬浮摇杆窗
+- 路径/摇杆状态与 Hook 侧实时同步
+
+### 定位链路
+- 按应用作用域 Hook（`Location` / `LocationManager` / GNSS / NMEA / Wi-Fi 身份）
+- GNSS 卫星天空、NMEA 语句、轨道数据与芯片配置模拟
+- `com.android.phone` 基站/telephony Hook；可选系统级 Hook
+- 可选隐藏模拟位置标记（默认关闭，见下）
+
+### 管理器
+- 备份与还原、多语言（中/英/德）、明暗主题
+- 外部广播控制**默认关闭**，需用户主动开启
+- 关于页展示上游贡献者，抽屉内保留开源归属入口
+
+### 本项目新增
+1. **运行模式页**：Xposed/LSPosed Hook、系统 Hook、Mock Provider（免 Root）三选一
+2. **坐标系转换**：纯 Kotlin 实现 WGS-84 ↔ GCJ-02 ↔ BD-09，Hook 侧在构造 `Location` 前完成转换
+3. **Mock Provider 模式**：用 Android 公开的测试位置提供者接口注入位置，不需要 Root / LSPosed
+4. **隐藏模拟位置标记**：独立实现的开关式 Hook 集，默认关闭
+
+---
+
+## 运行模式与要求
+
+| 模式 | 要求 | 说明 |
+| --- | --- | --- |
+| Xposed / LSPosed Hook（默认） | Root + LSPosed（API 101） | 在 LSPosed 中启用模块，只勾选需要测试的应用 |
+| 系统 Hook | Root + LSPosed | 需同时在设置中开启「系统级 Hook」并添加 `system` 作用域 |
+| Mock Provider | 无 Root，需设备所有者授权 | 开发者选项设为模拟位置应用，或 `adb shell appops set org.openlocus.app android:mock_location allow`；系统仍会标记为模拟位置 |
+
+同一时间只启用一种模式。切换后建议重启目标应用或设备。Android 10（API 29）及以上，支持 `arm64-v8a` / `armeabi-v7a`。
+
+> 隐藏模拟位置标记只在普通应用进程安装，**绝不注入 `system_server`**：在 `system_server` 中 Hook `android.location.Location` 会导致 `LocationProviderManager` 请求计数失配并触发反复软重启（HideMockLocation issue #29）。
+
+---
+
+## 构建
+
+已验证的本地工具链：
+
+- JDK 21（Gradle 8.9 不支持 JDK 25；AGP 8.7.0 / Kotlin 2.2.10）
+- Android SDK Platform 36、Build Tools 36
+- Gradle Wrapper 8.9
+
+```bash
+# Windows (Git Bash)
+export JAVA_HOME=/f/AndroidDev/jdk21/jdk-21.0.13.1+2
+export ANDROID_HOME=/f/AndroidDev/Sdk
+./gradlew :app:assembleDebug
+
+# 或在 Android Studio 里直接打开项目根目录
+```
+
+产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
+`assembleRelease` 默认回退到 debug 签名，仅用于安装测试；正式分发请配置自己的签名密钥。
+
+不需要任何 API Key、账号、私有服务端或 `local.properties`。
+
+---
+
+## 安装与使用
+
+1. 安装 APK。
+2. 在 LSPosed 中启用 OpenLocus，仅勾选需要调试的目标应用（最小作用域原则）。
+3. 打开应用，在地图上选点或搜索地点，按需调整位置参数。
+4. 抽屉 →「运行模式」选择模式、坐标系；点击「开始模拟」。
+5. 结束测试后停止模拟；必要时强制停止并重新打开目标应用。
+
+免 Root 用法：抽屉 →「运行模式」→ 选 Mock Provider → 启动，按页面提示先授权 app-op。
+
+外部广播控制（Intent 开始/停止/设置坐标）默认关闭，仅在明确需要本地自动化时开启。
+
+---
+
+## 坐标系说明
+
+地图瓦片是 WGS-84。目标应用若使用国内地图 SDK（高德/腾讯用 GCJ-02，百度用 BD-09），直接喂 WGS-84 会出现数百米偏移。运行模式页选择目标坐标系后，Hook 侧在 `LocationUtil.updateLocation()` 中把选点坐标转换后再构造 `Location`。转换实现见 `data/CoordinateSystem.kt`，为纯 Kotlin、无 Android 依赖。
+
+---
+
+## 隐私、网络与外部服务
+
+应用不会上传位置、账号或设备信息，也没有遥测、激活或许可校验请求。地图与搜索能力会产生以下**可自行替换**的网络请求：
+
+| 用途 | 默认服务 | 可配置 |
+| --- | --- | --- |
+| 地址搜索 | `https://photon.komoot.io` | 设置 → 搜索服务器 |
+| 沿路规划 | `https://routing.openstreetmap.de/routed-{profile}` | 设置 → 路线服务器 |
+| 地图样式/瓦片 | `https://tiles.openfreemap.org/styles/liberty`、`/dark` | 设置 → 地图样式 URL |
+| GNSS 轨道数据 | `https://celestrak.org` | 上游实现，可选 |
+| 关于页贡献者 | GitHub API（上游仓库） | 无 |
+
+请遵守相应服务的使用规则，避免提交不必要的个人信息。
+
+---
+
+## 合规边界
+
+本项目仅用于**合法、已授权**的测试、开发调试与学习研究：你应对目标设备、账号、应用和使用场景拥有合法授权。请勿用于绕过平台规则、虚假打卡签到、获取不当利益、干扰服务或侵犯他人权益。使用者自行承担使用后果。
+
+---
+
+## 许可证与归属
+
+- 本项目采用 **MIT License**，见 [LICENSE](LICENSE)。
+- 主要基座：[noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation)，MIT，`Copyright (c) 2024 noobexon1`。原版权声明与许可全文已保留。
+- 抽屉中的「开源归属」、关于页贡献者列表均指向上游项目。
+
+**许可状态提示（Licensing note）**：[auag0/HideMockLocation](https://github.com/auag0/HideMockLocation) 已归档并公开源码，但仓库**未附许可证文件**，GitHub 也未识别到许可证。因此本项目未复制其代码文件；`xposed/hooks/MockLocationMaskHooks.kt` 是依据公开的 Android 框架行为独立编写的等价能力，Hook 方法清单参考了该项目的公开实现思路并已在文件头注明。若你打算将这部分用于商业分发，请先向上游作者确认授权，或自行替换为 MIT 上游已有的 `LocationUtil.attemptHideMockProvider()` 方案。
+
+---
+
+## 主要目录
+
+```
+app/src/main/
+├── java/org/openlocus/app/
+│   ├── data/                  常量、坐标转换、模型、偏好仓库、备份
+│   ├── gnss/                  GNSS 轨道、NMEA、卫星天空
+│   ├── manager/               管理器 UI、地图、路径、摇杆、Mock Provider 引擎
+│   └── xposed/                LSPosed 模块入口与全部 Hook
+├── res/                       字符串（中/英/德）、主题、图标
+└── resources/META-INF/xposed/ java_init.list / module.prop / scope.list
+```
+
+新增于 OpenLocus 的关键文件：`data/CoordinateSystem.kt`、`manager/mock/MockProviderEngine.kt`、`manager/ui/mode/ModeScreen.kt`、`xposed/hooks/MockLocationMaskHooks.kt`。

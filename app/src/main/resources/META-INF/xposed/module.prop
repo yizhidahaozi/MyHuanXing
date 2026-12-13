@@ -1,0 +1,8 @@
+name=OpenLocus
+version=1.0.0 (10000)
+versionCode=10000
+author=OpenLocus contributors
+description=Free, account-free location testing module for LSPosed. No login, no subscription, no entitlement check.
+minApiVersion=101
+targetApiVersion=101
+staticScope=false

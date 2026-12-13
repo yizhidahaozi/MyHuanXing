@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="PackageVisibilityPolicy,QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".manager.App"
+        android:icon="@mipmap/ic_launcher"
+        android:description="@string/description"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OpenLocus"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+        <activity
+            android:name=".manager.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.OpenLocus">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Off by default. The user opts in via Settings → External Control,
+            which calls PackageManager.setComponentEnabledSetting(...) to flip
+            this receiver to ENABLED at runtime. Until then, no external app
+            (and no `adb shell am broadcast`) can reach it.
+        -->
+        <receiver
+            android:name=".manager.control.ControlReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.openlocus.app.action.START" />
+                <action android:name="org.openlocus.app.action.STOP" />
+                <action android:name="org.openlocus.app.action.SET_LOCATION" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".manager.joystick.JoystickOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating joystick overlay for manual control of the spoofed location" />
+        </service>
+
+        <service
+            android:name=".manager.route.RoutePlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Plays a user-built route by moving the spoofed location along it" />
+        </service>
+    </application>
+</manifest>
