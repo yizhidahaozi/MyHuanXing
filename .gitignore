@@ -14,6 +14,10 @@
 .gradle/
 /local.properties
 /keystore.properties
+/keystore/
+*.jks
+*.p12
+*.keystore
 
 # === Android Studio ===
 .idea/

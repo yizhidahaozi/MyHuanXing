@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -27,6 +30,16 @@ fun resolveVersionCode(versionName: String): Int {
 val appVersionName = resolveVersionName()
 val appVersionCode = resolveVersionCode(appVersionName)
 
+// Release signing is optional and never committed: keystore.properties (gitignored) points to
+// a keystore kept outside the repository. Clones without it fall back to the debug signature.
+val signingProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val releaseKeyFile = signingProps.getProperty("storeFile")
+    ?.let { File(it) }
+    ?.takeIf { it.isFile }
+
 android {
     namespace = "org.openlocus.app"
     compileSdk = 36
@@ -43,6 +56,19 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseKeyFile != null) {
+                storeFile = releaseKeyFile
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+                // v2 covers every supported device (minSdk 29) and is understood by the
+                // widest range of installers and verification tools; v3 is intentionally off.
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -51,7 +77,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs["debug"]
+            signingConfig = if (releaseKeyFile != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
 
     }

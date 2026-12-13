@@ -1,0 +1,18 @@
+OpenLocus release APK signing certificate
+========================================
+Signer DN      : CN=OpenLocus, O=OpenLocus Contributors, C=CN
+Key algorithm  : RSA 3072
+Validity       : 10000 days from 2026-12-13
+Signature      : APK Signature Scheme v2 (minSdk 29 = Android 10+)
+
+SHA-256        : 4F:16:C5:ED:2E:E8:DF:2F:91:D0:C8:53:15:A2:40:1F:3F:E1:60:BA:72:A7:0B:97:BB:8F:52:0D:27:AC:8C:A1
+SHA-1          : 16:3F:12:55:69:4F:CC:84:69:8F:35:5A:20:32:F7:E1:6F:F3:0C:74
+MD5            : 9F:19:9B:78:8A:CA:5E:67:42:A8:09:57:72:61:61:06
+
+Verify a downloaded copy:
+  apksigner verify --print-certs OpenLocus-1.0.1-release.apk
+The SHA-256 digest above must match "Signer #1 certificate SHA-256 digest".
+
+IMPORTANT: this key is private to the distributor and is NOT in the git repository.
+Back it up; losing it makes future updates uninstallable on top of this build.
+If an earlier debug-signed build of the same version is installed, uninstall it first.

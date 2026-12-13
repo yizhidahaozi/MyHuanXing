@@ -118,10 +118,25 @@ export ANDROID_HOME=/f/AndroidDev/Sdk
 ```
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
-`assembleRelease` 默认回退到 debug 签名，仅用于安装测试；正式分发请配置自己的签名密钥。
-现成安装包在 `dist/`：`OpenLocus-1.0.1-release.apk`（推荐）、`OpenLocus-1.0.1-debug.apk`、`SHA256SUMS.txt`。
+release 构建读取项目根 `keystore.properties`（已 gitignore）指向的正式密钥，签出 v2 签名的分发包；克隆仓库但没有该密钥时自动回退 debug 签名，不影响编译。详见下节。
+现成安装包在 `dist/`：`OpenLocus-1.0.1-release.apk`（推荐）、`OpenLocus-1.0.1-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
 
 不需要任何 API Key、账号、私有服务端或 `local.properties`。
+
+---
+
+## 分发与签名
+
+`dist/OpenLocus-1.0.1-release.apk` 用独立的正式 keystore 签名（RSA 3072、有效期 10000 天、APK Signature Scheme v2），可以直接发给别人安装。证书指纹与校验命令见 `dist/CERT_FINGERPRINT.txt`：
+
+```bash
+apksigner verify --print-certs OpenLocus-1.0.1-release.apk
+sha256sum -c SHA256SUMS.txt
+```
+
+密钥与密码**不在 git 仓库内**：keystore 放在项目目录之外的 `openlocus-signing/`（`openlocus-release.p12` + `credentials.txt`），项目根的 `keystore.properties` 只是指向它且已被 `.gitignore` 排除。**务必备份这个目录**——私钥丢失后，后续版本无法覆盖安装在此版本之上，用户只能卸载重装。没有密钥的克隆仍可正常编译，只是 release 会回退到 debug 签名。
+
+> 若设备上已装过此前 debug 签名的同版本包，需先卸载再安装正式签名包；两者证书不同，Android 不允许覆盖安装。
 
 ---
 

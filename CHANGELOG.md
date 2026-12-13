@@ -11,6 +11,8 @@
 - 清理上游残留：短名 `XFL` → `OL`、中文 `description` 未翻译、MapLibre 图层 `xfl-` 前缀 → `ol-`
 - 关于页与应用描述统一为「已授权调试 / 全功能免费 / 合规使用」口径（中、英、德三语）
 - LSPosed `module.prop` 名称与描述同步定稿
+- release 包改用独立正式 keystore 签名（RSA 3072 / 10000 天 / v2 方案），替换原先的 debug 签名；密钥放在仓库之外、由 gitignore 的 `keystore.properties` 指向，克隆后无密钥时自动回退 debug 签名
+- `dist/` 增加 `CERT_FINGERPRINT.txt`（证书 SHA-256 指纹与校验命令），`SHA256SUMS.txt` 同步更新
 
 ## 1.0.0 (versionCode 10000)
 
