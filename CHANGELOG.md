@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 (versionCode 10001)
+
+品牌定稿与上游残留清理，功能与授权模型不变（依旧无账号、无订阅、无授权校验）。
+
+- 名称定稿：`OpenLocus` / 中文名「开源坐标」/ 短名 `OL` / 标语「开源定位调试 · 无账号 无订阅」
+- 全新图标：开放坐标环 + 四方位刻度 + 虚线内环 + 琥珀靶心，配墨青坐标网格底；由 `art/generate_icons.py` 可复现生成
+- 提供 adaptive 三层（含 Android 13+ monochrome 主题图标）与各密度旧版圆形图标，前景收缩至 66dp 安全区避免遮罩裁切
+- Compose / XML 主题色改为品牌墨青 + 信号青 + 琥珀，替换上游默认的 Material 紫色；Android 12+ 仍支持动态色
+- 清理上游残留：短名 `XFL` → `OL`、中文 `description` 未翻译、MapLibre 图层 `xfl-` 前缀 → `ol-`
+- 关于页与应用描述统一为「已授权调试 / 全功能免费 / 合规使用」口径（中、英、德三语）
+- LSPosed `module.prop` 名称与描述同步定稿
+
 ## 1.0.0 (versionCode 10000)
 
 首个 OpenLocus 版本，基于 MIT 上游 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 派生。

@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">OpenLocus</string>
-    <string name="app_name_short">XFL</string>
+    <string name="app_name_short">OL</string>
 
-    <string name="description">spoof your device location globally or for specific apps</string>
+    <string name="description">Open, account-free location testing for Android. No login, no subscription.</string>
 
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
@@ -255,7 +255,7 @@
     <string name="permissions_permanently_denied">You have permanently denied location permissions. Please enable them from settings and restart the app.</string>
     <string name="permissions_open_settings">Open Settings</string>
 
-    <string name="about_description">OpenLocus is an app designed to allow users to mock their location for testing or entertainment purposes.\n\nUse it responsibly, and make sure to comply with all applicable local regulations when using location services.\n\nYou are fully responsible for the use of this app.</string>
+    <string name="about_description">OpenLocus is an open, account-free location testing module for authorized debugging and location-pipeline testing.\n\nAll features are free and available out of the box — no account, no membership, no subscription, no activation, no entitlement check.\n\nUse it only where you have permission, and comply with all applicable local regulations. You are fully responsible for the use of this app.</string>
     <string name="about_version_label">Version:</string>
     <string name="about_developer_label">Created by:</string>
     <string name="about_contributors_label">Contributors:</string>

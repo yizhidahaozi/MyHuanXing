@@ -241,7 +241,7 @@
     <string name="permissions_permanently_denied">Du hast die Standortberechtigungen dauerhaft verweigert. Bitte aktiviere sie in den Einstellungen und starte die App neu.</string>
     <string name="permissions_open_settings">Einstellungen öffnen</string>
 
-    <string name="about_description">OpenLocus ist eine App, die es Nutzern ermöglicht, ihren Standort zu Test- oder Unterhaltungszwecken zu fälschen.\n\nNutze sie verantwortungsvoll und stelle sicher, dass du bei der Nutzung von Standortdiensten alle geltenden lokalen Vorschriften einhältst.\n\nDu bist für die Nutzung dieser App vollständig selbst verantwortlich.</string>
+    <string name="about_description">OpenLocus ist ein offenes, kontofreies Modul für autorisierte Standort-Tests und Debugging.\n\nAlle Funktionen sind kostenlos und sofort verfügbar – kein Konto, keine Mitgliedschaft, kein Abonnement, keine Aktivierung, keine Lizenzprüfung.\n\nNur mit entsprechender Berechtigung nutzen und alle geltenden lokalen Vorschriften einhalten. Du bist für die Nutzung dieser App vollständig selbst verantwortlich.</string>
     <string name="about_version_label">Version:</string>
     <string name="about_developer_label">Erstellt von:</string>
     <string name="about_contributors_label">Mitwirkende:</string>

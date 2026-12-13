@@ -1,2 +1,2 @@
-7aaf3a0483086a70f72aaa4571e92d6a01d1873dfc6db81133f8e0cd6f5a271a *OpenLocus-1.0.0-debug.apk
-f549cc3a6a6a4e165bb617cf644cc6f0a58a00ff7d84a4f544c10c46e848dfad *OpenLocus-1.0.0-release.apk
+b8805ed2d0c3ef6379b990a914c445d8bc27809a0302284736df4cfe6d02a29b *OpenLocus-1.0.1-debug.apk
+e3e675b329231e39768bd163fadb77a3cadad55a0421b2b475fa75bace8ac5e3 *OpenLocus-1.0.1-release.apk

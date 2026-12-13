@@ -1,11 +1,37 @@
+<p align="center">
+  <img src="art/icon-preview.png" width="132" alt="OpenLocus icon" />
+</p>
+
 # OpenLocus
 
-**免费的、无账号的 Android 定位调试模块（LSPosed / Xposed）。**
+**开源坐标 · 免费的、无账号的 Android 定位调试模块（LSPosed / Xposed）。**
 
 OpenLocus 是一个从 MIT 开源上游独立派生出来的新项目，用于**合法授权**的应用调试与定位链路测试。
 
 > **完全免费 · 无账号 · 无会员 · 无订阅 · 无试用 · 无激活码 · 无授权校验 · 无云端许可服务**
 > 全部功能开箱即用，代码里不存在登录、激活、订阅或 entitlement 检查，也没有任何功能被付费墙挡住。
+
+---
+
+## 品牌与标识
+
+| 项目 | 定稿 |
+| --- | --- |
+| 应用名 / 模块名 | `OpenLocus`（LSPosed 列表显示为 `OpenLocus (开源坐标)`） |
+| 中文名 | 开源坐标 |
+| 短名（工具栏） | `OL` |
+| 标语 | 开源定位调试 · 无账号 无订阅 / *Open location testing. No account, no subscription.* |
+| 包名 / namespace | `org.openlocus.app` |
+| 主色 | 墨青 `#0B2F3A`、信号青 `#1FD1B0`、信标琥珀 `#FFC24B` |
+
+图标是**开放坐标环 + 四方位刻度 + 虚线内环 + 琥珀靶心**，落在淡坐标网格上：分别对应开源、坐标系、可控定位点，与上游「实拍地图 + 粉色图钉」明确区分。全套资源由 `art/generate_icons.py` 可复现生成，包含 adaptive icon 的 background / foreground / monochrome 三层（Android 13+ 主题图标）、各密度旧版圆形图标与品牌预览图：
+
+```bash
+python -m pip install Pillow
+python art/generate_icons.py
+```
+
+前景图形整体收在 66dp 安全区之内，因此圆形、方圆形等不同启动器遮罩下都不会裁掉刻度。Compose 主题色同步为品牌色（Android 12+ 仍优先 Material You 动态色）。
 
 ---
 
@@ -93,6 +119,7 @@ export ANDROID_HOME=/f/AndroidDev/Sdk
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
 `assembleRelease` 默认回退到 debug 签名，仅用于安装测试；正式分发请配置自己的签名密钥。
+现成安装包在 `dist/`：`OpenLocus-1.0.1-release.apk`（推荐）、`OpenLocus-1.0.1-debug.apk`、`SHA256SUMS.txt`。
 
 不需要任何 API Key、账号、私有服务端或 `local.properties`。
 
@@ -163,4 +190,4 @@ app/src/main/
 └── resources/META-INF/xposed/ java_init.list / module.prop / scope.list
 ```
 
-新增于 OpenLocus 的关键文件：`data/CoordinateSystem.kt`、`manager/mock/MockProviderEngine.kt`、`manager/ui/mode/ModeScreen.kt`、`xposed/hooks/MockLocationMaskHooks.kt`。
+新增于 OpenLocus 的关键文件：`data/CoordinateSystem.kt`、`manager/mock/MockProviderEngine.kt`、`manager/ui/mode/ModeScreen.kt`、`xposed/hooks/MockLocationMaskHooks.kt`，品牌资源见 `art/`。

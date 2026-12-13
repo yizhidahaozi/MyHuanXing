@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">OpenLocus</string>
 
-    <string name="description">spoof your device location globally or for specific apps</string>
+    <string name="description">开源坐标 · 无账号的 Android 定位调试工具，全部功能免费。</string>
 
     <string name="language_system">跟随系统</string>
     <string name="language_english">英语</string>
@@ -251,7 +251,7 @@
     <string name="permissions_permanently_denied">你已永久拒绝位置权限。请前往设置启用权限并重启应用。</string>
     <string name="permissions_open_settings">打开设置</string>
 
-    <string name="about_description">OpenLocus 是一款用于测试或娱乐目的的位置模拟应用。\n\n请负责任地使用它，并确保在使用位置服务时遵守所有适用的当地法规。\n\n你需要对本应用的使用行为完全负责。</string>
+    <string name="about_description">OpenLocus（开源坐标）是一款开源、无账号的定位调试模块，用于已授权的应用调试与定位链路测试。\n\n全部功能免费且开箱即用：无账号、无会员、无订阅、无激活码、无授权校验。\n\n请仅在获得授权的场景中使用，并遵守所有适用的当地法规。你需要对本应用的使用行为完全负责。</string>
     <string name="about_version_label">版本：</string>
     <string name="about_developer_label">创建者：</string>
     <string name="about_contributors_label">贡献者：</string>

@@ -53,17 +53,17 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.osmdroid.util.GeoPoint
 
-private const val ROUTE_SOURCE = "xfl-route-lines"
-private const val ROUTE_SOLID_LAYER = "xfl-route-solid"
-private const val ROUTE_DASHED_LAYER = "xfl-route-dashed"
+private const val ROUTE_SOURCE = "ol-route-lines"
+private const val ROUTE_SOLID_LAYER = "ol-route-solid"
+private const val ROUTE_DASHED_LAYER = "ol-route-dashed"
 private const val PROP_FROM = "fromId"
 private const val PROP_TO = "toId"
 private const val PROP_ID = "id"
 private const val PROP_LOADING = "loading"
 private const val PROP_DASHED = "dashed"
-private const val ARROW_IMAGE = "xfl-route-arrow"
-private const val WARNING_IMAGE = "xfl-route-warning"
-private const val PIN_IMAGE = "xfl-spoof-pin"
+private const val ARROW_IMAGE = "ol-route-arrow"
+private const val WARNING_IMAGE = "ol-route-warning"
+private const val PIN_IMAGE = "ol-spoof-pin"
 private const val LINE_WIDTH_DP = 4f
 private const val LOADING_OPACITY = 0.4f
 private const val LINE_TAP_RADIUS_DP = 12f
@@ -240,7 +240,7 @@ private fun MapLibreLayers.showRoute(context: Context, style: Style, drawing: Ro
             PointRole.END -> colors.end
             PointRole.NORMAL -> colors.point
         }
-        val image = "xfl-route-point-${point.number}-$fill-${colors.text}"
+        val image = "ol-route-point-${point.number}-$fill-${colors.text}"
         style.addImageOnce(image) { RouteMarkerIcons.numbered(context, point.number, fill, colors.text) }
         SymbolOptions()
             .withLatLng(LatLng(point.latitude, point.longitude))
