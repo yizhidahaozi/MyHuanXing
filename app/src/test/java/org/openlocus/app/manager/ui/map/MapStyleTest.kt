@@ -9,8 +9,8 @@ import com.myqinglu.app.data.MAP_SOURCE_OPENFREEMAP
 class MapStyleTest {
 
     @Test
-    fun autoPicksAmapForChineseLocale() {
-        assertEquals(MAP_SOURCE_AMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = true))
+    fun autoDefaultsToOpenFreeMapRegardlessOfLocale() {
+        assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = true))
         assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = false))
     }
 

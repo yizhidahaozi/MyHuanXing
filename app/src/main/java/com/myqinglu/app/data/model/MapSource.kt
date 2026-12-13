@@ -15,6 +15,6 @@ enum class MapSource(val tag: String, @StringRes val labelRes: Int) {
 
     companion object {
         fun fromTag(tag: String?): MapSource =
-            entries.firstOrNull { it.tag == tag } ?: AUTO
+            entries.firstOrNull { it.tag == tag } ?: OPENFREEMAP
     }
 }

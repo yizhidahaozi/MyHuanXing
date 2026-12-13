@@ -29,13 +29,11 @@ fun resolveStyleUrl(customUrl: String, dark: Boolean, mapSource: String = DEFAUL
 
 /** Auto-resolves AUTO based on the process locale without touching Android APIs (testable). */
 fun effectiveSource(source: String, localeIsChinese: Boolean): String = when (source) {
-    MAP_SOURCE_OPENFREEMAP -> MAP_SOURCE_OPENFREEMAP
     MAP_SOURCE_AMAP -> MAP_SOURCE_AMAP
-    else -> if (localeIsChinese) MAP_SOURCE_AMAP else MAP_SOURCE_OPENFREEMAP
+    else -> MAP_SOURCE_OPENFREEMAP
 }
 
 private fun effectiveSource(source: String): String = when (source) {
-    MAP_SOURCE_OPENFREEMAP -> MAP_SOURCE_OPENFREEMAP
     MAP_SOURCE_AMAP -> MAP_SOURCE_AMAP
-    else -> if (java.util.Locale.getDefault().language.startsWith("zh")) MAP_SOURCE_AMAP else MAP_SOURCE_OPENFREEMAP
+    else -> MAP_SOURCE_OPENFREEMAP
 }
