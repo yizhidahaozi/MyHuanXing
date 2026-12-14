@@ -4,7 +4,7 @@
 
 # My轻路
 
-开源、免费的 Android 定位调试模块（LSPosed / Xposed），用于**合法授权**场景下的应用调试与定位链路测试。基于 MIT 上游独立派生，无账号、无会员、无订阅、无授权校验，全部功能开箱即用。
+开源、免费的 Android 定位调试模块（LSPosed / Xposed），用于**合法授权**场景下的应用调试与定位链路测试。基于 MIT 上游独立派生，开箱即用。
 
 - **下载安装包**：https://github.com/yizhidahaozi/MyQingLu/releases/latest
 - **源码**：https://github.com/yizhidahaozi/MyQingLu
