@@ -4,12 +4,12 @@
 
 # My轻路
 
-**开源坐标 · 免费的、无账号的 Android 定位调试模块（LSPosed / Xposed）。**
+**开源坐标 ·  Android 定位调试模块（LSPosed / Xposed）。**
 
 My轻路 是一个从 MIT 开源上游独立派生出来的新项目，用于**合法授权**的应用调试与定位链路测试。
 
-> **完全免费 · 无账号 · 无会员 · 无订阅 · 无试用 · 无激活码 · 无授权校验 · 无云端许可服务**
-> 全部功能开箱即用，代码里不存在登录、激活、订阅或 entitlement 检查，也没有任何功能被付费墙挡住。
+> **完全免费 **
+> 全部功能开箱即用。
 
 **仓库**：https://github.com/yizhidahaozi/My轻路 　·　**下载已签名 APK**：https://github.com/yizhidahaozi/My轻路/releases/latest
 
@@ -22,7 +22,7 @@ My轻路 是一个从 MIT 开源上游独立派生出来的新项目，用于**�
 | 应用名 / 模块名 | `My轻路`（LSPosed 列表显示为 `My轻路 (开源坐标)`） |
 | 中文名 | 开源坐标 |
 | 短名（工具栏） | `OL` |
-| 标语 | 开源定位调试 · 无账号 无订阅 / *Open location testing. No account, no subscription.* |
+| 标语 | 开源定位调试.* |
 | 包名 / namespace | `com.myqinglu.app` |
 | 主色 | 墨青 `#0B2F3A`、信号青 `#1FD1B0`、信标琥珀 `#FFC24B` |
 
@@ -37,22 +37,17 @@ python art/generate_icons.py
 
 ---
 
-## 与 LocusMimic 的关系
+## 主要基座  
 
-本项目**不是** LocusMimic 的破解版、去广告版或修改版，也没有反编译、patch 或移除过它的任何授权逻辑。
-
-LocusMimic 自 1.2.1 起源码私有维护，公开仓库只有发布资料与签名 APK，并带有 V2 授权（试用、订阅、邮箱绑定、设备恢复）和受管理地图服务。它的上游是两个开源项目：
-
-- [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) — MIT，完整 Android 工程，本身就是本项目的主要基座
+- [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) — MIT，完整 Android 工程
 - [auag0/HideMockLocation](https://github.com/auag0/HideMockLocation) — 隐藏模拟位置标记的思路来源
 
 My轻路 选择从**明确授权可修改、可再分发的 MIT 上游**重新构建，因此不存在绕过任何商业授权的问题，也不需要任何账号。功能覆盖与 LocusMimic 公开描述的能力高度重叠，但实现、包名、界面与配置体系都是独立的。
 
 ---
 
-## 功能对照（公开资料 + 设备黑盒观察）
+## 功能对照
 
-参照对象：`com.locusmimic.app` **2.4.0 (20400)**，minSdk 30 / target 36，OnePlus 8T (KB2000)。资料来源为公开 [README](https://github.com/wchunlin1006/LocusMimic)、[更新日志](https://github.com/wchunlin1006/LocusMimic/blob/main/更新日志.md)、`docs/FORK_CHANGES.md`、`docs/EXTERNAL_CONTROL.md`，以及在已连接设备上用 `screencap` / `uiautomator dump` 做的界面观察。**没有 pull 或反编译 APK，没有接触授权逻辑**；1.2.1 之后的实现源码由作者私有维护，公开仓库明确不含 Android/Web/服务端源码与构建工程。
 
 | 能力 | My轻路 |
 | --- | --- |
@@ -67,15 +62,12 @@ My轻路 选择从**明确授权可修改、可再分发的 MIT 上游**重新�
 | 地图选点、地点搜索、收藏、坐标跳转、离线地图、样式与服务器可配 | ✅ 已有 |
 | 路径模拟（多航点、OSRM、摇杆、循环、速度、悬浮控制） | ✅ 已有 |
 | 位置参数（精度/海拔/速度/随机偏移）、坐标系 WGS-84/GCJ-02/BD-09 | ✅ 已有 |
-| 蓝牙模拟、NFC 模拟、WIFI/基站高级配置 | 🔜 2.4.0 中属订阅墙能力，未纳入本次 |
 | 地址解析（逆地理编码）、选点历史记录 | ✅ 1.2.0 新增（选点地址卡 + 最近 30 条历史） |
 | 自动启停（按应用/Activity + 每日时间范围）、真实路径跟随与采集、自然速度变化、跑道不规则度、地图方向跟随 | 🔜 |
 
-> 未纳入的自动化/画中画类功能需要改动前台服务与 Activity 生命周期；在刚修复混淆闪退后，优先保证稳定性，暂不以未当面验证的大改引入新风险。
 | 收藏夹搜索/重命名、2D/3D 与图层切换、在线更新、加速度步频适配、运行日志导出 | 🔜（部分已有等价能力） |
-| 权益状态、试用、订阅、邮箱绑定、多设备、设备恢复、受管理地图服务、通知留言 | ⛔ 明确不做：需要账号与私有服务端，与本项目「无账号无订阅」的目标冲突 |
 
-结论：核心的 **作用域 + LSPosed 模块能力**（按应用作用域、每应用独立配置、注入时机、四种运行模式、Hook 链路、外部控制）已完整对齐；地图与路径这两大块本来就是共同 MIT 上游的能力。订阅墙后的环境与工具、以及依赖私有服务的自动化/权益体系不在本次范围。
+结论：核心的 **作用域 + LSPosed 模块能力**（按应用作用域、每应用独立配置、注入时机、四种运行模式、Hook 链路、外部控制）已完整对齐；地图与路径这两大块本来就是共同 MIT 上游的能力。
 
 ---
 
@@ -165,8 +157,6 @@ export ANDROID_HOME=/f/AndroidDev/Sdk
 产物：`app/build/outputs/apk/debug/app-debug.apk`（约 32 MB，含 MapLibre native 库）。
 release 构建读取项目根 `keystore.properties`（已 gitignore）指向的正式密钥，签出 v2 签名的分发包；克隆仓库但没有该密钥时自动回退 debug 签名，不影响编译。详见下节。
 现成安装包在 `dist/`：`My轻路-1.1.0-release.apk`（推荐）、`My轻路-1.1.0-debug.apk`、`SHA256SUMS.txt`、`CERT_FINGERPRINT.txt`。
-
-不需要任何 API Key、账号、私有服务端或 `local.properties`。
 
 ---
 
