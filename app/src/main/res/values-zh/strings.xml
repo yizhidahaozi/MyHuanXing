@@ -479,5 +479,11 @@
     <string name="map_source_auto">自动（按地区）</string>
     <string name="map_source_openfreemap">OpenFreeMap</string>
     <string name="map_source_amap">高德（中文）</string>
+    <string name="selected_location_resolving">正在解析地址…</string>
+    <string name="toast_coordinates_copied">坐标已复制</string>
+    <string name="cd_copy_coordinates">复制坐标</string>
+    <string name="map_location_history">选点历史</string>
+    <string name="location_history_empty">暂无历史选点</string>
+    <string name="location_history_clear">清空历史</string>
 
 </resources>

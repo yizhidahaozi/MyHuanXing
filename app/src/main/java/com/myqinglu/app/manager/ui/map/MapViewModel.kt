@@ -153,8 +153,17 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             geoPoint?.let {
                 preferencesRepository.saveLastClickedLocation(it.latitude, it.longitude)
+                preferencesRepository.addLocationHistory(it.latitude, it.longitude)
             } ?: preferencesRepository.clearLastClickedLocation()
         }
+    }
+
+    /** Recent picks for the history picker, newest first. */
+    val locationHistory: List<com.myqinglu.app.data.model.LastClickedLocation>
+        get() = preferencesRepository.getLocationHistory()
+
+    fun clearLocationHistory() {
+        viewModelScope.launch { preferencesRepository.clearLocationHistory() }
     }
 
     /**

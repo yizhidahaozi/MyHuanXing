@@ -399,4 +399,10 @@
     <string name="offline_area_resume">Fortsetzen</string>
     <string name="offline_area_delete_title">Offline-Gebiet löschen?</string>
     <string name="offline_area_delete_message">„%1$s“ von diesem Gerät löschen?</string>
+    <string name="selected_location_resolving">Adresse wird ermittelt…</string>
+    <string name="toast_coordinates_copied">Koordinaten kopiert</string>
+    <string name="cd_copy_coordinates">Koordinaten kopieren</string>
+    <string name="map_location_history">Standortverlauf</string>
+    <string name="location_history_empty">Noch keine letzten Standorte</string>
+    <string name="location_history_clear">Verlauf löschen</string>
 </resources>

@@ -72,6 +72,8 @@ import com.myqinglu.app.data.KEY_JOYSTICK_SELECTED_PRESET
 import com.myqinglu.app.data.KEY_JOYSTICK_STATE
 import com.myqinglu.app.data.KEY_LANGUAGE_TAG
 import com.myqinglu.app.data.KEY_LAST_CLICKED_LOCATION
+import com.myqinglu.app.data.KEY_LOCATION_HISTORY
+import com.myqinglu.app.data.LOCATION_HISTORY_LIMIT
 import com.myqinglu.app.data.KEY_MAP_MODE
 import com.myqinglu.app.data.KEY_MAP_RENDERER
 import com.myqinglu.app.data.KEY_MAP_STYLE_URL
@@ -264,6 +266,45 @@ class PreferencesRepository(context: Context) {
             null
         }
     }
+    // endregion
+
+    // region Location history (local) — recent map picks, newest first.
+    private val locationHistoryType = object : TypeToken<List<LastClickedLocation>>() {}.type
+
+    fun getLocationHistory(): List<LastClickedLocation> {
+        val json = localPrefs.getString(KEY_LOCATION_HISTORY, null) ?: return emptyList()
+        return try {
+            val parsed: List<LastClickedLocation>? = gson.fromJson(json, locationHistoryType)
+            parsed?.filter {
+                it.latitude.isFinite() && it.longitude.isFinite() &&
+                    it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
+            } ?: emptyList()
+        } catch (e: JsonSyntaxException) {
+            Log.e(tag, "Error parsing location history: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** Records a pick, de-duplicating nearby points and capping the list. */
+    fun addLocationHistory(latitude: Double, longitude: Double) {
+        if (!latitude.isFinite() || !longitude.isFinite()) return
+        val history = getLocationHistory().toMutableList()
+        // Within ~10 m of the most recent pick: treat as the same spot (avoids drag spam).
+        val nearest = history.firstOrNull()
+        if (nearest != null &&
+            kotlin.math.abs(nearest.latitude - latitude) < 1e-4 &&
+            kotlin.math.abs(nearest.longitude - longitude) < 1e-4
+        ) return
+        // Remove any older duplicate within ~10 m so the list stays distinct.
+        history.removeAll {
+            kotlin.math.abs(it.latitude - latitude) < 1e-4 && kotlin.math.abs(it.longitude - longitude) < 1e-4
+        }
+        history.add(0, LastClickedLocation(latitude, longitude))
+        val capped = history.take(LOCATION_HISTORY_LIMIT)
+        editLocal { putString(KEY_LOCATION_HISTORY, gson.toJson(capped)) }
+    }
+
+    fun clearLocationHistory() = editLocal { remove(KEY_LOCATION_HISTORY) }
     // endregion
 
     // region Joystick State (remote)

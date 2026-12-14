@@ -9,7 +9,7 @@ plugins {
 
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "1.1.4"
+val fallbackVersionName = "1.2.0"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -157,3 +157,36 @@ dependencies {
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)
 }
+
+// Regression guard for the 1.1.3 crash: Gson-reflected model classes MUST keep their
+// original names and fields after R8. If a keep rule regresses (e.g. a stale package
+// name after a rename), the release build fails loudly instead of shipping a broken APK.
+val releaseObfuscationGuard = tasks.register("verifyReleaseObfuscation") {
+    group = "verification"
+    description = "Fails the release build if a Gson-reflected model class was renamed by R8."
+    doLast {
+        val mapping = file("build/outputs/mapping/release/mapping.txt")
+        check(mapping.isFile) { "Release mapping.txt not found: ${mapping.path}" }
+        // Every class here is deserialized reflectively by Gson by field name / generic type.
+        val mustKeep = listOf(
+            "com.myqinglu.app.data.model.Route",
+            "com.myqinglu.app.data.model.RoutePoint",
+            "com.myqinglu.app.data.model.RouteDraft",
+            "com.myqinglu.app.data.model.FavoriteLocation",
+            "com.myqinglu.app.data.model.LastClickedLocation",
+            "com.myqinglu.app.data.model.OfflineAreaMetadata",
+            "com.myqinglu.app.data.model.SettingsBackup",
+            "com.myqinglu.app.data.ScopeProfile",
+            "com.myqinglu.app.manager.ui.about.AboutViewModel\$GithubContributor",
+        )
+        val lines = mapping.readLines()
+        val obfuscated = mustKeep.filter { name ->
+            lines.none { it.startsWith("$name -> $name:") }
+        }
+        check(obfuscated.isEmpty()) {
+            "Gson models were renamed by R8 and would crash at runtime: $obfuscated"
+        }
+        println("verifyReleaseObfuscation: all ${mustKeep.size} Gson model classes kept their names.")
+    }
+}
+tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(releaseObfuscationGuard) }

@@ -484,5 +484,11 @@
     <string name="map_source_auto">Auto (region)</string>
     <string name="map_source_openfreemap">OpenFreeMap</string>
     <string name="map_source_amap">AMap (高德, Chinese)</string>
+    <string name="selected_location_resolving">Resolving address…</string>
+    <string name="toast_coordinates_copied">Coordinates copied</string>
+    <string name="cd_copy_coordinates">Copy coordinates</string>
+    <string name="map_location_history">Location history</string>
+    <string name="location_history_empty">No recent locations yet</string>
+    <string name="location_history_clear">Clear history</string>
 
 </resources>

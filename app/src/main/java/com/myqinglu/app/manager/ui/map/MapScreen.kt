@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
@@ -139,6 +140,7 @@ fun MapScreen(
     val mapLibre = mapRenderer == MapRenderer.MAPLIBRE
     var visibleArea by remember { mutableStateOf<VisibleArea?>(null) }
     var pendingDownload by remember { mutableStateOf<VisibleArea?>(null) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
     val pixelRatio = LocalDensity.current.density
     val areaTooLarge = stringResource(R.string.offline_area_too_large)
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -286,6 +288,19 @@ fun MapScreen(
                                 DropdownMenuItem(
                                     leadingIcon = {
                                         Icon(
+                                            imageVector = Icons.Default.Place,
+                                            contentDescription = stringResource(R.string.map_location_history)
+                                        )
+                                    },
+                                    text = { Text(stringResource(R.string.map_location_history)) },
+                                    onClick = {
+                                        showOptionsMenu = false
+                                        showHistoryDialog = true
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
                                             imageVector = Icons.Default.FavoriteBorder,
                                             contentDescription = stringResource(R.string.map_add_to_favorites)
                                         )
@@ -426,6 +441,16 @@ fun MapScreen(
                     onModeChange = routeEditorViewModel::setMapMode,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
                 )
+                if (!routeMode && !search.isOpen && uiState.lastClickedLocation != null) {
+                    SelectedLocationCard(
+                        location = uiState.lastClickedLocation!!,
+                        resolveAddress = { addressSearchViewModel.placeAt(it) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 100.dp),
+                    )
+                }
                 if (routeMode) {
                     RouteModeUi(
                         viewModel = routeEditorViewModel,
@@ -504,6 +529,23 @@ fun MapScreen(
                     pendingDownload = null
                 },
                 onDismiss = { pendingDownload = null },
+            )
+        }
+
+        if (showHistoryDialog) {
+            var historyTick by remember { mutableStateOf(0) }
+            val history = remember(showHistoryDialog, historyTick) { mapViewModel.locationHistory }
+            LocationHistoryDialog(
+                history = history,
+                onPick = { picked ->
+                    showHistoryDialog = false
+                    mapViewModel.goToPoint(GeoPoint(picked.latitude, picked.longitude))
+                },
+                onClear = {
+                    mapViewModel.clearLocationHistory()
+                    historyTick++
+                },
+                onDismiss = { showHistoryDialog = false },
             )
         }
 

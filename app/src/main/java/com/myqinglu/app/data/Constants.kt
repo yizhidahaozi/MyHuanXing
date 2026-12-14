@@ -11,6 +11,10 @@ const val KEY_IS_PLAYING = "is_playing"
 
 const val KEY_LAST_CLICKED_LOCATION = "last_clicked_location"
 
+/** Recent map picks, newest first (list of LastClickedLocation, capped at LOCATION_HISTORY_LIMIT). */
+const val KEY_LOCATION_HISTORY = "location_history"
+const val LOCATION_HISTORY_LIMIT = 30
+
 const val KEY_USE_ACCURACY = "use_accuracy"
 const val KEY_ACCURACY  = "accuracy"
 

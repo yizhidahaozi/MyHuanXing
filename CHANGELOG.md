@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (versionCode 10200)
+
+参照 LocusMimic 2.5.0 的公开功能面补齐体验(仍完全免费、无账号无订阅):
+
+- 新增**选点地址卡**:位置模式下点击地图选点后,自动逆地理编码显示可读地址(如「向阳南路」)而非经纬度,点击可一键复制坐标;地址解析失败时优雅回退显示坐标。
+- 新增**选点历史记录**:自动记录最近 30 个选点(近距去重),从地图右上角菜单「选点历史」进入,点选即可回选,支持一键清空;本地存储,不上传。
+- 新增**release 混淆守护**:每次 release 构建后自动校验 9 个 Gson 模型类未被 R8 改名,从构建层面杜绝 1.1.3 那种「进页面即闪退」的回归。
+
 ## 1.1.4 (versionCode 10104)
 
 - 修复**进入路线编辑页闪退**：1.1.3 及更早的 release 包中，`proguard-rules.pro` 的 Gson 模型保留规则仍写旧包名 `org.openlocus.app.data.model.**`，改名 `com.myqinglu.app` 后失效；R8 混淆/擦除了 data class 字段与泛型签名，导致 `List<RoutePoint>` 反序列化成 `LinkedTreeMap`，在 `RouteEditorViewModel` 初始化时抛出 `ClassCastException`。现已按新包名保留全部 Gson 模型、泛型签名与 TypeToken，并把路线解析管线整体包进异常捕获，任何异常存储数据都不再能闪退。
