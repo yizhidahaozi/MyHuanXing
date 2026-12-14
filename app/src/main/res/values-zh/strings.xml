@@ -252,7 +252,7 @@
     <string name="permissions_permanently_denied">你已永久拒绝位置权限。请前往设置启用权限并重启应用。</string>
     <string name="permissions_open_settings">打开设置</string>
 
-    <string name="about_description">My轻路（开源坐标）是一款开源、无账号的定位调试模块，用于已授权的应用调试与定位链路测试。\n\n全部功能免费且开箱即用：无账号、无会员、无订阅、无激活码、无授权校验。\n\n请仅在获得授权的场景中使用，并遵守所有适用的当地法规。你需要对本应用的使用行为完全负责。</string>
+    <string name="about_description">开源 · 免费 · 无账号无订阅的定位调试模块</string>
     <string name="about_version_label">版本：</string>
     <string name="about_developer_label">创建者：</string>
     <string name="about_contributors_label">贡献者：</string>
@@ -486,6 +486,6 @@
     <string name="location_history_empty">暂无历史选点</string>
     <string name="location_history_clear">清空历史</string>
     <string name="about_author_label">关于创建者</string>
-    <string name="about_author_intro">My轻路 由 yizhidahaozi 创建并维护，初衷很简单：做一个完全免费、无账号、无会员、无订阅的定位调试工具。本项目基于 MIT 开源项目 noobexon1/XposedFakeLocation 二次开发，并在其之上加入了每应用作用域 LSP、四种运行模式、坐标系转换等增强功能。</string>
+    <string name="about_author_intro">由 yizhidahaozi 创建维护。基于 MIT 项目 XposedFakeLocation 二次开发。</string>
 
 </resources>

@@ -27,9 +27,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +44,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.myqinglu.app.BuildConfig
 import com.myqinglu.app.R
 import com.myqinglu.app.manager.ui.navigation.Screen
+import com.myqinglu.app.manager.ui.theme.brandGradient
 import compose.icons.LineAwesomeIcons
 import compose.icons.lineawesomeicons.Github
 import compose.icons.lineawesomeicons.HeartSolid
@@ -222,22 +225,32 @@ fun DrawerContent(
  */
 @Composable
 private fun DrawerHeader() {
+    val context = LocalContext.current
+    val appIcon = remember { context.packageManager.getApplicationIcon(context.packageName) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(DrawerDimensions.HEADER_PADDING)
+            .clip(RoundedCornerShape(20.dp))
+            .brandGradient()
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        AsyncImage(
+            model = appIcon,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+        )
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = androidx.compose.ui.graphics.Color.White
         )
-
         Text(
             text = stringResource(R.string.drawer_subtitle),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f)
         )
     }
 }

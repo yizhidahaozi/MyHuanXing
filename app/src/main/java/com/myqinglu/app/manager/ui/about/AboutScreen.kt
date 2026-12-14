@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.myqinglu.app.BuildConfig
 import com.myqinglu.app.R
+import com.myqinglu.app.manager.ui.theme.brandGradient
 
 /**
  * Entry-point composable for the About screen.
@@ -100,9 +102,10 @@ fun AboutScreen(
 @Composable
 private fun AboutTopAppBar(navController: NavController) {
     TopAppBar(
+        modifier = Modifier.brandGradient(),
         title = { Text(stringResource(R.string.screen_about)) },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -294,7 +297,7 @@ private fun ContributorRow(contributor: Contributor) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model = contributor.avatarUrl,
+            model = contributor.avatarRes ?: contributor.avatarUrl,
             contentDescription = contributor.name,
             modifier = Modifier
                 .size(40.dp)

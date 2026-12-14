@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +58,7 @@ import com.myqinglu.app.R
 import com.myqinglu.app.data.OFFLINE_MAX_TILES
 import com.myqinglu.app.data.model.MapMode
 import com.myqinglu.app.data.model.MapRenderer
+import com.myqinglu.app.manager.ui.theme.brandGradient
 import com.myqinglu.app.manager.geo.LatLon
 import com.myqinglu.app.manager.geo.Place
 import com.myqinglu.app.manager.joystick.JoystickButton
@@ -217,6 +219,7 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 TopAppBar(
+                    modifier = Modifier.brandGradient(),
                     title = {
                         if (search.isOpen) {
                             AddressSearchField(
@@ -227,14 +230,14 @@ fun MapScreen(
                         } else {
                             Text(
                                 text = stringResource(R.string.app_name_short),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
+                        containerColor = Color.Transparent,
                         titleContentColor = MaterialTheme.colorScheme.onPrimary,
                         navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                         actionIconContentColor = MaterialTheme.colorScheme.onPrimary

@@ -19,6 +19,8 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = BrandTertiaryDark,
     background = Ink,
     surface = Ink,
+    surfaceVariant = BrandSurfaceVariantDark,
+    onSurfaceVariant = BrandOnSurfaceVariantDark,
     onBackground = PaperBright,
     onSurface = PaperBright
 )
@@ -32,6 +34,8 @@ private val LightColorScheme = lightColorScheme(
     tertiary = BrandTertiaryLight,
     background = Paper,
     surface = Paper,
+    surfaceVariant = BrandSurfaceVariantLight,
+    onSurfaceVariant = BrandOnSurfaceVariantLight,
     onBackground = Ink,
     onSurface = Ink
 )
@@ -39,8 +43,9 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun MyQingLuTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Material You on Android 12+, brand palette as the fallback everywhere else.
-    dynamicColor: Boolean = true,
+    // Brand palette by default so the app keeps its own identity instead of inheriting the
+    // device wallpaper colours. Material You remains available opt-in from settings.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

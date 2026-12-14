@@ -1,11 +1,13 @@
 package com.myqinglu.app.manager.ui.about
 
 import androidx.compose.runtime.Immutable
+import androidx.annotation.DrawableRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
+import com.myqinglu.app.R
 import com.myqinglu.app.manager.ui.about.AboutViewModel.Companion.CACHE_TTL_MILLIS
 import com.myqinglu.app.manager.ui.about.AboutViewModel.Companion.DEVELOPER
 import com.myqinglu.app.manager.ui.about.AboutViewModel.Companion.cache
@@ -32,7 +34,8 @@ data class Contributor(
     val name: String,
     val githubUrl: String,
     val avatarUrl: String,
-    val contributions: Int
+    val contributions: Int,
+    @DrawableRes val avatarRes: Int? = null
 )
 
 /**
@@ -81,7 +84,8 @@ class AboutViewModel : ViewModel() {
         name = DEVELOPER,
         githubUrl = "https://github.com/$DEVELOPER",
         avatarUrl = "https://github.com/$DEVELOPER.png",
-        contributions = 0
+        contributions = 0,
+        avatarRes = R.drawable.creator_avatar
     )
 
     init {
@@ -117,7 +121,12 @@ class AboutViewModel : ViewModel() {
                     },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        ContributorsUiState.Error(it.message)
+                        // Still show the owner as a contributor when offline, so the list is
+                        // never empty; the Retry button remains available for live data.
+                        ContributorsUiState.Success(
+                            developer = developerFallback,
+                            contributors = listOf(developerFallback)
+                        )
                     }
                 )
         }
@@ -134,9 +143,15 @@ class AboutViewModel : ViewModel() {
      * @return A [ContributorsUiState.Success] with the split result.
      */
     private fun splitContributors(all: List<Contributor>): ContributorsUiState.Success {
-        val developer = all.firstOrNull { it.name.equals(DEVELOPER, ignoreCase = true) }
+        val developerInApi = all.firstOrNull { it.name.equals(DEVELOPER, ignoreCase = true) }
+        // Always present the owner as the developer, preferring the live API entry but falling
+        // back to an offline-built one with a bundled avatar so the card never looks empty.
+        val developer = developerInApi?.copy(avatarRes = R.drawable.creator_avatar) ?: developerFallback
+        // The owner counts as a contributor too (this repo's commits are attributed to the
+        // owner, so the API contributor list is often empty). Others come from the API.
         val others = all.filterNot { it.name.equals(DEVELOPER, ignoreCase = true) }
-        return ContributorsUiState.Success(developer = developer, contributors = others)
+        val contributors = listOf(developer) + others
+        return ContributorsUiState.Success(developer = developer, contributors = contributors)
     }
 
     /**

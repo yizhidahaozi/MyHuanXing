@@ -1,6 +1,6 @@
 name=My轻路
-version=1.2.1 (10201)
-versionCode=10201
+version=1.3.0 (10300)
+versionCode=10300
 author=My轻路 contributors
 description=Free, account-free location testing for LSPosed. No login, no subscription, no entitlement check.
 minApiVersion=101

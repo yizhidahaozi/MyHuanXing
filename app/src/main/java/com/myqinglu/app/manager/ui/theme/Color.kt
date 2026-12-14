@@ -26,6 +26,8 @@ val BrandPrimaryContainerLight = Color(0xFFC4F5E9)
 val BrandOnPrimaryContainerLight = Ink
 val BrandSecondaryLight = Color(0xFF3C636B)
 val BrandTertiaryLight = Color(0xFF9A6600)
+val BrandSurfaceVariantLight = Color(0xFFE3F1EE)
+val BrandOnSurfaceVariantLight = Color(0xFF41605E)
 
 // Dark scheme
 val BrandPrimaryDark = Signal
@@ -34,3 +36,5 @@ val BrandPrimaryContainerDark = Color(0xFF0E5149)
 val BrandOnPrimaryContainerDark = Color(0xFFC4F5E9)
 val BrandSecondaryDark = Color(0xFF9AD3D0)
 val BrandTertiaryDark = Beacon
+val BrandSurfaceVariantDark = Color(0xFF16434A)
+val BrandOnSurfaceVariantDark = Color(0xFFA9CFCA)
