@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (versionCode 10201)
+
+完善「关于」页：创建者署名改为项目拥有者 yizhidahaozi，贡献者列表改为读取本项目仓库；新增「关于创建者」卡片介绍项目由来（仍基于 MIT 上游 noobexon1/XposedFakeLocation 派生，保留致谢）。仍完全免费、无账号无订阅。
+
 ## 1.2.0 (versionCode 10200)
 
 参照 LocusMimic 2.5.0 的公开功能面补齐体验(仍完全免费、无账号无订阅):

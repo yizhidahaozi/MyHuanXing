@@ -1,1 +1,1 @@
-4e10ce76d12ed32e29bf54688ad8500cba437a59bb4f8d04111666a709c0c4e1 *MyQingLu-1.2.0-release.apk
+ecf859cb7338c30a00b119cbab1034ddfa50df30e9d751a68dbbd840c017ff7e *MyQingLu-1.2.1-release.apk

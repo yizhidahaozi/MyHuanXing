@@ -485,5 +485,7 @@
     <string name="map_location_history">选点历史</string>
     <string name="location_history_empty">暂无历史选点</string>
     <string name="location_history_clear">清空历史</string>
+    <string name="about_author_label">关于创建者</string>
+    <string name="about_author_intro">My轻路 由 yizhidahaozi 创建并维护，初衷很简单：做一个完全免费、无账号、无会员、无订阅的定位调试工具。本项目基于 MIT 开源项目 noobexon1/XposedFakeLocation 二次开发，并在其之上加入了每应用作用域 LSP、四种运行模式、坐标系转换等增强功能。</string>
 
 </resources>

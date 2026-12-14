@@ -159,6 +159,18 @@ private fun AboutContent(
         }
 
         AboutSectionCard(
+            label = stringResource(R.string.about_author_label),
+            icon = Icons.Outlined.Person,
+        ) {
+            Text(
+                text = stringResource(R.string.about_author_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            )
+        }
+
+        AboutSectionCard(
             label = stringResource(R.string.about_contributors_label),
             icon = Icons.Outlined.Group,
         ) {

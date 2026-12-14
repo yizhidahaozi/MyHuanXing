@@ -405,4 +405,6 @@
     <string name="map_location_history">Standortverlauf</string>
     <string name="location_history_empty">Noch keine letzten Standorte</string>
     <string name="location_history_clear">Verlauf löschen</string>
+    <string name="about_author_label">Über den Ersteller</string>
+    <string name="about_author_intro">My轻路 wird von yizhidahaozi erstellt und gepflegt, mit einem einfachen Ziel: ein vollständig kostenloses Standort-Testtool ohne Konto, Mitgliedschaft oder Abonnement. Das Projekt basiert auf dem MIT-lizenzierten Upstream-Projekt noobexon1/XposedFakeLocation und fügt Verbesserungen wie LSP pro App, vier Betriebsarten und Koordinatensystem-Konvertierung hinzu.</string>
 </resources>

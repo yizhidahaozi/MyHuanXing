@@ -210,10 +210,10 @@ class AboutViewModel : ViewModel() {
     )
 
     private companion object {
-        // Credits the upstream MIT project this fork is based on (see LICENSE / README).
+        // Credits this project's owner; upstream MIT attribution lives in the description.
         const val CONTRIBUTORS_URL =
-            "https://api.github.com/repos/noobexon1/XposedFakeLocation/contributors?per_page=100"
-        const val DEVELOPER = "noobexon1"
+            "https://api.github.com/repos/yizhidahaozi/MyQingLu/contributors?per_page=100"
+        const val DEVELOPER = "yizhidahaozi"
         const val TIMEOUT_MILLIS = 10_000
         const val CACHE_TTL_MILLIS = 5 * 60 * 1000L
 
