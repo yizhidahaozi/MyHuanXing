@@ -53,6 +53,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -73,6 +74,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -477,6 +480,9 @@ private fun SettingsContent(
     var query by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    // Accordion: only one category is expanded at a time so the long settings list stays tidy.
+    // The first category is open initially; searching expands everything via `query.isNotBlank()`.
+    var expandedCategory by remember { mutableStateOf<SettingsCategory?>(SettingsCategory.LOCATION) }
 
     BackHandler(enabled = searchActive) {
         searchActive = false
@@ -636,29 +642,42 @@ private fun SettingsContent(
                     }
                 } else {
                     filtered.forEach { (category, entries) ->
-                        CategoryLabel(stringResource(category.titleRes))
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = Dimensions.SPACING_SMALL),
-                            shape = RoundedCornerShape(Dimensions.CARD_CORNER_RADIUS),
-                            elevation = CardDefaults.cardElevation(defaultElevation = Dimensions.CARD_ELEVATION)
-                        ) {
-                            Column(modifier = Modifier.padding(Dimensions.SPACING_SMALL)) {
-                                entries.forEachIndexed { index, entry ->
-                                    key(entry.key) {
-                                        SettingEntryRow(entry)
-                                        if (index != entries.lastIndex) {
-                                            HorizontalDivider(
-                                                modifier = Modifier.padding(vertical = Dimensions.SPACING_SMALL),
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                            )
+                        // While searching every category shows its matches; otherwise only the
+                        // selected accordion section is expanded.
+                        val isExpanded = query.isNotBlank() || expandedCategory == category
+                        CategoryHeader(
+                            title = stringResource(category.titleRes),
+                            count = entries.size,
+                            expanded = isExpanded,
+                            onClick = { expandedCategory = if (expandedCategory == category) null else category }
+                        )
+                        if (isExpanded) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = Dimensions.SPACING_EXTRA_SMALL),
+                                shape = RoundedCornerShape(Dimensions.CARD_CORNER_RADIUS),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = Dimensions.CARD_ELEVATION)
+                            ) {
+                                Column(modifier = Modifier.padding(Dimensions.SPACING_SMALL)) {
+                                    entries.forEachIndexed { index, entry ->
+                                        key(entry.key) {
+                                            SettingEntryRow(entry)
+                                            if (index != entries.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(vertical = Dimensions.SPACING_SMALL),
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(Dimensions.SPACING_MEDIUM))
+                        Spacer(modifier = Modifier.height(Dimensions.SPACING_SMALL))
                     }
                 }
 
@@ -841,18 +860,52 @@ private fun SettingEntryRow(entry: SettingEntry) {
  * @param title Already-resolved (and uppercased by this composable) category name.
  */
 @Composable
-private fun CategoryLabel(title: String) {
-    Text(
-        text = title.uppercase(Locale.getDefault()),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(
-            start = Dimensions.SPACING_SMALL,
-            top = Dimensions.SPACING_SMALL,
-            bottom = Dimensions.SPACING_EXTRA_SMALL
-        )
-    )
+private fun CategoryHeader(
+    title: String,
+    count: Int,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Dimensions.SPACING_SMALL)
+            .clip(RoundedCornerShape(Dimensions.CARD_CORNER_RADIUS))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        color = if (expanded) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(Dimensions.CARD_CORNER_RADIUS)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimensions.SPACING_MEDIUM, vertical = Dimensions.SPACING_MEDIUM),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title.uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = Dimensions.SPACING_SMALL)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(if (expanded) 90f else 0f)
+            )
+        }
+    }
 }
 
 /**

@@ -46,7 +46,6 @@ import com.myqinglu.app.R
 import com.myqinglu.app.manager.ui.navigation.Screen
 import com.myqinglu.app.manager.ui.theme.brandGradient
 import compose.icons.LineAwesomeIcons
-import compose.icons.lineawesomeicons.Github
 import compose.icons.lineawesomeicons.HeartSolid
 import compose.icons.lineawesomeicons.BookSolid
 import compose.icons.lineawesomeicons.InfoCircleSolid
@@ -67,7 +66,7 @@ private object DrawerDimensions {
 /**
  * Content of the [ModalNavigationDrawer] used throughout the app.
  *
- * Renders three sections — Navigation, Community, and App Info — plus a sticky version footer at
+ * Renders a single, tidy Navigation section plus an About entry and a sticky version footer at
  * the bottom. Navigation items highlight the currently active destination reactively via
  * [currentBackStackEntryAsState].
  *
@@ -78,8 +77,8 @@ private object DrawerDimensions {
  *   the drawer-reopen intent (see [MapViewModel.requestReopenDrawer]).
  * - Uses `launchSingleTop = true` to prevent multiple copies of the same screen on the back stack.
  *
- * Community items (Telegram, Discord, GitHub) open an [Intent.ACTION_VIEW] external link and then
- * close the drawer; they do not trigger [onNavigate].
+ * The "How to use" item opens an [Intent.ACTION_VIEW] external link and then closes the drawer;
+ * it does not trigger [onNavigate].
  *
  * @param navController Used to read the current destination and perform in-app navigation.
  * @param onCloseDrawer Callback that closes the [ModalNavigationDrawer]; called after every item
@@ -175,31 +174,6 @@ fun DrawerContent(
                 )
 
                 Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
-                DrawerSectionHeader(stringResource(R.string.drawer_attribution))
-
-                DrawerItem(
-                    icon = LineAwesomeIcons.Github,
-                    label = "XposedFakeLocation (MIT)",
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/noobexon1/XposedFakeLocation"))
-                        context.startActivity(intent)
-                        onCloseDrawer()
-                    }
-                )
-
-                DrawerItem(
-                    icon = LineAwesomeIcons.InfoCircleSolid,
-                    label = "HideMockLocation (MIT)",
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/auag0/HideMockLocation"))
-                        context.startActivity(intent)
-                        onCloseDrawer()
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
-                DrawerSectionHeader(stringResource(R.string.drawer_app_info))
-
                 DrawerItem(
                     icon = LineAwesomeIcons.InfoCircleSolid,
                     label = stringResource(R.string.screen_about),
