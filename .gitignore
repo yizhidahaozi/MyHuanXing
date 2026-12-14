@@ -54,3 +54,4 @@ build-install.bat
 
 # === Local build deliverables (keep checksums, not binaries) ===
 /dist/*.apk
+/dist/*/*.apk
