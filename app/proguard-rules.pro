@@ -38,10 +38,26 @@
 -adaptresourcefilecontents META-INF/xposed/java_init.list
 
 # ---------------------------------------------------------------------------
-# Gson data models — serialized/deserialized reflectively by field name, so the
-# field names must not be renamed (otherwise JSON keys change and parsing breaks).
+# Gson data models — serialized/deserialized reflectively by field name and
+# generic signature. R8 must NOT rename fields, erase generic signatures, or
+# strip the no-arg constructors, otherwise JSON keys change and nested generic
+# collections (e.g. List<RoutePoint>) deserialize into LinkedTreeMap, which
+# then throws ClassCastException at runtime (route editor crash on 1.1.3).
 # ---------------------------------------------------------------------------
--keep class org.openlocus.app.data.model.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepattributes EnclosingMethod, InnerClasses
+
+# Keep Gson's own machinery so TypeToken generic resolution survives.
+-keep class com.google.gson.** { *; }
+-keep class * extends com.google.gson.reflect.TypeToken { *; }
+-keep class * implements com.google.gson.TypeAdapterFactory { *; }
+
+# All data classes read/written by Gson (models, backups, scope profiles).
+-keep class com.myqinglu.app.data.model.** { *; }
+-keep class com.myqinglu.app.data.backup.** { *; }
+-keep class com.myqinglu.app.data.ScopeProfile { *; }
+-keep class com.myqinglu.app.data.ScopeProfile$* { *; }
 
 # GitHub contributors response, parsed with Gson in the About screen.
--keep class org.openlocus.app.manager.ui.about.AboutViewModel$GithubContributor { *; }
+-keep class com.myqinglu.app.manager.ui.about.AboutViewModel$GithubContributor { *; }

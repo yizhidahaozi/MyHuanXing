@@ -22,25 +22,28 @@ object RouteJson {
     /** Saved routes from [json]; malformed input gives an empty list and invalid routes are dropped. */
     fun parseRoutes(json: String?): List<Route> {
         if (json.isNullOrBlank()) return emptyList()
-        val parsed: List<Route?> = try {
-            gson.fromJson<List<Route?>?>(json, routeListType)
+        // Wrap the WHOLE pipeline: with an obfuscation regression Gson can hand back
+        // LinkedTreeMap elements, and isValid()/sanitizeRoadPaths() would then throw a
+        // ClassCastException outside a narrow try block. Never let stored data crash the app.
+        return try {
+            val parsed: List<Route?>? = gson.fromJson(json, routeListType)
+            (parsed ?: emptyList()).filterNotNull().filter { it.isValid() }.map { it.sanitizeRoadPaths() }
         } catch (e: RuntimeException) {
-            null
-        } ?: return emptyList()
-        return parsed.filterNotNull().filter { it.isValid() }.map { it.sanitizeRoadPaths() }
+            emptyList()
+        }
     }
 
     /** The editing draft from [json], or `null` when it is missing or broken. */
     fun parseDraft(json: String?): RouteDraft? {
         if (json.isNullOrBlank()) return null
-        val draft: RouteDraft = try {
-            gson.fromJson<RouteDraft?>(json, RouteDraft::class.java)
+        return try {
+            val draft: RouteDraft = gson.fromJson<RouteDraft?>(json, RouteDraft::class.java) ?: return null
+            @Suppress("SENSELESS_COMPARISON")
+            val routeOk = draft.route != null && draft.route.isValid(requireName = false, minPoints = 0)
+            draft.takeIf { routeOk }?.let { it.copy(route = it.route.sanitizeRoadPaths()) }
         } catch (e: RuntimeException) {
             null
-        } ?: return null
-        @Suppress("SENSELESS_COMPARISON")
-        val routeOk = draft.route != null && draft.route.isValid(requireName = false, minPoints = 0)
-        return draft.takeIf { routeOk }?.let { it.copy(route = it.route.sanitizeRoadPaths()) }
+        }
     }
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 (versionCode 10104)
+
+- 修复**进入路线编辑页闪退**：1.1.3 及更早的 release 包中，`proguard-rules.pro` 的 Gson 模型保留规则仍写旧包名 `org.openlocus.app.data.model.**`，改名 `com.myqinglu.app` 后失效；R8 混淆/擦除了 data class 字段与泛型签名，导致 `List<RoutePoint>` 反序列化成 `LinkedTreeMap`，在 `RouteEditorViewModel` 初始化时抛出 `ClassCastException`。现已按新包名保留全部 Gson 模型、泛型签名与 TypeToken，并把路线解析管线整体包进异常捕获，任何异常存储数据都不再能闪退。
+
+## 1.1.3 (versionCode 10103)
+
+- 默认地图源回滚为 OpenFreeMap（原始地图），「自动」模式不再因中文语言切到高德；如需高德可在设置里手动选择。
+
 ## 1.1.2 (versionCode 10102)
 
 - 修复**高德地图源瓦片加载失败**：原 URL 模板误用 `{1-4}` 子域占位符，MapLibre 无法解析导致 DNS 报错、地图黑屏；改为单域 `webrd01.is.autonavi.com`，中文瓦片正常加载。
