@@ -1,4 +1,4 @@
-package com.myqinglu.app.manager.joystick
+package com.myhuanxing.app.manager.joystick
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

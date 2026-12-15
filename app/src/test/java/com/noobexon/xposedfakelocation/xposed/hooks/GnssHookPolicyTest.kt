@@ -1,4 +1,4 @@
-package com.myqinglu.app.xposed.hooks
+package com.myhuanxing.app.xposed.hooks
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

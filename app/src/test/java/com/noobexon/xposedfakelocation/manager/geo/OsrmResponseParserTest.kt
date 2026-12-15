@@ -1,8 +1,8 @@
-package com.myqinglu.app.manager.geo
+package com.myhuanxing.app.manager.geo
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.myqinglu.app.data.EncodedPolyline
+import com.myhuanxing.app.data.EncodedPolyline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test

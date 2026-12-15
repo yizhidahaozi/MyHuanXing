@@ -1,8 +1,8 @@
-package com.myqinglu.app.xposed.hooks
+package com.myhuanxing.app.xposed.hooks
 
-import com.myqinglu.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
-import com.myqinglu.app.data.DEFAULT_WIFI_SSID
-import com.myqinglu.app.data.normalizeWifiSsid
+import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
+import com.myhuanxing.app.data.DEFAULT_WIFI_SSID
+import com.myhuanxing.app.data.normalizeWifiSsid
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +32,7 @@ class WifiIdentityHookPolicyTest {
         )
 
         assertTrue(identity.targets("codex.wifiprobe"))
-        assertFalse(identity.targets("com.myqinglu.app"))
+        assertFalse(identity.targets("com.myhuanxing.app"))
     }
 
     @Test

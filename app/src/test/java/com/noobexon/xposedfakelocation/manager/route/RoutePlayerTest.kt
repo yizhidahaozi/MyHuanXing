@@ -1,4 +1,4 @@
-package com.myqinglu.app.manager.route
+package com.myhuanxing.app.manager.route
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

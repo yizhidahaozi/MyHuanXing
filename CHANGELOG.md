@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0 (versionCode 20000)
+- **品牌焕新**：应用更名 `My幻行`（短名 `MH`），包名 `com.myqinglu.app` → `com.myhuanxing.app`，LSPosed 模块同步更名。这是全新应用，旧版用户需卸载重装并在 LSPosed 重新启用、勾选作用域。
+- **定位自动校准**：新增「自动」坐标系（默认）。App 记录选点底图的坐标系（OpenFreeMap=WGS-84 / 高德=GCJ-02），并按目标应用包名推断其期望坐标系（百度=BD-09、国内地图 SDK=GCJ-02、其余跟随底图），在构造 Location 前用通用 convert 换算，消除切换图源后的数百米偏移。仍可在「运行模式」页手动指定。
+- **关于页上游鸣谢**：新增「站在开源之上」分区，分别列出 XposedFakeLocation 与 HideMockLocation 的项目链接和各自贡献者。
+- **界面美化**：地图选点卡片与位置/路线切换胶囊改为品牌玻璃拟态（柔和阴影+品牌描边）并加入场动效；启动/权限引导页品牌化（渐变背景+应用图标+卡片）。
+- 沿用 1.4.0 的设置手风琴分组与精简抽屉。
+
 ## 1.4.0 (versionCode 10400)
 
 界面整洁专项(延续 1.3.0 品牌视觉,重点解决「抽屉乱、设置更乱」):
@@ -16,7 +23,7 @@
 
 品牌定稿与上游残留清理。
 
-- 名称定稿：`My轻路` / 中文名「开源坐标」/ 短名 `OL` / 标语「开源定位调试 」
+- 名称定稿：`My幻行` / 中文名「开源坐标」/ 短名 `OL` / 标语「开源定位调试 」
 - 全新图标：开放坐标环 + 四方位刻度 + 虚线内环 + 琥珀靶心，配墨青坐标网格底；由 `art/generate_icons.py` 可复现生成
 - 提供 adaptive 三层（含 Android 13+ monochrome 主题图标）与各密度旧版圆形图标，前景收缩至 66dp 安全区避免遮罩裁切
 - Compose / XML 主题色改为品牌墨青 + 信号青 + 琥珀，替换上游默认的 Material 紫色；Android 12+ 仍支持动态色
@@ -28,9 +35,9 @@
 
 ## 1.0.0 (versionCode 10000)
 
-首个 My轻路 版本，基于 MIT 上游 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 派生。
+首个 My幻行 版本，基于 MIT 上游 [noobexon1/XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 派生。
 
-- 独立应用标识：名称 My轻路，包名 / namespace `com.myqinglu.app`，Xposed 入口 `com.myqinglu.app.xposed.ModuleEntry`
+- 独立应用标识：名称 My幻行，包名 / namespace `com.myhuanxing.app`，Xposed 入口 `com.myhuanxing.app.xposed.ModuleEntry`
 - 补齐 LSPosed `module.prop` 元信息（name / version / versionCode / author / description，API 101）
 - 新增运行模式页：Xposed/LSPosed Hook、系统 Hook、免 Root 的 Mock Provider
 - 新增 WGS-84 / GCJ-02 / BD-09 坐标系转换，Hook 侧在构造 Location 前完成转换

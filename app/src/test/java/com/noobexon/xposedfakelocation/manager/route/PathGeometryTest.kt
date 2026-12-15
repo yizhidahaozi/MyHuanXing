@@ -1,6 +1,6 @@
-package com.myqinglu.app.manager.route
+package com.myhuanxing.app.manager.route
 
-import com.myqinglu.app.data.GeoMath
+import com.myhuanxing.app.data.GeoMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

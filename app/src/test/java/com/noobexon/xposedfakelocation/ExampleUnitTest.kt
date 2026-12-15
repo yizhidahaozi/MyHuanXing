@@ -1,4 +1,4 @@
-package com.myqinglu.app
+package com.myhuanxing.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

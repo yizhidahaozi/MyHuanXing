@@ -1,7 +1,7 @@
-package com.myqinglu.app.gnss.nmea
+package com.myhuanxing.app.gnss.nmea
 
-import com.myqinglu.app.gnss.ChipProfile
-import com.myqinglu.app.gnss.Constellation
+import com.myhuanxing.app.gnss.ChipProfile
+import com.myhuanxing.app.gnss.Constellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

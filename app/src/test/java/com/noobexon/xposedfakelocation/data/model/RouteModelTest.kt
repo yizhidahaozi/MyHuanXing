@@ -1,6 +1,6 @@
-package com.myqinglu.app.data.model
+package com.myhuanxing.app.data.model
 
-import com.myqinglu.app.data.JOYSTICK_MAX_SPEED_MPS
+import com.myhuanxing.app.data.JOYSTICK_MAX_SPEED_MPS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

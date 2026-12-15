@@ -54,10 +54,10 @@
 -keep class * implements com.google.gson.TypeAdapterFactory { *; }
 
 # All data classes read/written by Gson (models, backups, scope profiles).
--keep class com.myqinglu.app.data.model.** { *; }
--keep class com.myqinglu.app.data.backup.** { *; }
--keep class com.myqinglu.app.data.ScopeProfile { *; }
--keep class com.myqinglu.app.data.ScopeProfile$* { *; }
+-keep class com.myhuanxing.app.data.model.** { *; }
+-keep class com.myhuanxing.app.data.backup.** { *; }
+-keep class com.myhuanxing.app.data.ScopeProfile { *; }
+-keep class com.myhuanxing.app.data.ScopeProfile$* { *; }
 
 # GitHub contributors response, parsed with Gson in the About screen.
--keep class com.myqinglu.app.manager.ui.about.AboutViewModel$GithubContributor { *; }
+-keep class com.myhuanxing.app.manager.ui.about.AboutViewModel$GithubContributor { *; }
