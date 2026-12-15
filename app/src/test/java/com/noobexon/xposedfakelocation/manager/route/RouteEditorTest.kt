@@ -1,9 +1,9 @@
-package com.myqinglu.app.manager.route
+package com.myhuanxing.app.manager.route
 
-import com.myqinglu.app.data.model.Route
-import com.myqinglu.app.data.model.RoutePoint
-import com.myqinglu.app.data.model.SegmentSettings
-import com.myqinglu.app.data.model.segmentKey
+import com.myhuanxing.app.data.model.Route
+import com.myhuanxing.app.data.model.RoutePoint
+import com.myhuanxing.app.data.model.SegmentSettings
+import com.myhuanxing.app.data.model.segmentKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

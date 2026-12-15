@@ -1,7 +1,7 @@
-package com.myqinglu.app.manager.ui.map
+package com.myhuanxing.app.manager.ui.map
 
-import com.myqinglu.app.data.DEFAULT_MAP_ZOOM
-import com.myqinglu.app.manager.geo.LatLon
+import com.myhuanxing.app.data.DEFAULT_MAP_ZOOM
+import com.myhuanxing.app.manager.geo.LatLon
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

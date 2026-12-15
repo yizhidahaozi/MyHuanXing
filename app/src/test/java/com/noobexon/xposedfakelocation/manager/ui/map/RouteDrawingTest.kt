@@ -1,14 +1,14 @@
-package com.myqinglu.app.manager.ui.map
+package com.myhuanxing.app.manager.ui.map
 
-import com.myqinglu.app.data.EncodedPolyline
-import com.myqinglu.app.data.model.RoadPath
-import com.myqinglu.app.data.model.RoadProfile
-import com.myqinglu.app.data.model.Route
-import com.myqinglu.app.data.model.RoutePoint
-import com.myqinglu.app.data.model.directedKey
-import com.myqinglu.app.manager.geo.RoutingException
-import com.myqinglu.app.manager.route.RoadFailure
-import com.myqinglu.app.manager.route.roadRequest
+import com.myhuanxing.app.data.EncodedPolyline
+import com.myhuanxing.app.data.model.RoadPath
+import com.myhuanxing.app.data.model.RoadProfile
+import com.myhuanxing.app.data.model.Route
+import com.myhuanxing.app.data.model.RoutePoint
+import com.myhuanxing.app.data.model.directedKey
+import com.myhuanxing.app.manager.geo.RoutingException
+import com.myhuanxing.app.manager.route.RoadFailure
+import com.myhuanxing.app.manager.route.roadRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

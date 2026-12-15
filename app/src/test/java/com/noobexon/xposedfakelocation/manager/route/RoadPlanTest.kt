@@ -1,14 +1,14 @@
-package com.myqinglu.app.manager.route
+package com.myhuanxing.app.manager.route
 
-import com.myqinglu.app.data.EncodedPolyline
-import com.myqinglu.app.data.GeoMath
-import com.myqinglu.app.data.model.JoystickSettings
-import com.myqinglu.app.data.model.RoadPath
-import com.myqinglu.app.data.model.RoadProfile
-import com.myqinglu.app.data.model.Route
-import com.myqinglu.app.data.model.RoutePoint
-import com.myqinglu.app.data.model.SegmentSettings
-import com.myqinglu.app.data.model.segmentKey
+import com.myhuanxing.app.data.EncodedPolyline
+import com.myhuanxing.app.data.GeoMath
+import com.myhuanxing.app.data.model.JoystickSettings
+import com.myhuanxing.app.data.model.RoadPath
+import com.myhuanxing.app.data.model.RoadProfile
+import com.myhuanxing.app.data.model.Route
+import com.myhuanxing.app.data.model.RoutePoint
+import com.myhuanxing.app.data.model.SegmentSettings
+import com.myhuanxing.app.data.model.segmentKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

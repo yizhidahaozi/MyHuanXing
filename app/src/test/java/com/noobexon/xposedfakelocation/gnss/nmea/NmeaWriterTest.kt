@@ -1,9 +1,9 @@
-package com.myqinglu.app.gnss.nmea
+package com.myhuanxing.app.gnss.nmea
 
-import com.myqinglu.app.gnss.Constellation
-import com.myqinglu.app.gnss.nmea.NmeaFixtures.FIX
-import com.myqinglu.app.gnss.nmea.NmeaFixtures.NO_FIX
-import com.myqinglu.app.gnss.nmea.NmeaFixtures.sat
+import com.myhuanxing.app.gnss.Constellation
+import com.myhuanxing.app.gnss.nmea.NmeaFixtures.FIX
+import com.myhuanxing.app.gnss.nmea.NmeaFixtures.NO_FIX
+import com.myhuanxing.app.gnss.nmea.NmeaFixtures.sat
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

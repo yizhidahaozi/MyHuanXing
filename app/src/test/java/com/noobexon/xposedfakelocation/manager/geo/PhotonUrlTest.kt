@@ -1,4 +1,4 @@
-package com.myqinglu.app.manager.geo
+package com.myhuanxing.app.manager.geo
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

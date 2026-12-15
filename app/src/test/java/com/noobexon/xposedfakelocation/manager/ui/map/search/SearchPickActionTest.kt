@@ -1,6 +1,6 @@
-package com.myqinglu.app.manager.ui.map.search
+package com.myhuanxing.app.manager.ui.map.search
 
-import com.myqinglu.app.manager.geo.Place
+import com.myhuanxing.app.manager.geo.Place
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,7 +1,7 @@
-package com.myqinglu.app.data.model
+package com.myhuanxing.app.data.model
 
-import com.myqinglu.app.data.EncodedPolyline
-import com.myqinglu.app.manager.route.RouteEditor
+import com.myhuanxing.app.data.EncodedPolyline
+import com.myhuanxing.app.manager.route.RouteEditor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

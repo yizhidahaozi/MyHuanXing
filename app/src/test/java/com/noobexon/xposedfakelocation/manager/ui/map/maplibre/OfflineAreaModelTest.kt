@@ -1,10 +1,10 @@
-package com.myqinglu.app.manager.ui.map.maplibre
+package com.myhuanxing.app.manager.ui.map.maplibre
 
-import com.myqinglu.app.data.OPENFREEMAP_DARK_STYLE_URL
-import com.myqinglu.app.data.OPENFREEMAP_LIGHT_STYLE_URL
-import com.myqinglu.app.data.model.OfflineAreaMetadata
-import com.myqinglu.app.data.model.OfflineAreaStyle
-import com.myqinglu.app.manager.geo.Place
+import com.myhuanxing.app.data.OPENFREEMAP_DARK_STYLE_URL
+import com.myhuanxing.app.data.OPENFREEMAP_LIGHT_STYLE_URL
+import com.myhuanxing.app.data.model.OfflineAreaMetadata
+import com.myhuanxing.app.data.model.OfflineAreaStyle
+import com.myhuanxing.app.manager.geo.Place
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

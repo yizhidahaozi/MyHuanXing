@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">My轻路</string>
-    <string name="app_name_short">My轻路</string>
+    <string name="app_name">My幻行</string>
+    <string name="app_name_short">MH</string>
 
-    <string name="description">My轻路 — free, account-free location testing for Android. No login, no subscription.</string>
+    <string name="description">My幻行 — free, account-free location testing for Android. No login, no subscription.</string>
 
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
@@ -58,7 +58,7 @@
     <string name="coming_soon">Coming soon!</string>
 
     <string name="dialog_module_not_active_title">Module Not Active</string>
-    <string name="dialog_module_not_active_message">My轻路 module is not active in your Xposed manager app. Please enable it and restart the app to continue.</string>
+    <string name="dialog_module_not_active_message">My幻行 module is not active in your Xposed manager app. Please enable it and restart the app to continue.</string>
 
     <string name="category_language">Language</string>
     <string name="category_update">Updates</string>
@@ -108,7 +108,7 @@
     <string name="dialog_restart_required_title">Restart Required</string>
     <string name="dialog_restart_required_enable_message">System-level hooks were added to the module scope. Please restart your device for them to take effect.</string>
     <string name="dialog_restart_required_disable_message">System-level hooks were removed from the module scope. Please restart your device to fully undo them.</string>
-    <string name="system_hooks_module_inactive">Module is not active. Enable My轻路 in your Xposed manager first.</string>
+    <string name="system_hooks_module_inactive">Module is not active. Enable My幻行 in your Xposed manager first.</string>
     <string name="system_hooks_scope_failed">Couldn\'t update scope: %1$s</string>
     <string name="setting_more_info">More information about %1$s</string>
     <string name="setting_disable">Disable %1$s</string>
@@ -243,12 +243,12 @@
     <string name="target_apps_filter_no_results">No apps match the active filter</string>
     <string name="cd_filter_apps">Filter apps</string>
     <string name="target_apps_selected_count">%1$d selected</string>
-    <string name="target_apps_module_inactive">Module is not active. Enable My轻路 in your Xposed manager to choose target apps.</string>
+    <string name="target_apps_module_inactive">Module is not active. Enable My幻行 in your Xposed manager to choose target apps.</string>
     <string name="target_apps_scope_request_failed">Couldn\'t update scope: %1$s</string>
     <string name="target_apps_relaunch_cd">Relaunch %1$s</string>
     <string name="target_apps_relaunching">Relaunching %1$s…</string>
     <string name="target_apps_relaunch_failed">Couldn\'t relaunch %1$s. Is root granted?</string>
-    <string name="target_apps_root_required">Relaunching a target app requires My轻路 to have root access. Please grant it in your root manager.</string>
+    <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
 
     <string name="permissions_activity_error">Error: Unable to access activity.</string>
     <string name="permissions_required">Permissions are required to use this app</string>
@@ -414,7 +414,7 @@
     <string name="offline_area_resume">Resume</string>
     <string name="offline_area_delete_title">Delete offline area?</string>
     <string name="offline_area_delete_message">Delete \"%1$s\" from this device?</string>
-    <!-- My轻路: runtime modes screen -->
+    <!-- My幻行: runtime modes screen -->
     <string name="screen_modes">Runtime modes</string>
     <string name="mode_free_banner">Fully free. No account, no membership, no subscription.</string>
     <string name="mode_free_banner_desc">Every feature is available out of the box. There is no login, activation, trial or entitlement check anywhere in this app.</string>
@@ -427,7 +427,7 @@
     <string name="mode_mock_provider_desc">Uses Android\'s public test-provider API. Grant the mock-location app-op in Developer options. No Root or LSPosed; Android marks the location as mocked.</string>
     <string name="mode_root_title">ROOT mode</string>
     <string name="mode_root_desc">Root-only. Grants the mock-location app-op through su on the device, then runs the test-provider engine. No LSPosed and no computer/adb needed.</string>
-    <string name="mode_root_no_root">No root access. Grant su to My轻路 first.</string>
+    <string name="mode_root_no_root">No root access. Grant su to My幻行 first.</string>
     <string name="mode_root_granted">Root granted the mock-location app-op; injecting test locations.</string>
     <string name="mode_root_grant_failed">Could not grant the app-op with su: %1$s</string>
     <string name="mode_section_start">Start / stop</string>
@@ -436,19 +436,20 @@
     <string name="mode_open_scope_config">Per-app scope config →</string>
     <string name="scope_injection_recommended">Recommended</string>
     <string name="mode_section_coordinate">Coordinate system</string>
-    <string name="mode_coordinate_desc">Map tiles are WGS-84. Pick GCJ-02 or BD-09 if the target app uses a Chinese map SDK.</string>
+    <string name="mode_coordinate_desc">Auto matches the coordinate system to the map you picked on and the target app, so locations stay accurate. Choose a system manually only for special cases.</string>
     <string name="mode_mask_title">Hide mock-location flag</string>
     <string name="mode_mask_desc">Opt-in hook set adapted from HideMockLocation. Never installed into system_server. Off by default.</string>
     <string name="mode_mock_start">Start mock provider</string>
     <string name="mode_mock_stop">Stop mock provider</string>
     <string name="mode_mock_running">Injecting test locations</string>
-    <string name="mode_mock_adb_hint">If it fails, grant the app-op first: adb shell appops set com.myqinglu.app android:mock_location allow</string>
+    <string name="mode_mock_adb_hint">If it fails, grant the app-op first: adb shell appops set com.myhuanxing.app android:mock_location allow</string>
     <string name="mode_status_no_point">Pick a location on the map first.</string>
     <string name="mode_note_restart">Only one mode should be active at a time. Restart the target app (or the device) after switching.</string>
+    <string name="mode_coordinate_auto">Auto (recommended)</string>
     <string name="mode_coordinate_wgs84">WGS-84 (global)</string>
     <string name="mode_coordinate_gcj02">GCJ-02 (Mars)</string>
     <string name="mode_coordinate_bd09">BD-09 (Baidu)</string>
-    <!-- My轻路: per-app LSPosed scope configuration -->
+    <!-- My幻行: per-app LSPosed scope configuration -->
     <string name="screen_scope_config">Scope config</string>
     <string name="scope_banner_title">Per-app scope overrides · LSPosed</string>
     <string name="scope_banner_desc">Choose the scope on the Target Apps screen; here each scoped app gets its own coordinate system, randomize setting and hook-install timing. Stored in LSPosed remote preferences, read by hooks in that app\'s process.</string>
@@ -469,7 +470,7 @@
     <string name="scope_randomize_label">Random offset</string>
     <string name="scope_randomize_on">On</string>
     <string name="scope_randomize_off">Off</string>
-    <!-- My轻路: in-app update -->
+    <!-- My幻行: in-app update -->
     <string name="update_check_title">Check for updates</string>
     <string name="update_check_description">Queries the GitHub Releases \'latest\' endpoint for a newer build. The check only reads release metadata; the APK is downloaded only when you choose to install.</string>
     <string name="update_checking">Checking for updates…</string>
@@ -492,5 +493,8 @@
     <string name="location_history_clear">Clear history</string>
     <string name="about_author_label">About the creator</string>
     <string name="about_author_intro">Created and maintained by yizhidahaozi. Forked from the MIT project XposedFakeLocation.</string>
+    <string name="about_upstream_label">Built on open source</string>
+    <string name="about_upstream_intro">My幻行 stands on these MIT-licensed projects. Thanks to their authors and contributors.</string>
+    <string name="about_upstream_view">View project →</string>
 
 </resources>

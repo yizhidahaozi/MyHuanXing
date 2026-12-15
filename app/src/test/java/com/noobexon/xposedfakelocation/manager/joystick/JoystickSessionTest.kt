@@ -1,6 +1,6 @@
-package com.myqinglu.app.manager.joystick
+package com.myhuanxing.app.manager.joystick
 
-import com.myqinglu.app.data.model.JoystickSettings
+import com.myhuanxing.app.data.model.JoystickSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

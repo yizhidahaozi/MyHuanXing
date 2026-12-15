@@ -9,7 +9,7 @@ plugins {
 
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "1.4.0"
+val fallbackVersionName = "2.0.0"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -41,11 +41,11 @@ val releaseKeyFile = signingProps.getProperty("storeFile")
     ?.takeIf { it.isFile }
 
 android {
-    namespace = "com.myqinglu.app"
+    namespace = "com.myhuanxing.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.myqinglu.app"
+        applicationId = "com.myhuanxing.app"
         minSdk = 29
         targetSdk = 36
         versionCode = appVersionCode
@@ -169,15 +169,15 @@ val releaseObfuscationGuard = tasks.register("verifyReleaseObfuscation") {
         check(mapping.isFile) { "Release mapping.txt not found: ${mapping.path}" }
         // Every class here is deserialized reflectively by Gson by field name / generic type.
         val mustKeep = listOf(
-            "com.myqinglu.app.data.model.Route",
-            "com.myqinglu.app.data.model.RoutePoint",
-            "com.myqinglu.app.data.model.RouteDraft",
-            "com.myqinglu.app.data.model.FavoriteLocation",
-            "com.myqinglu.app.data.model.LastClickedLocation",
-            "com.myqinglu.app.data.model.OfflineAreaMetadata",
-            "com.myqinglu.app.data.model.SettingsBackup",
-            "com.myqinglu.app.data.ScopeProfile",
-            "com.myqinglu.app.manager.ui.about.AboutViewModel\$GithubContributor",
+            "com.myhuanxing.app.data.model.Route",
+            "com.myhuanxing.app.data.model.RoutePoint",
+            "com.myhuanxing.app.data.model.RouteDraft",
+            "com.myhuanxing.app.data.model.FavoriteLocation",
+            "com.myhuanxing.app.data.model.LastClickedLocation",
+            "com.myhuanxing.app.data.model.OfflineAreaMetadata",
+            "com.myhuanxing.app.data.model.SettingsBackup",
+            "com.myhuanxing.app.data.ScopeProfile",
+            "com.myhuanxing.app.manager.ui.about.AboutViewModel\$GithubContributor",
         )
         val lines = mapping.readLines()
         val obfuscated = mustKeep.filter { name ->

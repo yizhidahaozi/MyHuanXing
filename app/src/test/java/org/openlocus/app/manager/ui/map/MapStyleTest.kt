@@ -1,10 +1,10 @@
-package com.myqinglu.app.manager.ui.map
+package com.myhuanxing.app.manager.ui.map
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import com.myqinglu.app.data.MAP_SOURCE_AMAP
-import com.myqinglu.app.data.MAP_SOURCE_AUTO
-import com.myqinglu.app.data.MAP_SOURCE_OPENFREEMAP
+import com.myhuanxing.app.data.MAP_SOURCE_AMAP
+import com.myhuanxing.app.data.MAP_SOURCE_AUTO
+import com.myhuanxing.app.data.MAP_SOURCE_OPENFREEMAP
 
 class MapStyleTest {
 

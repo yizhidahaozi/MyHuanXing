@@ -1,8 +1,8 @@
-package com.myqinglu.app.xposed.hooks
+package com.myhuanxing.app.xposed.hooks
 
-import com.myqinglu.app.data.JOYSTICK_SPEED_ACCURACY
-import com.myqinglu.app.data.JOYSTICK_STALE_MS
-import com.myqinglu.app.data.model.JoystickState
+import com.myhuanxing.app.data.JOYSTICK_SPEED_ACCURACY
+import com.myhuanxing.app.data.JOYSTICK_STALE_MS
+import com.myhuanxing.app.data.model.JoystickState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

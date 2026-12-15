@@ -1,4 +1,4 @@
-package com.myqinglu.app.gnss
+package com.myhuanxing.app.gnss
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -1,9 +1,9 @@
-package com.myqinglu.app.manager.joystick
+package com.myhuanxing.app.manager.joystick
 
-import com.myqinglu.app.data.GeoMath
-import com.myqinglu.app.data.model.JoystickMode
-import com.myqinglu.app.data.model.JoystickPreset
-import com.myqinglu.app.data.model.JoystickSettings
+import com.myhuanxing.app.data.GeoMath
+import com.myhuanxing.app.data.model.JoystickMode
+import com.myhuanxing.app.data.model.JoystickPreset
+import com.myhuanxing.app.data.model.JoystickSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,4 +1,4 @@
-package com.myqinglu.app.gnss.nmea
+package com.myhuanxing.app.gnss.nmea
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

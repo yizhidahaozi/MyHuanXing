@@ -1,7 +1,7 @@
-package com.myqinglu.app.manager.geo
+package com.myhuanxing.app.manager.geo
 
-import com.myqinglu.app.data.DEFAULT_ROUTING_SERVER_URL
-import com.myqinglu.app.data.model.RoadProfile
+import com.myhuanxing.app.data.DEFAULT_ROUTING_SERVER_URL
+import com.myhuanxing.app.data.model.RoadProfile
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Locale
