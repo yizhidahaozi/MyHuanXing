@@ -478,7 +478,7 @@
     <string name="scope_randomize_off">Off</string>
     <!-- My幻行: in-app update -->
     <string name="update_check_title">Check for updates</string>
-    <string name="update_check_description">Queries the GitHub Releases \'latest\' endpoint for a newer build. The check only reads release metadata; the APK is downloaded only when you choose to install.</string>
+    <string name="update_check_description">Checks whether a newer version is available. The APK is downloaded only after you confirm.</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_up_to_date">You\'re on the latest version (%1$s)</string>
     <string name="update_check_failed">Couldn\'t check for updates. Make sure you\'re online.</string>

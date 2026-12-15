@@ -473,7 +473,7 @@
     <string name="scope_randomize_off">关闭</string>
     <!-- My幻行: 在线更新 -->
     <string name="update_check_title">检查更新</string>
-    <string name="update_check_description">查询 GitHub Releases「latest」接口是否有新版本。检查只读取发布信息；只有在你确认安装后才会下载 APK。</string>
+    <string name="update_check_description">检查是否有新版本可用。只有你确认后才会下载安装。</string>
     <string name="update_checking">正在检查更新…</string>
     <string name="update_up_to_date">已是最新版本（%1$s）</string>
     <string name="update_check_failed">检查更新失败，请确认网络连接。</string>
