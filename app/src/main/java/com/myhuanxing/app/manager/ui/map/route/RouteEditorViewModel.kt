@@ -139,6 +139,7 @@ class RouteEditorViewModel(application: Application) : AndroidViewModel(applicat
     fun setOrder(ids: List<String>) = edit { RouteEditor.setOrder(it, ids) }
     fun updateSegment(aId: String, bId: String, settings: SegmentSettings) = edit { RouteEditor.setSegment(it, aId, bId, settings) }
     fun setDefaultSpeed(choice: SpeedChoice) = edit { it.copy(defaultSpeed = choice) }
+    fun setDefaultVariation(percent: Int) = edit { it.copy(defaultVariationPercent = percent) }
     fun setLoop(loop: Boolean) = edit { it.copy(loop = loop) }
     fun setReversed(reversed: Boolean) = edit { it.copy(reversed = reversed) }
     fun setFollowRoads(followRoads: Boolean) = edit { it.copy(followRoads = followRoads) }

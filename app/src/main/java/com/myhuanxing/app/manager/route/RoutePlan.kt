@@ -63,7 +63,9 @@ class RoutePlan(val legs: List<Leg>, val loop: Boolean) {
             val to = segment.to
             val overrides = route.segmentSettings(from.id, to.id)
             val speed = route.effectiveSpeed(from.id, to.id).resolveMps(settings)
-            val variation = overrides.variationPercent.coerceIn(0, ROUTE_MAX_VARIATION_PERCENT) / 100.0
+            // A segment's explicit variation (>0) wins; otherwise the route-wide default applies.
+            val variation = (overrides.variationPercent.takeIf { it > 0 } ?: route.defaultVariationPercent)
+                .coerceIn(0, ROUTE_MAX_VARIATION_PERCENT) / 100.0
             val dwell = overrides.dwellSeconds.coerceIn(0, ROUTE_MAX_DWELL_SECONDS).toDouble()
             val coordinates = route.roadCoordinates(from, to)?.takeIf { it.size >= 2 }
                 ?: listOf(from.latitude to from.longitude, to.latitude to to.longitude)

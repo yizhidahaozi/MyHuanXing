@@ -122,8 +122,10 @@ fun BoxScope.RouteModeUi(
     if (ui.showDefaultSpeedDialog) {
         DefaultSpeedDialog(
             choice = route.defaultSpeed,
+            variationPercent = route.defaultVariationPercent,
             followRoads = route.followRoads,
             onChange = viewModel::setDefaultSpeed,
+            onVariationChange = viewModel::setDefaultVariation,
             onDismiss = { viewModel.showDefaultSpeedDialog(false) },
         )
     }

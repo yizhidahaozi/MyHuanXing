@@ -14,10 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
@@ -79,7 +79,7 @@ fun RoutePlayButton(
 
     val stopping = routePlaying || otherSpoofingActive
     val active = stopping || blockedReason == null
-    SmallFloatingActionButton(
+    ExtendedFloatingActionButton(
         onClick = {
             when {
                 routePlaying -> RoutePlaybackService.stop(context)
@@ -90,15 +90,17 @@ fun RoutePlayButton(
                 else -> startAfterChecks()
             }
         },
+        icon = {
+            Icon(
+                imageVector = if (stopping) Icons.Default.Stop else Icons.Default.PlayArrow,
+                contentDescription = null,
+            )
+        },
+        text = { Text(stringResource(if (stopping) R.string.route_stop else R.string.route_play)) },
         containerColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         contentColor = if (active) contentColorFor(MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.onSurfaceVariant,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = if (active) 4.dp else 0.dp),
-    ) {
-        Icon(
-            imageVector = if (stopping) Icons.Default.Stop else Icons.Default.PlayArrow,
-            contentDescription = stringResource(if (stopping) R.string.cd_route_stop else R.string.cd_route_play),
-        )
-    }
+    )
 
     if (showMissingRoads) {
         AlertDialog(

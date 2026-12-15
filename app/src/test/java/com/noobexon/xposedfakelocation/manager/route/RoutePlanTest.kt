@@ -64,6 +64,17 @@ class RoutePlanTest {
     }
 
     @Test
+    fun routeWideVariationAppliesAndSegmentOverridesIt() {
+        val r = route(a, b, c).copy(
+            defaultVariationPercent = 20,
+            segments = mapOf(segmentKey("b", "c") to SegmentSettings(variationPercent = 35)),
+        )
+        val plan = RoutePlan.from(r, settings)
+        assertEquals(0.2, plan.legs[0].variation, 1e-9)
+        assertEquals(0.35, plan.legs[1].variation, 1e-9)
+    }
+
+    @Test
     fun summaryOfShortRouteHasNoDistance() {
         assertEquals(RouteSummary(1, 0.0, 0.0), RouteSummary.of(route(a), settings))
         assertEquals(2, RouteSummary.of(route(a, b), settings).pointCount)

@@ -200,8 +200,9 @@
     <string name="map_add_to_templates">Add to Templates</string>
     <string name="map_update_template_location">Update Template Location</string>
     <string name="map_clear_location">Clear Location</string>
-    <string name="toast_fake_location_set">Fake Location Set</string>
-    <string name="toast_unset_fake_location">Unset Fake Location</string>
+    <string name="toast_fake_location_set">Mock location started</string>
+    <string name="toast_unset_fake_location">Mock location stopped</string>
+    <string name="toast_location_picked">Mock location picked — tap Start to apply</string>
     <string name="toast_user_location_not_available">User location not available</string>
     <string name="map_updating">Updating Map…</string>
 
@@ -279,8 +280,8 @@
     <string name="joystick_overlay_permission_message">The joystick floats over other apps so you can steer while a target app is open. Grant \"Display over other apps\" on the next screen.</string>
 
     <!-- Custom route -->
-    <string name="map_mode_location">Location</string>
-    <string name="map_mode_route">Route</string>
+    <string name="map_mode_location">Mock Location</string>
+    <string name="map_mode_route">Mock Route</string>
     <string name="route_unnamed">Unsaved route</string>
     <string name="route_empty_hint">Tap the map to add points</string>
     <string name="route_needs_two_points">Add at least 2 points</string>
@@ -293,6 +294,7 @@
     <string name="route_duration_min">~%1$d min</string>
     <string name="route_duration_h_min">~%1$d h %2$d min</string>
     <string name="route_default_speed">Speed: %1$s</string>
+    <string name="route_default_speed_with_variation">Speed: %1$s · ±%2$d%%</string>
     <string name="route_default_speed_title">Route speed</string>
     <string name="route_loop">Loop</string>
     <string name="route_reverse">Reverse</string>
@@ -313,6 +315,10 @@
     <string name="route_speed_custom_label">Speed (km/h)</string>
     <string name="route_wait_label">Wait at end point (s)</string>
     <string name="route_variation_label">Speed variation: ±%1$d%%</string>
+    <string name="route_default_variation_label">Speed variation: ±%1$d%% (all segments)</string>
+    <string name="route_default_variation_hint">Speed varies randomly within this range for more natural movement. Individual segments can override it.</string>
+    <string name="route_play">Start</string>
+    <string name="route_stop">Stop</string>
     <string name="route_save_title">Save route</string>
     <string name="route_save_update">Update</string>
     <string name="route_save_as_new">Save as new</string>

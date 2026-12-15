@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -126,6 +126,7 @@ fun MapScreen(
     var showOptionsMenu by remember { mutableStateOf(false) }
     val fakeLocationSet = stringResource(R.string.toast_fake_location_set)
     val fakeLocationUnset = stringResource(R.string.toast_unset_fake_location)
+    val locationPicked = stringResource(R.string.toast_location_picked)
     val mapMode by routeEditorViewModel.mapMode.collectAsStateWithLifecycle()
     val draft by routeEditorViewModel.draft.collectAsStateWithLifecycle()
     val routePlaying by routeEditorViewModel.isRoutePlaying.collectAsStateWithLifecycle()
@@ -359,7 +360,7 @@ fun MapScreen(
             floatingActionButton = {
                 // In Route mode the play button lives in the route panel so it can't cover the panel.
                 if (!routeMode) {
-                    FloatingActionButton(
+                    ExtendedFloatingActionButton(
                         onClick = {
                             if (isFabClickable) {
                                 val wasPlaying = uiState.isPlaying
@@ -370,6 +371,18 @@ fun MapScreen(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                            )
+                        },
+                        text = {
+                            Text(
+                                if (isPlaying) stringResource(R.string.route_stop)
+                                else stringResource(R.string.route_play)
+                            )
                         },
                         modifier = Modifier
                             .navigationBarsPadding()
@@ -388,16 +401,7 @@ fun MapScreen(
                             defaultElevation = if (isFabClickable) 6.dp else 0.dp,
                             pressedElevation = if (isFabClickable) 12.dp else 0.dp
                         )
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) {
-                                stringResource(R.string.cd_stop)
-                            } else {
-                                stringResource(R.string.cd_play)
-                            }
-                        )
-                    }
+                    )
                 }
             }
         ) { innerPadding ->
@@ -419,7 +423,12 @@ fun MapScreen(
                     hasResolvedInitialLocation = uiState.hasResolvedInitialLocation,
                     goToPointEvent = mapViewModel.goToPointEvent,
                     centerMapEvent = mapViewModel.centerMapEvent,
-                    onClickedLocationChange = mapViewModel::updateClickedLocation,
+                    onClickedLocationChange = { point ->
+                        mapViewModel.updateClickedLocation(point)
+                        if (point != null && !routeMode && !isPlaying) {
+                            Toast.makeText(context, locationPicked, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onUserLocationChange = mapViewModel::updateUserLocation,
                     onMapZoomChange = mapViewModel::updateMapZoom,
                     onLoadingFinished = mapViewModel::setLoadingFinished,

@@ -196,8 +196,9 @@
     <string name="map_add_to_templates">添加到模板</string>
     <string name="map_update_template_location">更新模板位置</string>
     <string name="map_clear_location">清除位置</string>
-    <string name="toast_fake_location_set">已设置虚拟位置</string>
-    <string name="toast_unset_fake_location">已取消虚拟位置</string>
+    <string name="toast_fake_location_set">模拟位置已开启</string>
+    <string name="toast_unset_fake_location">模拟位置已停止</string>
+    <string name="toast_location_picked">已选定模拟位置，点「开始」即可生效</string>
     <string name="toast_user_location_not_available">用户位置不可用</string>
     <string name="map_updating">正在更新地图…</string>
 
@@ -275,8 +276,8 @@
     <string name="joystick_overlay_permission_message">摇杆会悬浮在其他应用上方，方便你在目标应用打开时进行控制。请在下一个页面授予“显示在其他应用上层”权限。</string>
 
     <!-- Custom route -->
-    <string name="map_mode_location">位置</string>
-    <string name="map_mode_route">路线</string>
+    <string name="map_mode_location">模拟位置</string>
+    <string name="map_mode_route">模拟线路</string>
     <string name="route_unnamed">未保存的路线</string>
     <string name="route_empty_hint">点击地图添加点</string>
     <string name="route_needs_two_points">请至少添加 2 个点</string>
@@ -289,6 +290,7 @@
     <string name="route_duration_min">约 %1$d 分钟</string>
     <string name="route_duration_h_min">约 %1$d 小时 %2$d 分钟</string>
     <string name="route_default_speed">速度：%1$s</string>
+    <string name="route_default_speed_with_variation">速度：%1$s · ±%2$d%%</string>
     <string name="route_default_speed_title">路线速度</string>
     <string name="route_loop">循环</string>
     <string name="route_reverse">反向</string>
@@ -309,6 +311,10 @@
     <string name="route_speed_custom_label">速度（公里/小时）</string>
     <string name="route_wait_label">终点等待时间（秒）</string>
     <string name="route_variation_label">速度波动：±%1$d%%</string>
+    <string name="route_default_variation_label">速度浮动：±%1$d%%（对所有路段生效）</string>
+    <string name="route_default_variation_hint">模拟时速度会在这个范围内随机变化，让移动更自然。单个路段可单独覆盖。</string>
+    <string name="route_play">开始</string>
+    <string name="route_stop">停止</string>
     <string name="route_save_title">保存路线</string>
     <string name="route_save_update">更新</string>
     <string name="route_save_as_new">另存为新路线</string>

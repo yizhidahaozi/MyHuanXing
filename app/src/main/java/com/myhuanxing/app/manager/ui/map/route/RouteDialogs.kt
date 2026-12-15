@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,8 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.ROUTE_MAX_VARIATION_PERCENT
 import com.myhuanxing.app.data.model.RoadProfile
 import com.myhuanxing.app.data.model.SpeedChoice
+import kotlin.math.roundToInt
 
 /** Asks for a name; offers Update / Save as new when the draft came from a saved route. */
 @Composable
@@ -83,18 +86,41 @@ fun SetNumberDialog(count: Int, current: Int, onConfirm: (Int) -> Unit, onDismis
     )
 }
 
-/** Route default speed; with [followRoads], a Custom speed also gets a road profile. */
+/** Route default speed and speed variation; with [followRoads], a Custom speed also gets a road profile. */
 @Composable
-fun DefaultSpeedDialog(choice: SpeedChoice, followRoads: Boolean, onChange: (SpeedChoice) -> Unit, onDismiss: () -> Unit) {
+fun DefaultSpeedDialog(
+    choice: SpeedChoice,
+    variationPercent: Int,
+    followRoads: Boolean,
+    onChange: (SpeedChoice) -> Unit,
+    onVariationChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val step = 5
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.route_default_speed_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SpeedChoicePicker(choice = choice, allowDefault = false, onChange = { it?.let(onChange) })
                 if (followRoads && choice is SpeedChoice.Custom) {
                     RoadProfilePicker(profile = choice.profile ?: RoadProfile.CAR, onChange = { onChange(choice.copy(profile = it)) })
                 }
+                Text(stringResource(R.string.route_default_variation_label, variationPercent))
+                Text(
+                    stringResource(R.string.route_default_variation_hint),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = variationPercent.toFloat(),
+                    onValueChange = {
+                        val stepped = (it / step).roundToInt() * step
+                        if (stepped != variationPercent) onVariationChange(stepped)
+                    },
+                    valueRange = 0f..ROUTE_MAX_VARIATION_PERCENT.toFloat(),
+                    steps = ROUTE_MAX_VARIATION_PERCENT / step - 1,
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },

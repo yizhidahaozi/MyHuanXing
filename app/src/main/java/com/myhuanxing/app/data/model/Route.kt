@@ -52,6 +52,8 @@ data class Route(
     /** Keyed by [segmentKey]; a missing entry means [SegmentSettings] defaults. */
     val segments: Map<String, SegmentSettings> = emptyMap(),
     val defaultSpeed: SpeedChoice = SpeedChoice.Preset(JoystickPreset.WALK),
+    /** Route-wide speed variation as +/- percent; 0 means steady. Segments can override it. */
+    val defaultVariationPercent: Int = 0,
     /** Adds a closing segment from the last point back to the first. */
     val loop: Boolean = false,
     /** Plays N -> 1 without renumbering the points. */
@@ -161,7 +163,8 @@ fun Route.isValid(requireName: Boolean = true, minPoints: Int = ROUTE_MIN_POINTS
             it.latitude.isFinite() && it.longitude.isFinite() &&
             it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
     }
-    return pointsOk && defaultSpeed.isValid() && segments.values.all { it != null && it.isValid() }
+    return pointsOk && defaultSpeed.isValid() && defaultVariationPercent in 0..ROUTE_MAX_VARIATION_PERCENT &&
+        segments.values.all { it != null && it.isValid() }
 }
 
 /** Finite in-range coordinates and distance, and a polyline that decodes to at least two points. */

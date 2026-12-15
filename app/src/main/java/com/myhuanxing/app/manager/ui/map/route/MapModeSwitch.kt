@@ -1,6 +1,7 @@
 package com.myhuanxing.app.manager.ui.map.route
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
@@ -28,7 +29,7 @@ fun MapModeSwitch(mode: MapMode, enabled: Boolean, onModeChange: (MapMode) -> Un
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        modifier = modifier.glassSurface(radius = 24.dp, elevation = 8.dp),
+        modifier = modifier.width(280.dp).glassSurface(radius = 24.dp, elevation = 8.dp),
     ) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp)) {
             MapMode.entries.forEachIndexed { index, entry ->
@@ -44,7 +45,11 @@ fun MapModeSwitch(mode: MapMode, enabled: Boolean, onModeChange: (MapMode) -> Un
                         )
                     },
                 ) {
-                    Text(stringResource(if (entry == MapMode.LOCATION) R.string.map_mode_location else R.string.map_mode_route))
+                    Text(
+                        stringResource(if (entry == MapMode.LOCATION) R.string.map_mode_location else R.string.map_mode_route),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
             }
         }

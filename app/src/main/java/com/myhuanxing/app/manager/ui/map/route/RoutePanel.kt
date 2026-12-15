@@ -122,7 +122,19 @@ fun RoutePanel(
                 AssistChip(
                     onClick = onDefaultSpeedClick,
                     enabled = editable,
-                    label = { Text(stringResource(R.string.route_default_speed, speedChoiceText(route.defaultSpeed))) },
+                    label = {
+                        Text(
+                            if (route.defaultVariationPercent > 0) {
+                                stringResource(
+                                    R.string.route_default_speed_with_variation,
+                                    speedChoiceText(route.defaultSpeed),
+                                    route.defaultVariationPercent,
+                                )
+                            } else {
+                                stringResource(R.string.route_default_speed, speedChoiceText(route.defaultSpeed))
+                            }
+                        )
+                    },
                 )
                 FilterChip(
                     selected = route.loop,

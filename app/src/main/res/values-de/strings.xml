@@ -185,8 +185,9 @@
     <string name="map_add_to_templates">Zu Vorlagen hinzufügen</string>
     <string name="map_update_template_location">Vorlagenstandort aktualisieren</string>
     <string name="map_clear_location">Standort löschen</string>
-    <string name="toast_fake_location_set">Gefälschter Standort gesetzt</string>
-    <string name="toast_unset_fake_location">Gefälschten Standort aufheben</string>
+    <string name="toast_fake_location_set">Simulierter Standort gestartet</string>
+    <string name="toast_unset_fake_location">Simulierter Standort gestoppt</string>
+    <string name="toast_location_picked">Simulierter Standort gewählt — tippe auf Start</string>
     <string name="toast_user_location_not_available">Benutzerstandort nicht verfügbar</string>
     <string name="map_updating">Karte wird aktualisiert…</string>
 
@@ -264,8 +265,8 @@
     <string name="joystick_overlay_permission_message">Der Joystick wird über anderen Apps angezeigt, damit du steuern kannst, während eine Ziel-App geöffnet ist. Erlaube auf dem nächsten Bildschirm „Über anderen Apps einblenden“.</string>
 
     <!-- Custom route -->
-    <string name="map_mode_location">Standort</string>
-    <string name="map_mode_route">Route</string>
+    <string name="map_mode_location">Simulierter Standort</string>
+    <string name="map_mode_route">Simulierte Route</string>
     <string name="route_unnamed">Ungespeicherte Route</string>
     <string name="route_empty_hint">Tippe auf die Karte, um Punkte hinzuzufügen</string>
     <string name="route_needs_two_points">Mindestens 2 Punkte hinzufügen</string>
@@ -278,6 +279,9 @@
     <string name="route_duration_min">~%1$d Min.</string>
     <string name="route_duration_h_min">~%1$d Std. %2$d Min.</string>
     <string name="route_default_speed">Tempo: %1$s</string>
+    <string name="route_default_speed_with_variation">Tempo: %1$s · ±%2$d%%</string>
+    <string name="route_play">Start</string>
+    <string name="route_stop">Stopp</string>
     <string name="route_default_speed_title">Routengeschwindigkeit</string>
     <string name="route_loop">Schleife</string>
     <string name="route_reverse">Umkehren</string>
@@ -298,6 +302,8 @@
     <string name="route_speed_custom_label">Geschwindigkeit (km/h)</string>
     <string name="route_wait_label">Wartezeit am Endpunkt (s)</string>
     <string name="route_variation_label">Tempovariation: ±%1$d %%</string>
+    <string name="route_default_variation_label">Tempovariation: ±%1$d%% (alle Segmente)</string>
+    <string name="route_default_variation_hint">Das Tempo variiert innerhalb dieses Bereichs für natürlichere Bewegung. Einzelne Segmente können dies überschreiben.</string>
     <string name="route_save_title">Route speichern</string>
     <string name="route_save_update">Aktualisieren</string>
     <string name="route_save_as_new">Als neu speichern</string>
