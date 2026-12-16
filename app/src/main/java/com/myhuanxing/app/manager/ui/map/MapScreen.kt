@@ -460,7 +460,7 @@ fun MapScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 100.dp),
+                            .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
                     )
                 }
                 if (routeMode) {

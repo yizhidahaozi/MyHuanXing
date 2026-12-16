@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.model.MapMode
 import com.myhuanxing.app.data.model.RoadPath
 import com.myhuanxing.app.data.model.RoadProfile
@@ -18,6 +19,7 @@ import com.myhuanxing.app.data.model.SpeedChoice
 import com.myhuanxing.app.data.model.directedKey
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.geo.ConfiguredRoutingClient
+import com.myhuanxing.app.manager.geo.DatumAwareRoutingClient
 import com.myhuanxing.app.manager.geo.RoadRequest
 import com.myhuanxing.app.manager.joystick.JoystickRunningState
 import com.myhuanxing.app.manager.localization.LocaleController
@@ -89,7 +91,16 @@ class RouteEditorViewModel(application: Application) : AndroidViewModel(applicat
 
     private val roadFetcher = RoadPathFetcher(
         scope = viewModelScope,
-        client = ConfiguredRoutingClient(repository::getRoutingServerUrl, "MyHuanXing/${BuildConfig.VERSION_NAME}"),
+        // OSRM is WGS-84; route points picked on AMap tiles are GCJ-02. Convert both ways so the
+        // snapped road and the drawn polyline line up with the tiles (no ~500 m jump).
+        client = DatumAwareRoutingClient(
+            delegate = ConfiguredRoutingClient(repository::getRoutingServerUrl, "MyHuanXing/${BuildConfig.VERSION_NAME}"),
+            tileDatum = {
+                val zh = LocaleController.attachBaseContext(getApplication<Application>())
+                    .resources.configuration.locales[0].language.startsWith("zh")
+                CoordinateAuto.datumOfMapSource(repository.getMapSource(), zh)
+            },
+        ),
         routes = _draft.map { it.route }.distinctUntilChanged(),
         currentRoute = { _draft.value.route },
         paused = isRoutePlaying,

@@ -8,8 +8,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.myhuanxing.app.BuildConfig
+import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.model.MapMode
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.geo.AmapGeocodingClient
+import com.myhuanxing.app.manager.geo.CompositeGeocodingClient
 import com.myhuanxing.app.manager.geo.ConfiguredGeocodingClient
 import com.myhuanxing.app.manager.geo.photonLanguage
 import com.myhuanxing.app.manager.localization.LocaleController
@@ -36,13 +39,21 @@ fun AppNavGraph(
     val addressSearchViewModel: AddressSearchViewModel = viewModel {
         val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
         val repository = PreferencesRepository(app)
-        AddressSearchViewModel(
-            ConfiguredGeocodingClient(
-                serverUrl = repository::getGeocodingServerUrl,
-                language = { photonLanguage(LocaleController.attachBaseContext(app).resources.configuration.locales[0]) },
-                userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}",
-            )
+        val locale = { LocaleController.attachBaseContext(app).resources.configuration.locales[0] }
+        val photon = ConfiguredGeocodingClient(
+            serverUrl = repository::getGeocodingServerUrl,
+            language = { photonLanguage(locale()) },
+            userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}",
         )
+        // In Chinese locales prefer AMap's regeo: OSM/Photon barely covers residential communities
+        // and returns a street name or an English POI. AMap expects GCJ-02, so convert from the
+        // current tile datum first. Photon stays as the search source and the reverse fallback.
+        val amap = AmapGeocodingClient(
+            userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}",
+            chineseLocale = { locale().language.startsWith("zh") },
+            tileDatum = { CoordinateAuto.datumOfMapSource(repository.getMapSource(), locale().language.startsWith("zh")) },
+        )
+        AddressSearchViewModel(CompositeGeocodingClient(primary = amap, fallback = photon))
     }
 
     NavHost(

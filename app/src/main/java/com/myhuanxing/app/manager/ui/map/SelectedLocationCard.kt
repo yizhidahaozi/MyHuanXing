@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -12,11 +11,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -48,11 +47,12 @@ import org.osmdroid.util.GeoPoint
 import java.util.Locale
 
 /**
- * Compact card floating above the map showing the currently selected spoof point.
+ * Compact chip floating over the map showing the currently selected spoof point: the resolved
+ * community name on the first line and the raw coordinates on the second. Tapping it copies
+ * "lat, lon" to the clipboard. Width hugs the content (capped) so it never blocks the map.
  *
- * Resolves a human-readable address via reverse geocoding ([resolveAddress]) and shows the raw
- * coordinates underneath. Failure to resolve is non-fatal: the card still shows the coordinates.
- * Tapping it copies "lat, lon" to the clipboard.
+ * [modifier] must be applied to the box child ([AnimatedVisibility]), not the inner [Surface]:
+ * otherwise a BoxScope `align` in the caller is ignored and the chip drifts to a corner.
  */
 @Composable
 fun SelectedLocationCard(
@@ -71,55 +71,57 @@ fun SelectedLocationCard(
     AnimatedVisibility(
         visible = true,
         enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+        modifier = modifier,
     ) {
-    Surface(
-        modifier = modifier.glassSurface(radius = 18.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .clickable {
-                    copyCoordinates(context, coordinates)
-                    Toast.makeText(context, R.string.toast_coordinates_copied, Toast.LENGTH_SHORT).show()
-                }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.glassSurface(radius = 16.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ) {
-            Icon(
-                imageVector = Icons.Default.Place,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = address?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.selected_location_resolving),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (address == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 300.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable {
+                        copyCoordinates(context, coordinates)
+                        Toast.makeText(context, R.string.toast_coordinates_copied, Toast.LENGTH_SHORT).show()
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Place,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = coordinates,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = address?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.selected_location_resolving),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (address == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = coordinates,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = stringResource(R.string.cd_copy_coordinates),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.Default.ContentCopy,
-                contentDescription = stringResource(R.string.cd_copy_coordinates),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
         }
-    }
     }
 }
 
