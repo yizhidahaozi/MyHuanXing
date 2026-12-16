@@ -116,29 +116,64 @@ object UpdateChecker {
         }.getOrDefault(UpdateStatus.CheckFailed)
     }
 
-    /**
-     * Downloads the release APK to the app-private cache dir and hands it to the system installer.
-     * Requires the user to have granted "install unknown apps" for MyHuanXing.
-     */
-    suspend fun downloadAndInstall(context: Context, downloadUrl: String): String? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val file = File(context.cacheDir, "MyHuanXing-update.apk")
-                val connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 15_000
-                    readTimeout = 120_000
-                    setRequestProperty("User-Agent", "MyHuanXing/${BuildConfig.VERSION_NAME}")
-                }
-                try {
-                    if (connection.responseCode !in 200..299) return@withContext "HTTP ${connection.responseCode}"
-                    connection.inputStream.use { input ->
-                        FileOutputStream(file).use { output -> input.copyTo(output) }
-                    }
-                } finally {
-                    connection.disconnect()
-                }
+    /** Sentinel error returned when the user cancels an in-flight download. */
+    const val DOWNLOAD_CANCELLED = "cancelled"
 
+    data class DownloadProgress(
+        val downloaded: Long,
+        val total: Long,
+        /** 0-based index into the candidate list; -1 means a plain indeterminate state. */
+        val attempt: Int,
+        val candidateCount: Int,
+    )
+
+    // Public GitHub mirrors are tried in order; the original GitHub URL is always the final
+    // fallback. Mirrors go down or get blocked regularly, so keep more than one independent
+    // provider rather than depending on a single one. Verified 2026-12: gh-proxy.com fastest.
+    private val MIRROR_PREFIXES = listOf(
+        "https://gh-proxy.com/",
+        "https://ghproxy.homeboyc.cn/",
+        "https://fastgit.cc/",
+    )
+
+    /**
+     * Downloads the release APK through the first working mirror (or the original URL) and hands
+     * it to the system installer. Requires "install unknown apps" permission for MyHuanXing.
+     *
+     * Each candidate's result is validated as a real APK (ZIP magic + minimum size) so that an
+     * HTML error page returned with HTTP 200 is rejected and the next mirror is tried.
+     *
+     * @param onProgress called on the Main dispatcher; return `false` to cancel the download.
+     */
+    suspend fun downloadAndInstall(
+        context: Context,
+        downloadUrl: String,
+        onProgress: suspend (DownloadProgress) -> Boolean = { true },
+    ): String? = withContext(Dispatchers.IO) {
+        val file = File(context.cacheDir, "MyHuanXing-update.apk")
+        if (file.exists()) file.delete()
+
+        var cancelled = false
+        val report: suspend (Long, Long, Int, Int) -> Boolean = { downloaded, total, attempt, count ->
+            val proceed = withContext(Dispatchers.Main) {
+                onProgress(DownloadProgress(downloaded, total, attempt, count))
+            }
+            if (!proceed) cancelled = true
+            proceed
+        }
+
+        val candidates = MIRROR_PREFIXES.map { it + downloadUrl } + downloadUrl
+        var lastError: String = "download failed"
+
+        for ((index, url) in candidates.withIndex()) {
+            if (cancelled) return@withContext DOWNLOAD_CANCELLED
+            // Reset the bar to indeterminate when moving to a different node.
+            report(0L, -1L, index, candidates.size)
+
+            val error = downloadOne(file, url, index, candidates.size, report)
+            if (cancelled) return@withContext DOWNLOAD_CANCELLED
+
+            if (error == null && isPlausibleApk(file)) {
                 val uri = FileProvider.getUriForFile(
                     context,
                     "${context.packageName}.fileprovider",
@@ -150,7 +185,76 @@ object UpdateChecker {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 withContext(Dispatchers.Main) { context.startActivity(intent) }
-                null
-            }.getOrElse { it.message ?: "download failed" }
+                return@withContext null
+            }
+
+            lastError = error ?: "invalid APK from mirror"
+            if (file.exists()) file.delete()
         }
+        lastError
+    }
+
+    /** Downloads from a single URL. Returns null on success, an error string otherwise. */
+    private suspend fun downloadOne(
+        file: File,
+        url: String,
+        attempt: Int,
+        candidateCount: Int,
+        report: suspend (Long, Long, Int, Int) -> Boolean,
+    ): String? = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12_000
+                readTimeout = 60_000
+                setRequestProperty("User-Agent", "MyHuanXing/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "*/*")
+            }
+            val code = connection.responseCode
+            if (code !in 200..299) return@withContext "HTTP $code"
+            val total = connection.contentLengthLong
+            var downloaded = 0L
+            var lastEmit = 0L
+            val threshold = if (total > 0) maxOf(total / 100, 128 * 1024L) else 256 * 1024L
+            connection.inputStream.use { input ->
+                FileOutputStream(file).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        if (downloaded - lastEmit >= threshold || (total > 0 && downloaded >= total)) {
+                            lastEmit = downloaded
+                            if (!report(downloaded, total, attempt, candidateCount)) {
+                                return@withContext DOWNLOAD_CANCELLED
+                            }
+                        }
+                    }
+                }
+            }
+            if (lastEmit != downloaded) report(downloaded, total, attempt, candidateCount)
+            null
+        } catch (e: java.io.IOException) {
+            e.message?.take(120) ?: "network error"
+        } catch (e: Exception) {
+            e.message?.take(120) ?: "download failed"
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /** A real APK is a ZIP archive (PK magic) and at least ~1 MB. */
+    private fun isPlausibleApk(file: File): Boolean {
+        if (!file.exists() || file.length() < 1024L * 1024L) return false
+        return try {
+            java.io.FileInputStream(file).use { input ->
+                val magic = ByteArray(2)
+                input.read(magic) == 2 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte()
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
 }

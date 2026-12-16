@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -224,12 +225,17 @@ fun SettingsScreen(
     var updateResult by remember { mutableStateOf<UpdateChecker.UpdateStatus?>(null) }
     var installError by remember { mutableStateOf<String?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    // Non-null means a download is in progress and the dialog should render its progress view.
+    var downloadProgress by remember { mutableStateOf<UpdateChecker.DownloadProgress?>(null) }
+    var downloadCancelled by remember { mutableStateOf(false) }
 
     fun onCheckUpdate() {
         if (updateChecking) return
         updateChecking = true
         installError = null
         updateResult = null
+        downloadProgress = null
+        downloadCancelled = false
         scope.launch {
             val result = UpdateChecker.checkForUpdate()
             updateResult = result
@@ -392,12 +398,11 @@ fun SettingsScreen(
         OfflineAreasDialog(onDismiss = { showOfflineAreas = false })
     }
 
-    // Status feedback for the update check (snackbar), and the "update available" dialog.
-    LaunchedEffect(updateResult, updateChecking, installError) {
+    // Status feedback for the update check (snackbar). Download/install progress and errors
+    // are rendered inside the update dialog itself so the user always sees what is happening.
+    LaunchedEffect(updateResult, updateChecking) {
         when {
             updateChecking -> snackbarHostState.showSnackbar(context.getString(R.string.update_checking))
-            installError != null ->
-                snackbarHostState.showSnackbar(context.getString(R.string.update_install_error, installError!!))
             updateResult is UpdateChecker.UpdateStatus.UpToDate ->
                 snackbarHostState.showSnackbar(context.getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME))
             updateResult is UpdateChecker.UpdateStatus.CheckFailed ->
@@ -408,38 +413,138 @@ fun SettingsScreen(
 
     val available = updateResult as? UpdateChecker.UpdateStatus.UpdateAvailable
     if (showUpdateDialog && available != null) {
+        val progress = downloadProgress
         AlertDialog(
-            onDismissRequest = { showUpdateDialog = false },
+            onDismissRequest = {
+                // Don't let a back swipe lose an ongoing download silently.
+                if (progress == null) showUpdateDialog = false
+            },
             title = { Text(stringResource(R.string.update_available, available.version)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (available.notes.isNotBlank()) {
+                    if (progress != null) {
+                        val downloaded = progress.downloaded
+                        val total = progress.total
                         Text(
-                            text = available.notes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 10,
+                            text = stringResource(R.string.update_downloading),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
+                        // Show which node is serving the download; when a mirror fails the app
+                        // automatically retries the next one, so label attempts after the first.
+                        if (progress.attempt > 0 && progress.attempt < progress.candidateCount - 1) {
+                            Text(
+                                text = stringResource(
+                                    R.string.update_download_retry,
+                                    progress.attempt,
+                                    progress.candidateCount - 1,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        val percent = if (total > 0) (downloaded * 100 / total).coerceIn(0, 100) else -1
+                        if (percent >= 0) {
+                            LinearProgressIndicator(
+                                progress = { percent / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.update_download_progress,
+                                    formatDownloadBytes(downloaded),
+                                    formatDownloadBytes(total),
+                                    percent,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.update_download_progress_unknown,
+                                    formatDownloadBytes(downloaded),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        if (installError != null) {
+                            Text(
+                                text = stringResource(R.string.update_install_error, installError!!),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (available.notes.isNotBlank()) {
+                            Text(
+                                text = available.notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 10,
+                            )
+                        }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showUpdateDialog = false
-                    scope.launch {
-                        installError = UpdateChecker.downloadAndInstall(context, available.downloadUrl)
+                if (progress == null) {
+                    TextButton(onClick = {
+                        installError = null
+                        downloadCancelled = false
+                        downloadProgress = UpdateChecker.DownloadProgress(0L, -1L, -1, 4)
+                        scope.launch {
+                            val error = UpdateChecker.downloadAndInstall(
+                                context,
+                                available.downloadUrl,
+                                onProgress = { progress -> 
+                                    downloadProgress = progress
+                                    !downloadCancelled
+                                },
+                            )
+                            when (error) {
+                                null, UpdateChecker.DOWNLOAD_CANCELLED -> {
+                                    // Installer opened (null) or user cancelled: close the dialog.
+                                    showUpdateDialog = false
+                                    downloadProgress = null
+                                }
+                                else -> {
+                                    // Keep the dialog open so the error and a retry button are visible.
+                                    installError = error
+                                    downloadProgress = null
+                                }
+                            }
+                        }
+                    }) {
+                        Text(stringResource(R.string.update_download))
                     }
-                }) {
-                    Text(stringResource(R.string.update_download))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUpdateDialog = false }) {
-                    Text(stringResource(R.string.update_later))
+                if (progress != null) {
+                    TextButton(onClick = { downloadCancelled = true }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                } else {
+                    TextButton(onClick = { showUpdateDialog = false }) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
             }
         )
     }
+}
+
+/** Human-readable byte count for the download progress label. */
+private fun formatDownloadBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(Locale.getDefault(), "%.0f KB", bytes / 1024.0)
+    else -> "$bytes B"
 }
 
 /**

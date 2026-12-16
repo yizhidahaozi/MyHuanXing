@@ -480,7 +480,11 @@
     <string name="update_available">发现新版本：%1$s</string>
     <string name="update_download">下载并安装</string>
     <string name="update_later">稍后</string>
-    <string name="update_install_error">安装失败：%1$s</string>
+    <string name="update_install_error">下载失败：%1$s，请重试</string>
+    <string name="update_downloading">正在加速下载更新，请稍候…</string>
+    <string name="update_download_progress">已下载 %1$s / %2$s（%3$d%%）</string>
+    <string name="update_download_progress_unknown">已下载 %1$s</string>
+    <string name="update_download_retry">加速节点不通，正在切换备用线路（%1$d/%2$d）</string>
     <string name="map_source_title">地图源</string>
     <string name="map_source_description">MapLibre 地图瓦片来源。「自动」在系统语言为中文时使用高德中文地图，否则使用 OpenFreeMap。</string>
     <string name="map_source_auto">自动（按地区）</string>
