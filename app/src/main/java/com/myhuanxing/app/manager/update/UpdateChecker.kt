@@ -24,6 +24,10 @@ object UpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/yizhidahaozi/MyHuanXing/releases/latest"
 
+    /** Appends a cache-buster query so a freshly published release is detected immediately. */
+    private fun latestReleaseUrl(): String =
+        "$LATEST_RELEASE_URL?nocache=${System.currentTimeMillis()}"
+
     private const val APK_ASSET_SUFFIX = "-release.apk"
 
     sealed interface UpdateStatus {
@@ -92,7 +96,7 @@ object UpdateChecker {
     /** Fetches the latest release and compares it with the running build. */
     suspend fun checkForUpdate(): UpdateStatus = withContext(Dispatchers.IO) {
         runCatching {
-            val connection = (URL(LATEST_RELEASE_URL).openConnection() as HttpURLConnection).apply {
+            val connection = (URL(latestReleaseUrl()).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10_000
                 readTimeout = 10_000
