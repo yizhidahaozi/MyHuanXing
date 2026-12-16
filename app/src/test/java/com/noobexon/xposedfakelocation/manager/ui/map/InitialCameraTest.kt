@@ -15,9 +15,18 @@ class InitialCameraTest {
     @Test
     fun savedMarkerWins() = runTest {
         var asked = false
-        val camera = resolveInitialCamera(marker, savedZoom = 15.0, lastKnown = { asked = true; device }, liveFix = { device })
-        assertEquals(InitialCamera(marker, 15.0, InitialCameraSource.MARKER), camera)
+        val camera = resolveInitialCamera(marker, savedZoom = 19.0, lastKnown = { asked = true; device }, liveFix = { device })
+        assertEquals(InitialCamera(marker, 19.0, InitialCameraSource.MARKER), camera)
         assertEquals(false, asked)
+    }
+
+    @Test
+    fun zoomedOutSavedZoomIsRaisedToStreetLevel() = runTest {
+        val fromMarker = resolveInitialCamera(marker, savedZoom = 11.0, lastKnown = { device }, liveFix = { device })
+        assertEquals(InitialCamera(marker, DEFAULT_MAP_ZOOM, InitialCameraSource.MARKER), fromMarker)
+
+        val fromDevice = resolveInitialCamera(null, savedZoom = 12.0, lastKnown = { device }, liveFix = { device })
+        assertEquals(InitialCamera(device, DEFAULT_MAP_ZOOM, InitialCameraSource.LAST_KNOWN), fromDevice)
     }
 
     @Test
@@ -30,11 +39,11 @@ class InitialCameraTest {
     fun liveFixIsPolled() = runTest {
         var polls = 0
         val camera = resolveInitialCamera(
-            null, savedZoom = 12.0, lastKnown = { null },
+            null, savedZoom = 19.0, lastKnown = { null },
             liveFix = { polls++; if (polls == 3) device else null },
             attempts = 5, delayMs = 100,
         )
-        assertEquals(InitialCamera(device, 12.0, InitialCameraSource.LIVE_FIX), camera)
+        assertEquals(InitialCamera(device, 19.0, InitialCameraSource.LIVE_FIX), camera)
         assertEquals(200L, currentTime)
     }
 

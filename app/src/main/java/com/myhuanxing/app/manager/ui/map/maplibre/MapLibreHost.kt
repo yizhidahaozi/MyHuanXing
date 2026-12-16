@@ -135,10 +135,12 @@ internal fun MapLibreHost(
     }
 
     val currentMap = map
+    // AMap raster tiles are GCJ-02; WGS-84 device fixes must be converted before drawing.
+    val tileIsAmap = isAmapRasterUrl(styleUrl)
     // Before ActivateBlueDot: both run when the first style loads, and the blue dot must be added last (on top).
     val layers = rememberMapLibreLayers(mapView, currentMap, style)
     if (currentMap != null) {
-        ActivateBlueDot(currentMap, style)
+        ActivateBlueDot(currentMap, style, tileIsAmap)
         HandleMapLibreCameraEvents(currentMap, goToPointEvent, centerMapEvent, cameraMoveEvent, onClickedLocationChange)
         PositionInitialMapLibreCamera(
             map = currentMap,
@@ -147,6 +149,7 @@ internal fun MapLibreHost(
             userLocation = userLocation,
             mapZoom = mapZoom,
             hasResolvedInitialLocation = hasResolvedInitialLocation,
+            tileIsAmap = tileIsAmap,
             onUserLocationChange = onUserLocationChange,
             onMapZoomChange = onMapZoomChange,
             onLoadingFinished = onLoadingFinished,

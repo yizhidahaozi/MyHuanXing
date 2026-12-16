@@ -35,8 +35,15 @@ enum class CoordinateSystem(val tag: String) {
  */
 object CoordinateAuto {
     /** The datum of [mapSourceTag] tiles: AMap is GCJ-02, everything else is WGS-84. */
-    fun datumOfMapSource(mapSourceTag: String?): CoordinateSystem =
-        if (mapSourceTag.equals("AMAP", ignoreCase = true)) CoordinateSystem.GCJ02 else CoordinateSystem.WGS84
+    /**
+     * Datum of the tiles actually shown. AUTO resolves to AMap (GCJ-02) under a Chinese locale,
+     * matching [com.myhuanxing.app.manager.ui.map.effectiveSource]; otherwise WGS-84.
+     */
+    fun datumOfMapSource(mapSourceTag: String?, localeIsChinese: Boolean = java.util.Locale.getDefault().language.startsWith("zh")): CoordinateSystem {
+        val isAmap = mapSourceTag.equals("AMAP", ignoreCase = true) ||
+            (mapSourceTag.equals("AUTO", ignoreCase = true) && localeIsChinese)
+        return if (isAmap) CoordinateSystem.GCJ02 else CoordinateSystem.WGS84
+    }
 
     /**
      * Resolves the effective target system for a [configuredTag].

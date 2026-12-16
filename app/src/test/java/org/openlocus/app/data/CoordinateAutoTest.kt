@@ -11,7 +11,8 @@ class CoordinateAutoTest {
         assertEquals(CoordinateSystem.GCJ02, CoordinateAuto.datumOfMapSource("AMAP"))
         assertEquals(CoordinateSystem.GCJ02, CoordinateAuto.datumOfMapSource("amap"))
         assertEquals(CoordinateSystem.WGS84, CoordinateAuto.datumOfMapSource("OPENFREEMAP"))
-        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.datumOfMapSource("AUTO"))
+        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.datumOfMapSource("AUTO", localeIsChinese = false))
+        assertEquals(CoordinateSystem.GCJ02, CoordinateAuto.datumOfMapSource("AUTO", localeIsChinese = true))
         assertEquals(CoordinateSystem.WGS84, CoordinateAuto.datumOfMapSource(null))
     }
 

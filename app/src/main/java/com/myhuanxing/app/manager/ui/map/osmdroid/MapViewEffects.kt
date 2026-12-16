@@ -80,7 +80,7 @@ internal fun HandleCenterMapEvent(
             centerMapEvent.collect {
                 val userLocation = locationOverlay.myLocation
                 if (userLocation != null) {
-                    mapView.controller.animateTo(userLocation)
+                    mapView.controller.animateTo(userLocation, DEFAULT_MAP_ZOOM, null)
                 } else {
                     Toast.makeText(context, userLocationNotAvailable, Toast.LENGTH_SHORT).show()
                 }
@@ -110,7 +110,7 @@ internal fun HandleGoToPointEvent(
     LaunchedEffect(lifecycleOwner, goToPointEvent) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             goToPointEvent.collect { geoPoint ->
-                mapView.controller.animateTo(geoPoint)
+                mapView.controller.animateTo(geoPoint, DEFAULT_MAP_ZOOM, null)
                 onClickedLocationChange(geoPoint)
             }
         }
@@ -283,7 +283,7 @@ internal fun CenterMapOnUserLocation(
 
         if (hasResolvedInitialLocation) {
             // Re-entry: restore the last camera without re-detecting or showing a spinner.
-            mapView.controller.setZoom(mapZoom ?: DEFAULT_MAP_ZOOM)
+            mapView.controller.setZoom((mapZoom ?: DEFAULT_MAP_ZOOM).coerceAtLeast(DEFAULT_MAP_ZOOM))
             if (lastClickedLocation == null && userLocation != null) {
                 mapView.controller.setCenter(userLocation)
             }

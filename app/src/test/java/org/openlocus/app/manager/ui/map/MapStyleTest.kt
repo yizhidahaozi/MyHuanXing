@@ -9,8 +9,8 @@ import com.myhuanxing.app.data.MAP_SOURCE_OPENFREEMAP
 class MapStyleTest {
 
     @Test
-    fun autoDefaultsToOpenFreeMapRegardlessOfLocale() {
-        assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = true))
+    fun autoUsesAmapForChineseLocale() {
+        assertEquals(MAP_SOURCE_AMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = true))
         assertEquals(MAP_SOURCE_OPENFREEMAP, effectiveSource(MAP_SOURCE_AUTO, localeIsChinese = false))
     }
 

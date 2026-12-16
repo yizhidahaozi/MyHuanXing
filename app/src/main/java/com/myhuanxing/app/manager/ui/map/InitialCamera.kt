@@ -37,7 +37,9 @@ suspend fun resolveInitialCamera(
     attempts: Int = LOCATION_DETECTION_MAX_ATTEMPTS,
     delayMs: Long = LOCATION_DETECTION_DELAY_MS,
 ): InitialCamera {
-    val zoom = savedZoom ?: DEFAULT_MAP_ZOOM
+    // Never open at a zoomed-out (city/province) level: keep the saved zoom only when it is
+    // already at least street level, otherwise fall back to the street-level default.
+    val zoom = (savedZoom ?: DEFAULT_MAP_ZOOM).coerceAtLeast(DEFAULT_MAP_ZOOM)
     if (marker != null) return InitialCamera(marker, zoom, InitialCameraSource.MARKER)
     lastKnown()?.let { return InitialCamera(it, zoom, InitialCameraSource.LAST_KNOWN) }
     repeat(attempts) {

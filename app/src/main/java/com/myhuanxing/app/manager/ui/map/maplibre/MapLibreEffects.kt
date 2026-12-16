@@ -1,6 +1,10 @@
 package com.myhuanxing.app.manager.ui.map.maplibre
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +23,8 @@ import com.myhuanxing.app.manager.ui.map.MapZoom
 import com.myhuanxing.app.manager.ui.map.getLastKnownDeviceLocation
 import com.myhuanxing.app.manager.ui.map.hasLocationPermission
 import com.myhuanxing.app.manager.ui.map.resolveInitialCamera
+import com.myhuanxing.app.manager.ui.map.toTileDatum
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -36,6 +42,13 @@ internal fun MapLibreMap.animateTo(point: GeoPoint) {
     animateCamera(CameraUpdateFactory.newLatLng(point.toLatLng()))
 }
 
+/** Pans to [point] and zooms in to street/community level, keeping the current zoom if closer. */
+internal fun MapLibreMap.animateToStreetLevel(point: GeoPoint) {
+    val streetZoom = MapZoom.toMapLibre(DEFAULT_MAP_ZOOM)
+    val zoom = maxOf(cameraPosition.zoom, streetZoom)
+    animateCamera(CameraUpdateFactory.newLatLngZoom(point.toLatLng(), zoom))
+}
+
 /** The blue dot's latest fix, or `null` before the location component has one. */
 @SuppressLint("MissingPermission")
 internal fun MapLibreMap.currentFix(): LatLon? {
@@ -51,20 +64,63 @@ internal fun MapLibreMap.currentFix(): LatLon? {
  */
 @SuppressLint("MissingPermission")
 @Composable
-internal fun ActivateBlueDot(map: MapLibreMap, style: Style?) {
+internal fun ActivateBlueDot(map: MapLibreMap, style: Style?, tileIsAmap: Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(map, style, lifecycle) {
+    LaunchedEffect(map, style, lifecycle, tileIsAmap) {
         if (style == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!hasLocationPermission(context)) return@repeatOnLifecycle
             val component = map.locationComponent
-            if (component.isLocationComponentActivated || !hasLocationPermission(context)) return@repeatOnLifecycle
-            component.activateLocationComponent(
-                LocationComponentActivationOptions.builder(context, style).useDefaultLocationEngine(true).build()
-            )
-            component.setLocationComponentEnabled(true)
-            component.setCameraMode(CameraMode.NONE)
-            component.setRenderMode(RenderMode.NORMAL)
+            if (!component.isLocationComponentActivated) {
+                // For GCJ-02 tiles the default engine's WGS-84 fix would render ~500 m off,
+                // so drive the blue dot ourselves with datum-converted fixes.
+                component.activateLocationComponent(
+                    LocationComponentActivationOptions.builder(context, style)
+                        .useDefaultLocationEngine(!tileIsAmap)
+                        .build()
+                )
+                component.setLocationComponentEnabled(true)
+                component.setCameraMode(CameraMode.NONE)
+                component.setRenderMode(RenderMode.NORMAL)
+            }
+            if (!tileIsAmap) return@repeatOnLifecycle
+
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                ?: return@repeatOnLifecycle
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    val converted = LatLon(location.latitude, location.longitude).toTileDatum(true)
+                    val shown = Location(location).apply {
+                        latitude = converted.latitude
+                        longitude = converted.longitude
+                    }
+                    component.forceLocationUpdate(shown)
+                }
+            }
+            // Seed with the latest cached fix so the dot appears immediately.
+            getLastKnownDeviceLocation(context)?.let { cached ->
+                val shown = Location("converted").apply {
+                    latitude = cached.latitude
+                    longitude = cached.longitude
+                    accuracy = 10f
+                }
+                val converted = cached.toTileDatum(true)
+                shown.latitude = converted.latitude
+                shown.longitude = converted.longitude
+                component.forceLocationUpdate(shown)
+            }
+            val enabled = locationManager.getProviders(true)
+            enabled.forEach { provider ->
+                try {
+                    locationManager.requestLocationUpdates(provider, 1000L, 5f, listener)
+                } catch (_: SecurityException) { /* permission revoked meanwhile */ }
+            }
+            try {
+                awaitCancellation()
+            } finally {
+                locationManager.removeUpdates(listener)
+            }
         }
     }
 }
@@ -89,7 +145,7 @@ internal fun HandleMapLibreCameraEvents(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch {
                 goToPointEvent.collect { point ->
-                    map.animateTo(point)
+                    map.animateToStreetLevel(point)
                     currentOnClickedLocationChange(point)
                 }
             }
@@ -98,7 +154,7 @@ internal fun HandleMapLibreCameraEvents(
                 centerMapEvent.collect {
                     val fix = map.currentFix()
                     if (fix != null) {
-                        map.animateTo(GeoPoint(fix.latitude, fix.longitude))
+                        map.animateToStreetLevel(GeoPoint(fix.latitude, fix.longitude))
                     } else {
                         Toast.makeText(context, userLocationNotAvailable, Toast.LENGTH_SHORT).show()
                     }
@@ -121,6 +177,7 @@ internal fun PositionInitialMapLibreCamera(
     userLocation: GeoPoint?,
     mapZoom: Double?,
     hasResolvedInitialLocation: Boolean,
+    tileIsAmap: Boolean,
     onUserLocationChange: (GeoPoint) -> Unit,
     onMapZoomChange: (Double) -> Unit,
     onLoadingFinished: () -> Unit,
@@ -131,7 +188,7 @@ internal fun PositionInitialMapLibreCamera(
     LaunchedEffect(map, lastClickedLocation) {
         if (positioned) return@LaunchedEffect
         if (hasResolvedInitialLocation) {
-            val zoom = MapZoom.toMapLibre(mapZoom ?: DEFAULT_MAP_ZOOM)
+            val zoom = MapZoom.toMapLibre((mapZoom ?: DEFAULT_MAP_ZOOM).coerceAtLeast(DEFAULT_MAP_ZOOM))
             val center = lastClickedLocation ?: userLocation
             if (center != null) {
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(center.toLatLng(), zoom))
@@ -144,7 +201,7 @@ internal fun PositionInitialMapLibreCamera(
         val camera = resolveInitialCamera(
             marker = lastClickedLocation?.let { LatLon(it.latitude, it.longitude) },
             savedZoom = mapZoom,
-            lastKnown = { getLastKnownDeviceLocation(context) },
+            lastKnown = { getLastKnownDeviceLocation(context)?.toTileDatum(tileIsAmap) },
             liveFix = { map.currentFix() },
         )
         val point = GeoPoint(camera.target.latitude, camera.target.longitude)

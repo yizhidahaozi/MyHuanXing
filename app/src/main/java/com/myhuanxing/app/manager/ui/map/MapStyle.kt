@@ -3,6 +3,7 @@ package com.myhuanxing.app.manager.ui.map
 import com.myhuanxing.app.data.AMAP_RASTER_TILE_URL
 import com.myhuanxing.app.data.DEFAULT_MAP_SOURCE
 import com.myhuanxing.app.data.MAP_SOURCE_AMAP
+import com.myhuanxing.app.data.MAP_SOURCE_AUTO
 import com.myhuanxing.app.data.MAP_SOURCE_OPENFREEMAP
 import com.myhuanxing.app.data.OPENFREEMAP_DARK_STYLE_URL
 import com.myhuanxing.app.data.OPENFREEMAP_LIGHT_STYLE_URL
@@ -27,13 +28,13 @@ fun resolveStyleUrl(customUrl: String, dark: Boolean, mapSource: String = DEFAUL
     else OPENFREEMAP_LIGHT_STYLE_URL
 }
 
-/** Auto-resolves AUTO based on the process locale without touching Android APIs (testable). */
+/** Auto-resolves AUTO: Chinese locale uses the Chinese AMap tiles (with 中文小区/POI), others OpenFreeMap. */
 fun effectiveSource(source: String, localeIsChinese: Boolean): String = when (source) {
     MAP_SOURCE_AMAP -> MAP_SOURCE_AMAP
+    MAP_SOURCE_OPENFREEMAP -> MAP_SOURCE_OPENFREEMAP
+    MAP_SOURCE_AUTO -> if (localeIsChinese) MAP_SOURCE_AMAP else MAP_SOURCE_OPENFREEMAP
     else -> MAP_SOURCE_OPENFREEMAP
 }
 
-private fun effectiveSource(source: String): String = when (source) {
-    MAP_SOURCE_AMAP -> MAP_SOURCE_AMAP
-    else -> MAP_SOURCE_OPENFREEMAP
-}
+private fun effectiveSource(source: String): String =
+    effectiveSource(source, java.util.Locale.getDefault().language.startsWith("zh"))
