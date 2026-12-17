@@ -304,6 +304,16 @@ fun SettingsScreen(
                 errorRes = { if (normalizeServerUrl(it) == null) R.string.setting_search_server_invalid else null },
             ),
             SettingEntry.Text(
+                key = SettingKeys.AMAP_SEARCH_KEY,
+                titleRes = R.string.setting_amap_key_title,
+                descriptionRes = R.string.setting_amap_key_description,
+                labelRes = R.string.setting_amap_key_label,
+                value = uiState.amapSearchKey,
+                inputKind = TextInputKind.TEXT,
+                onValueChange = settingsViewModel::setAmapSearchKey,
+                onReset = settingsViewModel::resetAmapSearchKey,
+            ),
+            SettingEntry.Text(
                 key = SettingKeys.ROUTING_SERVER,
                 titleRes = R.string.setting_routing_server_title,
                 descriptionRes = R.string.setting_routing_server_description,

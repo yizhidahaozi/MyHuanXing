@@ -24,6 +24,7 @@ import com.myhuanxing.app.data.DEFAULT_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_ENABLE_BROADCAST_CONTROL
 import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
+import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_MAX_SPEED
@@ -332,6 +333,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferencesRepository::saveGeocodingServerUrl
     )
 
+    private val _amapSearchKey = Preference(
+        DEFAULT_AMAP_SEARCH_KEY,
+        preferencesRepository.getAmapSearchKeyFlow(),
+        preferencesRepository::saveAmapSearchKey
+    )
+
     private val _routingServerUrl = Preference(
         DEFAULT_ROUTING_SERVER_URL,
         preferencesRepository.getRoutingServerUrlFlow(),
@@ -456,6 +463,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .combine(_languageTag.state)             { s, v -> s.copy(languageTag = v) }
         .combine(_themeOption.state)             { s, v -> s.copy(themeOption = ThemeOption.fromTag(v)) }
         .combine(_geocodingServerUrl.state)      { s, v -> s.copy(geocodingServerUrl = v) }
+        .combine(_amapSearchKey.state)           { s, v -> s.copy(amapSearchKey = v) }
         .combine(_routingServerUrl.state)        { s, v -> s.copy(routingServerUrl = v) }
         .combine(_mapRenderer.state)             { s, v -> s.copy(mapRenderer = v) }
         .combine(_mapStyleUrl.state)             { s, v -> s.copy(mapStyleUrl = v) }
@@ -673,6 +681,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** Resets the search server to the public Photon instance. */
     fun resetGeocodingServerUrl() = setGeocodingServerUrl(DEFAULT_GEOCODING_SERVER_URL)
 
+    /** Saves the optional AMap Web-service key used for Chinese address search. */
+    fun setAmapSearchKey(value: String) {
+        _amapSearchKey.set(value.trim())
+    }
+
+    /** Clears the AMap key; search then uses Photon only. */
+    fun resetAmapSearchKey() = setAmapSearchKey(DEFAULT_AMAP_SEARCH_KEY)
+
     /** Saves [value] if it is a valid http(s) URL with at most one `{profile}`; the row blocks invalid input. */
     fun setRoutingServerUrl(value: String) {
         normalizeRoutingServerUrl(value)?.let(_routingServerUrl::set)
@@ -729,6 +745,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         resetWifiRssi()
         setEnableBroadcastControl(DEFAULT_ENABLE_BROADCAST_CONTROL)
         resetGeocodingServerUrl()
+        resetAmapSearchKey()
         resetRoutingServerUrl()
         setMapRenderer(MapRenderer.DEFAULT)
         resetMapStyleUrl()

@@ -11,7 +11,9 @@ import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.model.MapMode
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.geo.AmapFirstSearchClient
 import com.myhuanxing.app.manager.geo.AmapGeocodingClient
+import com.myhuanxing.app.manager.geo.AmapSearchClient
 import com.myhuanxing.app.manager.geo.CompositeGeocodingClient
 import com.myhuanxing.app.manager.geo.ConfiguredGeocodingClient
 import com.myhuanxing.app.manager.geo.photonLanguage
@@ -45,15 +47,29 @@ fun AppNavGraph(
             language = { photonLanguage(locale()) },
             userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}",
         )
-        // In Chinese locales prefer AMap's regeo: OSM/Photon barely covers residential communities
-        // and returns a street name or an English POI. AMap expects GCJ-02, so convert from the
-        // current tile datum first. Photon stays as the search source and the reverse fallback.
-        val amap = AmapGeocodingClient(
-            userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}",
-            chineseLocale = { locale().language.startsWith("zh") },
-            tileDatum = { CoordinateAuto.datumOfMapSource(repository.getMapSource(), locale().language.startsWith("zh")) },
+        val isChinese = { locale().language.startsWith("zh") }
+        val tileDatum = { CoordinateAuto.datumOfMapSource(repository.getMapSource(), isChinese()) }
+        val userAgent = "MyHuanXing/${BuildConfig.VERSION_NAME}"
+        // Reverse lookups prefer AMap's regeo in Chinese locales: OSM/Photon barely covers
+        // residential communities. AMap expects GCJ-02, so convert from the current tile datum.
+        val amapReverse = AmapGeocodingClient(
+            userAgent = userAgent,
+            chineseLocale = isChinese,
+            tileDatum = tileDatum,
         )
-        AddressSearchViewModel(CompositeGeocodingClient(primary = amap, fallback = photon))
+        val reverseClient = CompositeGeocodingClient(primary = amapReverse, fallback = photon)
+        // Forward search: with a user-supplied AMap Web-service key, try AMap input-tips first
+        // (much better Chinese POI coverage) and fall back to Photon. Without a key, search is
+        // Photon-only, exactly as before.
+        val amapSearch = AmapSearchClient(
+            apiKey = repository::getAmapSearchKey,
+            userAgent = userAgent,
+            chineseLocale = isChinese,
+            tileDatum = tileDatum,
+        )
+        AddressSearchViewModel(
+            AmapFirstSearchClient(amap = amapSearch, fallback = photon, reverseClient = reverseClient)
+        )
     }
 
     NavHost(

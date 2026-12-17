@@ -70,6 +70,9 @@
     <string name="setting_search_server_description">Photon-compatible server used for address search on the map. Default: https://photon.komoot.io</string>
     <string name="setting_search_server_label">Server URL</string>
     <string name="setting_search_server_invalid">Enter a valid http or https URL</string>
+    <string name="setting_amap_key_title">AMap search key (optional)</string>
+    <string name="setting_amap_key_description">Enter your own AMap Web-service key for much better Chinese address search (communities, schools, etc.). Leave empty to use Photon only, which misses most Chinese POIs. The key stays on this device and is never uploaded.</string>
+    <string name="setting_amap_key_label">AMap Web-service key</string>
     <string name="setting_routing_server_title">Routing server</string>
     <string name="setting_routing_server_description">OSRM server used to make route segments follow roads. {profile} is replaced by car, bike or foot. Default: https://routing.openstreetmap.de/routed-{profile}</string>
     <string name="setting_routing_server_invalid">Enter a valid http or https URL; {profile} may appear once</string>

@@ -150,6 +150,9 @@ const val ROUTE_POINT_LABEL_MAX_LENGTH = 200
 // ADDRESS SEARCH
 const val KEY_GEOCODING_SERVER_URL = "geocoding_server_url"
 const val DEFAULT_GEOCODING_SERVER_URL = "https://photon.komoot.io"
+// Optional AMap Web-service key for Chinese address search. Empty means use Photon only.
+const val KEY_AMAP_SEARCH_KEY = "amap_search_key"
+const val DEFAULT_AMAP_SEARCH_KEY = ""
 const val SEARCH_RESULT_LIMIT = 6
 const val SEARCH_MIN_QUERY_LENGTH = 3
 const val SEARCH_DEBOUNCE_MS = 400L

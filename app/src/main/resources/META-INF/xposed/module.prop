@@ -1,6 +1,6 @@
 name=My幻行
-version=2.1.5 (20105)
-versionCode=20105
+version=2.1.6 (20106)
+versionCode=20106
 author=My幻行 contributors
 description=Free, account-free location testing for LSPosed. No login, no subscription, no entitlement check.
 minApiVersion=101

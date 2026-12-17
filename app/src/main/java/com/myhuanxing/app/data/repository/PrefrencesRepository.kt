@@ -27,6 +27,7 @@ import com.myhuanxing.app.data.ScopeProfile
 import com.myhuanxing.app.data.ScopeProfiles
 import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
+import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_LANGUAGE_TAG
@@ -58,6 +59,7 @@ import com.myhuanxing.app.data.KEY_ENABLE_BROADCAST_CONTROL
 import com.myhuanxing.app.data.KEY_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.KEY_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.KEY_FAVORITES
+import com.myhuanxing.app.data.KEY_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.KEY_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS_VERSION
@@ -688,6 +690,16 @@ class PreferencesRepository(context: Context) {
     /** A missing or invalid stored URL (e.g. hand-edited prefs) falls back to the default server. */
     private fun readGeocodingServerUrl(prefs: SharedPreferences): String =
         normalizeServerUrl(prefs.getString(KEY_GEOCODING_SERVER_URL, null)) ?: DEFAULT_GEOCODING_SERVER_URL
+
+    // Optional AMap Web-service key used for Chinese address search; empty disables AMap search.
+    fun getAmapSearchKeyFlow(): Flow<String> = localFlow(KEY_AMAP_SEARCH_KEY, ::readAmapSearchKey)
+
+    fun getAmapSearchKey(): String = readAmapSearchKey(localPrefs)
+
+    suspend fun saveAmapSearchKey(key: String) = editLocal { putString(KEY_AMAP_SEARCH_KEY, key.trim()) }
+
+    private fun readAmapSearchKey(prefs: SharedPreferences): String =
+        prefs.getString(KEY_AMAP_SEARCH_KEY, null)?.trim() ?: DEFAULT_AMAP_SEARCH_KEY
     // endregion
     // region Routing server (local)
     fun getRoutingServerUrlFlow(): Flow<String> = localFlow(KEY_ROUTING_SERVER_URL, ::readRoutingServerUrl)

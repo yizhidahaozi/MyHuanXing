@@ -7,6 +7,7 @@ import com.myhuanxing.app.data.DEFAULT_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_ENABLE_BROADCAST_CONTROL
 import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
+import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_MAX_SPEED
@@ -212,6 +213,7 @@ object SettingKeys {
     const val WIFI_RSSI = "wifi_rssi"
     const val BROADCAST = "broadcast"
     const val SEARCH_SERVER = "search_server"
+    const val AMAP_SEARCH_KEY = "amap_search_key"
     const val ROUTING_SERVER = "routing_server"
     const val MAP_RENDERER = "map_renderer"
     const val MAP_SOURCE = "map_source"
@@ -449,6 +451,7 @@ data class SettingsUiState(
     val wifiRssi: Int = DEFAULT_WIFI_RSSI,
     // Address search and routing
     val geocodingServerUrl: String = DEFAULT_GEOCODING_SERVER_URL,
+    val amapSearchKey: String = DEFAULT_AMAP_SEARCH_KEY,
     val routingServerUrl: String = DEFAULT_ROUTING_SERVER_URL,
     // Map
     val mapRenderer: MapRenderer = MapRenderer.DEFAULT,
