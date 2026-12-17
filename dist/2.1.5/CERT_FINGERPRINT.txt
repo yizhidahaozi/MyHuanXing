@@ -1,0 +1,2 @@
+Signer #1 certificate DN: CN=OpenLocus, O=OpenLocus Contributors, C=CN
+Signer #1 certificate SHA-256 digest: 4f16c5ed2ee8df2f91d0c85315a2401f3fe160ba72a70b97bb8f520d27ac8ca1

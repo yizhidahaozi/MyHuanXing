@@ -17,6 +17,7 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.data.DEFAULT_MAP_ZOOM
 import com.myhuanxing.app.manager.geo.LatLon
 import com.myhuanxing.app.manager.ui.map.getLastKnownDeviceLocation
+import com.myhuanxing.app.manager.ui.map.InitialCameraSource
 import com.myhuanxing.app.manager.ui.map.resolveInitialCamera
 import kotlinx.coroutines.flow.Flow
 import org.osmdroid.events.DelayedMapListener
@@ -281,10 +282,26 @@ internal fun CenterMapOnUserLocation(
     LaunchedEffect(mapView, lastClickedLocation) {
         if (centeredOnce.value) return@LaunchedEffect
 
+        // A saved or user-picked marker always wins. It is loaded asynchronously from remote
+        // prefs, so the first pass can see null and fall through to device-location detection
+        // (or the zoomed-out fallback). Without this branch, `centeredOnce` would already be true
+        // by the time the marker arrives, leaving the camera at a world/city view while the pin
+        // and address card show the picked spot. Centre on the marker at street level instead.
+        if (lastClickedLocation != null) {
+            val zoom = (mapZoom ?: DEFAULT_MAP_ZOOM).coerceAtLeast(DEFAULT_MAP_ZOOM)
+            mapView.controller.setZoom(zoom)
+            mapView.controller.setCenter(lastClickedLocation)
+            onMapZoomChange(zoom)
+            onLoadingFinished()
+            onInitialLocationResolved()
+            centeredOnce.value = true
+            return@LaunchedEffect
+        }
+
         if (hasResolvedInitialLocation) {
             // Re-entry: restore the last camera without re-detecting or showing a spinner.
             mapView.controller.setZoom((mapZoom ?: DEFAULT_MAP_ZOOM).coerceAtLeast(DEFAULT_MAP_ZOOM))
-            if (lastClickedLocation == null && userLocation != null) {
+            if (userLocation != null) {
                 mapView.controller.setCenter(userLocation)
             }
             centeredOnce.value = true
@@ -304,7 +321,11 @@ internal fun CenterMapOnUserLocation(
         onMapZoomChange(camera.zoom)
         onLoadingFinished()
         onInitialLocationResolved()
-        centeredOnce.value = true
+        // A WORLD camera is a zoomed-out fallback reached only because no marker/device fix was
+        // available yet. Don't lock it in: the saved marker may still be loading from prefs, and
+        // when it arrives the effect re-runs (keyed on lastClickedLocation) and the marker branch
+        // above centres it at street level.
+        centeredOnce.value = camera.source != InitialCameraSource.WORLD
     }
 }
 

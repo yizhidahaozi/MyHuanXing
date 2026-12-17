@@ -20,6 +20,7 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.data.DEFAULT_MAP_ZOOM
 import com.myhuanxing.app.manager.geo.LatLon
 import com.myhuanxing.app.manager.ui.map.MapZoom
+import com.myhuanxing.app.manager.ui.map.InitialCameraSource
 import com.myhuanxing.app.manager.ui.map.getLastKnownDeviceLocation
 import com.myhuanxing.app.manager.ui.map.hasLocationPermission
 import com.myhuanxing.app.manager.ui.map.resolveInitialCamera
@@ -211,7 +212,10 @@ internal fun PositionInitialMapLibreCamera(
         onMapZoomChange(camera.zoom)
         onLoadingFinished()
         onInitialLocationResolved()
-        onPositioned()
+        // A WORLD camera is a zoomed-out fallback because no marker/device fix was available yet.
+        // Don't lock it: a saved marker may still be loading, and when it arrives this effect re-runs
+        // (keyed on lastClickedLocation) and the re-entry branch centres it at street level.
+        if (camera.source != InitialCameraSource.WORLD) onPositioned()
     }
 }
 

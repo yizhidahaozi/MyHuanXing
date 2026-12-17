@@ -17,14 +17,10 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -360,47 +355,21 @@ fun MapScreen(
             floatingActionButton = {
                 // In Route mode the play button lives in the route panel so it can't cover the panel.
                 if (!routeMode) {
-                    ExtendedFloatingActionButton(
+                    DraggableToggleFab(
+                        isPlaying = isPlaying,
+                        enabled = isFabClickable,
                         onClick = {
-                            if (isFabClickable) {
-                                val wasPlaying = uiState.isPlaying
-                                mapViewModel.togglePlaying()
-                                Toast.makeText(
-                                    context,
-                                    if (!wasPlaying) fakeLocationSet else fakeLocationUnset,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                contentDescription = null,
-                            )
-                        },
-                        text = {
-                            Text(
-                                if (isPlaying) stringResource(R.string.route_stop)
-                                else stringResource(R.string.route_play)
-                            )
+                            val wasPlaying = uiState.isPlaying
+                            mapViewModel.togglePlaying()
+                            Toast.makeText(
+                                context,
+                                if (!wasPlaying) fakeLocationSet else fakeLocationUnset,
+                                Toast.LENGTH_SHORT
+                            ).show()
                         },
                         modifier = Modifier
                             .navigationBarsPadding()
                             .padding(16.dp),
-                        containerColor = if (isFabClickable) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                        },
-                        contentColor = if (isFabClickable) {
-                            contentColorFor(MaterialTheme.colorScheme.primary)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = if (isFabClickable) 6.dp else 0.dp,
-                            pressedElevation = if (isFabClickable) 12.dp else 0.dp
-                        )
                     )
                 }
             }
