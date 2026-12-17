@@ -56,9 +56,22 @@ object CoordinateAuto {
     }
 
     /**
-     * Infers the target system from the target app package name (used only for AUTO).
+     * Datum to write into an `android.location.Location` injected into a target app.
+     *
+     * The system Location API is WGS-84 by contract: map SDKs (AMap/Baidu/Tencent) take the
+     * WGS-84 lat/lng they receive and convert to their own tile datum internally before drawing.
+     * So AUTO must always target WGS-84. Using the target app's display datum here (the old
+     * behaviour, via [inferFromPackage]) applies the GCJ-02/BD-09 offset twice (~500 m); while a
+     * route moves, road snapping then drags the marker onto unrelated streets/communities.
+     * An explicit manual choice is still respected for special apps that consume raw coordinates.
+     */
+    fun injectionTarget(configuredTag: String?): CoordinateSystem =
+        explicitTarget(configuredTag) ?: CoordinateSystem.WGS84
+
+    /**
+     * Display datum a target app uses internally. Kept for reference/diagnostics only.
+     * NOT used to decide what to inject into the system Location API (see [injectionTarget]).
      * Baidu-family packages use BD-09; known Chinese map/nav/social apps use GCJ-02.
-     * Returns null when there is no signal, so the caller can fall back to the map datum.
      */
     fun inferFromPackage(packageName: String?): CoordinateSystem? {
         val p = packageName?.lowercase() ?: return null

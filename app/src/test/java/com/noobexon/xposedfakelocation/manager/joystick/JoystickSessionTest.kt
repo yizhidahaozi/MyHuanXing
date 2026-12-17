@@ -198,7 +198,9 @@ class JoystickSessionTest {
             }
             s.setInput(0f, 1f)
             s.start()
-            Thread.sleep(700)
+            // A throwing publish must not kill the session: wait for a SECOND tick instead of a
+            // fixed sleep, which was flaky under load (R8 + tests running together left only 1 tick).
+            awaitUntil { attempts.get() >= 2 }
             assertTrue("attempts=${attempts.get()}", attempts.get() >= 2)
             s.stop()
         } finally {

@@ -211,15 +211,18 @@ object LocationUtil {
             }
 
             // MyHuanXing auto calibration: the picked coordinate is in the datum of the tiles it was
-            // picked on (OpenFreeMap = WGS-84, AMap = GCJ-02). Convert from that real datum into the
-            // system the target app expects. Previously every pick was assumed WGS-84, which made
-            // AMap picks fed to GCJ-02 apps shift twice (~500 m). AUTO follows the map datum unless
-            // the target app package gives a stronger hint (Baidu -> BD-09, Chinese maps -> GCJ-02).
+            // picked on (OpenFreeMap = WGS-84, AMap = GCJ-02). We inject into Android's system
+            // Location API, whose lat/lng are contractually WGS-84 -- the map SDK in the target app
+            // converts WGS-84 -> its own tile datum (GCJ-02/BD-09) internally when drawing.
+            // Therefore, in AUTO mode the correct target is ALWAYS WGS-84, never the target app's
+            // display datum: feeding an already-offset GCJ-02 point makes the SDK apply the offset
+            // a second time (~500 m). On a moving route, road snapping then drags the marker onto
+            // wrong streets/communities, which looks like the route "跑穿小区/大街".
+            // An explicit manual coordinate system is still honoured for special apps that bypass
+            // the system contract and consume raw coordinates directly.
             val datum = CoordinateSystem.fromTag(PreferencesUtil.getMapDatum())
             val configured = PreferencesUtil.getCoordinateSystemFor(scopePackage)
-            val targetSystem = CoordinateAuto.explicitTarget(configured)
-                ?: CoordinateAuto.inferFromPackage(scopePackage)
-                ?: datum
+            val targetSystem = CoordinateAuto.injectionTarget(configured)
             if (targetSystem != datum) {
                 val (convertedLat, convertedLon) = CoordinateTransform.convert(
                     latitude, longitude, from = datum, to = targetSystem

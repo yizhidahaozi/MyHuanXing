@@ -46,25 +46,46 @@ class CoordinateAutoTest {
     }
 
     @Test
-    fun amapPickToGcj02TargetDoesNotDoubleOffset() {
-        // A point picked on AMap is already GCJ-02. Feeding it to a GCJ-02 target must be a no-op.
-        // This is the core fix: the old code assumed WGS-84 and applied a second ~500 m offset.
-        val pickedLat = 39.9087 + 0.0019 // approximate GCJ-02 of Beijing WGS-84
-        val pickedLon = 116.3975 + 0.0034
-        val (lat, lon) = CoordinateTransform.convert(
-            pickedLat, pickedLon, CoordinateSystem.GCJ02, CoordinateSystem.GCJ02
-        )
-        assertEquals(pickedLat, lat, 1e-9)
-        assertEquals(pickedLon, lon, 1e-9)
+    fun autoInjectionAlwaysTargetsWgs84() {
+        // The system Location API is WGS-84 by contract; map SDKs convert internally.
+        // AUTO/unset must never target the app's display datum (that double-offsets by ~500 m).
+        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.injectionTarget(null))
+        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.injectionTarget("AUTO"))
+        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.injectionTarget(""))
     }
 
     @Test
-    fun openfreeMapPickToGcj02TargetAppliesSingleOffset() {
-        // A point picked on OpenFreeMap is WGS-84; a GCJ-02 target needs exactly one conversion.
+    fun manualInjectionTargetStillHonoured() {
+        assertEquals(CoordinateSystem.GCJ02, CoordinateAuto.injectionTarget("GCJ02"))
+        assertEquals(CoordinateSystem.BD09, CoordinateAuto.injectionTarget("BD09"))
+        assertEquals(CoordinateSystem.WGS84, CoordinateAuto.injectionTarget("WGS84"))
+    }
+
+    @Test
+    fun amapPickToSystemLocationConvertsBackToWgs84Once() {
+        // A point picked on AMap is GCJ-02; injecting into the system Location API must send
+        // WGS-84 so the target map SDK applies the GCJ-02 offset exactly once when drawing.
+        val pickedOnAmapLat = 38.862011
+        val pickedOnAmapLon = 115.460561
         val (lat, lon) = CoordinateTransform.convert(
-            39.9087, 116.3975, CoordinateSystem.WGS84, CoordinateSystem.GCJ02
+            pickedOnAmapLat, pickedOnAmapLon, CoordinateSystem.GCJ02, CoordinateAuto.injectionTarget("AUTO")
         )
-        assertEquals(lat, CoordinateTransform.wgs84ToGcj02(39.9087, 116.3975).first, 1e-9)
-        assertEquals(lon, CoordinateTransform.wgs84ToGcj02(39.9087, 116.3975).second, 1e-9)
+        val (expectedLat, expectedLon) = CoordinateTransform.gcj02ToWgs84(pickedOnAmapLat, pickedOnAmapLon)
+        assertEquals(expectedLat, lat, 1e-9)
+        assertEquals(expectedLon, lon, 1e-9)
+        // Round-trip through the SDK's own forward conversion lands back on the picked point.
+        val (shownLat, shownLon) = CoordinateTransform.wgs84ToGcj02(lat, lon)
+        assertEquals(pickedOnAmapLat, shownLat, 1e-6)
+        assertEquals(pickedOnAmapLon, shownLon, 1e-6)
+    }
+
+    @Test
+    fun openfreeMapPickToSystemLocationIsNoOp() {
+        // A point picked on OpenFreeMap is already WGS-84 -- no conversion needed for injection.
+        val (lat, lon) = CoordinateTransform.convert(
+            39.9087, 116.3975, CoordinateSystem.WGS84, CoordinateAuto.injectionTarget("AUTO")
+        )
+        assertEquals(39.9087, lat, 1e-9)
+        assertEquals(116.3975, lon, 1e-9)
     }
 }

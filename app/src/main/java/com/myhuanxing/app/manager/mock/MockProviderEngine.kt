@@ -8,6 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.myhuanxing.app.data.CoordinateAuto
+import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.data.CoordinateTransform
 
 /**
  * Root-free location injection using Android's public test-provider API.
@@ -57,6 +60,10 @@ object MockProviderEngine {
     fun start(context: Context, initial: Config): String? {
         stop(context)
         appContext = context.applicationContext
+        val prefs = com.myhuanxing.app.data.repository.PreferencesRepository(context.applicationContext)
+        // Same derivation used when the pick's datum was saved (saveLastClickedLocation).
+        mapDatumTag = CoordinateAuto.datumOfMapSource(prefs.getMapSource()).tag
+        coordinateTag = prefs.getCoordinateSystem()
         val manager = context.getSystemService(LocationManager::class.java) ?: return "LocationManager unavailable"
         runCatching {
             manager.addTestProvider(
@@ -109,9 +116,19 @@ object MockProviderEngine {
 
     @SuppressLint("MissingPermission")
     private fun push(value: Config): String? = runCatching {
+        // A picked coordinate is in the datum of the tiles it was picked on (AMap = GCJ-02,
+        // OpenFreeMap = WGS-84), but setTestProviderLocation writes into Android's system
+        // Location API, which is WGS-84 by contract. The target map SDK converts WGS-84 to its
+        // own tile datum when drawing. Convert here in AUTO mode so a GCJ-02 pick isn't offset
+        // a second time (~500 m, seen as the marker jumping across streets on AMap).
+        // This is the app-process counterpart of the Xposed-side LocationUtil calibration,
+        // so developer mode, ROOT mode and hook mode all agree on the injected datum.
+        val datum = CoordinateSystem.fromTag(mapDatumTag)
+        val target = CoordinateAuto.injectionTarget(coordinateTag)
+        val (lat, lon) = CoordinateTransform.convert(value.latitude, value.longitude, datum, target)
         val location = Location(PROVIDER).apply {
-            latitude = value.latitude
-            longitude = value.longitude
+            latitude = lat
+            longitude = lon
             accuracy = value.accuracy
             altitude = value.altitude
             speed = value.speed
@@ -128,4 +145,10 @@ object MockProviderEngine {
     /** Application context retained while running so the recurring tick can reach LocationManager. */
     @Volatile
     private var appContext: Context? = null
+
+    /** Coordinate settings captured at start so push() can convert to the system (WGS-84) datum. */
+    @Volatile
+    private var mapDatumTag: String? = null
+    @Volatile
+    private var coordinateTag: String? = null
 }
