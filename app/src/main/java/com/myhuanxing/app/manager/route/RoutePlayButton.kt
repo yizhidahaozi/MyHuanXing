@@ -32,7 +32,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
+import com.myhuanxing.app.manager.mock.SpoofEngine
 
 /**
  * Route mode's play/stop button. Stops a playing route, or spoofing that was started some other
@@ -85,7 +87,9 @@ fun RoutePlayButton(
                 routePlaying -> RoutePlaybackService.stop(context)
                 otherSpoofingActive -> onStopSpoofing()
                 blockedMessage != null -> Toast.makeText(context, blockedMessage, Toast.LENGTH_SHORT).show()
-                App.service == null -> Toast.makeText(context, moduleInactive, Toast.LENGTH_SHORT).show()
+                App.service == null && !SpoofEngine.usesTestProvider(
+                    PreferencesRepository(context).getRuntimeMode()
+                ) -> Toast.makeText(context, moduleInactive, Toast.LENGTH_SHORT).show()
                 missingRoadSegments > 0 -> showMissingRoads = true
                 else -> startAfterChecks()
             }

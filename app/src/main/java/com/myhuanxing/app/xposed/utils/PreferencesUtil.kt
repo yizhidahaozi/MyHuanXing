@@ -22,6 +22,7 @@ import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_MAP_DATUM
 import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.DEFAULT_INJECTION_MODE
+import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.KEY_COORDINATE_SYSTEM
 import com.myhuanxing.app.data.KEY_MAP_DATUM
 import com.myhuanxing.app.data.KEY_INJECTION_MODE
@@ -39,6 +40,7 @@ import com.myhuanxing.app.data.KEY_LAST_CLICKED_LOCATION
 import com.myhuanxing.app.data.KEY_MEAN_SEA_LEVEL
 import com.myhuanxing.app.data.KEY_MEAN_SEA_LEVEL_ACCURACY
 import com.myhuanxing.app.data.KEY_RANDOMIZE_RADIUS
+import com.myhuanxing.app.data.KEY_RUNTIME_MODE
 import com.myhuanxing.app.data.KEY_SPEED
 import com.myhuanxing.app.data.KEY_SPEED_ACCURACY
 import com.myhuanxing.app.data.KEY_TARGET_APPS
@@ -105,6 +107,14 @@ object PreferencesUtil {
         prefs.registerOnSharedPreferenceChangeListener(changeListener)
         log("Initialized with remote preferences")
     }
+
+    /**
+     * Runtime mode selected in the manager. Developer / ROOT modes inject through Android's
+     * test provider in the manager process, so hook installation must be suppressed in apps
+     * that are still (accidentally) in the LSPosed scope.
+     */
+    fun getRuntimeMode(): String =
+        preferences?.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
 
     /** @return `true` if spoofing is currently active, `false`/`null` if not set. */
     fun getIsPlaying(): Boolean? = getPreference(KEY_IS_PLAYING)

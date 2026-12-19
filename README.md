@@ -45,7 +45,8 @@
 - **定位链路 Hook**（普通目标应用进程）：`Location`、`LocationManager` 的 API 与回调，GNSS API、`GnssStatus`、NMEA 监听；Wi-Fi 身份 Hook 可伪造 SSID / BSSID / RSSI 并隐藏真实扫描结果。
 - **系统级 Hook**（可选）：将 `system_server`（`system`）与电话进程（`com.android.phone`）加入作用域——前者拦截系统定位链路，后者伪造基站 / Wi-Fi 信息；需 Root + LSPosed 且重启生效。
 - **隐藏模拟位置标记**（可选，默认关闭）：改编自 HideMockLocation 思路的 Hook 集，隐藏 `isFromMockProvider` 等标记；**绝不注入 `system_server`**（会导致系统反复软重启）。
-- **激活提示**（默认关闭）：仅在显式开启后，模块才会在目标应用中显示 `Fake Location Is Active!` toast。ROOT / 开发者模式看到的模拟位置提示来自 Android 系统，不受该开关控制。
+- **微信 / 腾讯定位兼容**：默认启用 `TencentLocationHook`，Hook 腾讯私有定位 SDK 的 `requestLocationUpdates` 回调与 `TencentLocation.getLatitude/getLongitude`。微信发位置 / 朋友圈 / 附近走腾讯 SDK，必须在「目标应用」里把微信加入 LSPosed 作用域（可用一键兼容卡片）；Hook 模式之外不需要这项。
+- **激活提示已移除**：`Fake Location Is Active!` 模块 Toast 已彻底删除，不再显示、也没有开关。ROOT / 开发者模式看到的模拟位置提示来自 Android 系统，与本应用无关。
 
 ### 地图
 - **双渲染器**：MapLibre（矢量地图，跟随明暗主题、支持旋转与离线区域）与 osmdroid（经典 OpenStreetMap 瓦片）；MapLibre 样式 URL 可自定义，留空用 OpenFreeMap。
@@ -99,7 +100,7 @@
 | App 用基站 / Wi-Fi / GMS 融合定位交叉校验，普通 Hook 会跳回真位置 | 系统 Hook | 开启「系统级 Hook」并加入 `system`、`com.android.phone` 作用域，重启后生效 |
 | 免 Root、免 LSPosed 的调试 | 开发者模式 | Android 测试位置提供者；需在开发者选项授权，系统仍标记模拟位置 |
 | 有 Root 但不想装 LSPosed | ROOT 模式 | `su` 本机授权后启动测试位置提供者；系统仍标记模拟位置，**无法隐藏提示** |
-| 摇杆 / 线路 / 快捷磁贴 / 场景预设 | 与模式无关 | 这些是控制层能力，Hook / 开发者 / ROOT 模式都可使用；它们不改变注入链路 |
+| 摇杆 / 线路 / 快捷磁贴 / 场景预设 | 跟随当前模式 | 统一通过 `SpoofEngine` 启停与更新；Hook 模式写共享状态，开发者 / ROOT 模式直接驱动系统测试位置提供者 |
 
 > 最常用组合：**Hook + 自动坐标系 + 均衡/拟真预设**；目标 App 会对抗时才叠加系统级 Hook 或模拟标记隐藏；没有 Root/LSPosed 时才退回开发者模式或 ROOT 模式。
 
@@ -187,7 +188,7 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 - 「状态诊断」的「注入坐标系」应为 `WGS84`；若不是，按提示改回自动。仅当目标 App 明确消费裸坐标时才手动指定 GCJ-02 / BD-09。
 
 ### 总是提示 Fake Location / ROOT 模式也提示
-- `Fake Location Is Active!` 是本模块在 Hook 模式下显示的应用内 Toast，**现已默认关闭**，只能在设置中显式开启。升级到 2.4.0 后会自动迁移旧值。
+- `Fake Location Is Active!` 模块激活 Toast 已在 2.4.1 彻底删除，不再出现；旧版本残留的开关也已从设置页移除。
 - ROOT / 开发者模式走 Android 官方测试位置提供者，系统会标记 `mock_location`，部分应用或系统界面会提示「模拟位置 / Fake Location」。这是平台行为，ROOT 模式无法隐藏；如需隐藏，改用 Hook 模式并开启「模拟标记隐藏」。
 
 ### 后台运行被中断

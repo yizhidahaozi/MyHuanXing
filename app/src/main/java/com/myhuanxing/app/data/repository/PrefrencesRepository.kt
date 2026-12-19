@@ -19,6 +19,7 @@ import com.myhuanxing.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.KEY_GPS_NOISE
 import com.myhuanxing.app.data.KEY_PREF_MIGRATION_VERSION
 import com.myhuanxing.app.data.KEY_RUNTIME_MODE
+import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.DEFAULT_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_ENABLE_BROADCAST_CONTROL
@@ -175,8 +176,24 @@ class PreferencesRepository(context: Context) {
     private val localPrefs: SharedPreferences =
         context.getSharedPreferences(SHARED_PREFS_FILE, Context.MODE_PRIVATE)
 
+    /**
+     * Local mirror of the hook-shared preferences.
+     *
+     * Developer and ROOT modes deliberately run without LSPosed, so [remotePrefs] is null there.
+     * Without a mirror every manager-side write (isPlaying, marker, joystick frames, quality)
+     * would be silently dropped and those two modes would look enabled but do nothing. All
+     * remote writes are therefore mirrored locally, and reads fall back to the mirror whenever
+     * the Xposed service is not bound. When the service binds, [syncMirrorToRemote] pushes the
+     * mirrored values into the real remote preferences so hooks see the same state.
+     */
+    private val remoteMirror: SharedPreferences =
+        context.getSharedPreferences(SHARED_PREFS_FILE + "_remote_mirror", Context.MODE_PRIVATE)
+
     private fun remotePrefs(): SharedPreferences? =
         App.service?.getRemotePreferences(REMOTE_PREFS_GROUP)
+
+    /** Store used for hook-shared settings: real remote preferences when bound, mirror otherwise. */
+    private fun effectiveRemote(): SharedPreferences = remotePrefs() ?: remoteMirror
 
     // region Flow helpers
 
@@ -185,7 +202,9 @@ class PreferencesRepository(context: Context) {
         App.serviceState.flatMapLatest { service ->
             val prefs = service?.getRemotePreferences(REMOTE_PREFS_GROUP)
             if (prefs == null) {
-                flowOf(default)
+                // No Xposed service (Developer / ROOT mode or module disabled): observe the
+                // mirror instead of emitting a frozen default forever.
+                prefsChangeFlow(remoteMirror, setOf(key)) { read(remoteMirror) }
             } else {
                 prefsChangeFlow(prefs, setOf(key)) { read(prefs) }
             }
@@ -215,12 +234,39 @@ class PreferencesRepository(context: Context) {
     // region Write helpers
 
     private inline fun editRemote(action: SharedPreferences.Editor.() -> Unit) {
+        // Always write the mirror first: developer / ROOT modes have no remote preferences at
+        // all, and hook modes must keep the mirror current so a later rebind can restore state.
+        remoteMirror.edit(action = action)
         val prefs = remotePrefs()
         if (prefs == null) {
-            Log.w(tag, "Remote preferences unavailable (service not bound); write skipped")
+            Log.d(tag, "Remote preferences unavailable; value kept in local mirror")
             return
         }
         prefs.edit(action = action)
+    }
+
+    /**
+     * Copies every mirrored hook setting into the real remote preferences once the LSPosed
+     * service becomes available. The module is read-only on its side, so the manager mirror is
+     * authoritative and no remote value can be lost by this sync.
+     */
+    fun syncMirrorToRemote() {
+        val remote = remotePrefs() ?: return
+        val snapshot = remoteMirror.all
+        if (snapshot.isEmpty()) return
+        remote.edit {
+            for ((key, value) in snapshot) {
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                    is Set<*> -> @Suppress("UNCHECKED_CAST") putStringSet(key, value as Set<String>)
+                }
+            }
+        }
+        Log.i(tag, "Synced ${snapshot.size} mirrored settings to remote preferences")
     }
 
     private inline fun editLocal(action: SharedPreferences.Editor.() -> Unit) {
@@ -228,7 +274,7 @@ class PreferencesRepository(context: Context) {
     }
 
     private fun readRemoteDouble(key: String, default: Double): Double {
-        val prefs = remotePrefs() ?: return default
+        val prefs = effectiveRemote()
         val bits = prefs.getLong(key, java.lang.Double.doubleToRawLongBits(default))
         return java.lang.Double.longBitsToDouble(bits)
     }
@@ -238,12 +284,12 @@ class PreferencesRepository(context: Context) {
     // region Is Playing (remote)
     fun getIsPlayingFlow(): Flow<Boolean> = remoteFlow(KEY_IS_PLAYING, false) { it.getBoolean(KEY_IS_PLAYING, false) }
     suspend fun saveIsPlaying(isPlaying: Boolean) = editRemote { putBoolean(KEY_IS_PLAYING, isPlaying) }
-    fun getIsPlaying(): Boolean = remotePrefs()?.getBoolean(KEY_IS_PLAYING, false) ?: false
+    fun getIsPlaying(): Boolean = effectiveRemote().getBoolean(KEY_IS_PLAYING, false) ?: false
     // endregion
 
     // region GNSS orbits (remote, not part of settings backup)
-    fun getGnssOrbits(): String? = remotePrefs()?.getString(KEY_GNSS_ORBITS, null)
-    fun getGnssOrbitsVersion(): Long = remotePrefs()?.getLong(KEY_GNSS_ORBITS_VERSION, 0L) ?: 0L
+    fun getGnssOrbits(): String? = effectiveRemote().getString(KEY_GNSS_ORBITS, null)
+    fun getGnssOrbitsVersion(): Long = effectiveRemote().getLong(KEY_GNSS_ORBITS_VERSION, 0L) ?: 0L
     fun saveGnssOrbits(encoded: String, version: Long) = editRemote {
         putString(KEY_GNSS_ORBITS, encoded)
         putLong(KEY_GNSS_ORBITS_VERSION, version)
@@ -270,7 +316,7 @@ class PreferencesRepository(context: Context) {
     }
 
     fun getLastClickedLocation(): LastClickedLocation? =
-        parseLastClickedLocation(remotePrefs()?.getString(KEY_LAST_CLICKED_LOCATION, null))
+        parseLastClickedLocation(effectiveRemote().getString(KEY_LAST_CLICKED_LOCATION, null))
 
     suspend fun clearLastClickedLocation() {
         synchronized(markerLock) { editRemote { remove(KEY_LAST_CLICKED_LOCATION) } }
@@ -352,7 +398,7 @@ class PreferencesRepository(context: Context) {
     // region Use Accuracy / Accuracy (remote)
     fun getUseAccuracyFlow(): Flow<Boolean> = remoteFlow(KEY_USE_ACCURACY, DEFAULT_USE_ACCURACY) { it.getBoolean(KEY_USE_ACCURACY, DEFAULT_USE_ACCURACY) }
     suspend fun saveUseAccuracy(useAccuracy: Boolean) = editRemote { putBoolean(KEY_USE_ACCURACY, useAccuracy) }
-    fun getUseAccuracy(): Boolean = remotePrefs()?.getBoolean(KEY_USE_ACCURACY, DEFAULT_USE_ACCURACY) ?: DEFAULT_USE_ACCURACY
+    fun getUseAccuracy(): Boolean = effectiveRemote().getBoolean(KEY_USE_ACCURACY, DEFAULT_USE_ACCURACY) ?: DEFAULT_USE_ACCURACY
 
     fun getAccuracyFlow(): Flow<Double> = remoteFlow(KEY_ACCURACY, DEFAULT_ACCURACY) { readRemoteDouble(KEY_ACCURACY, DEFAULT_ACCURACY) }
     suspend fun saveAccuracy(accuracy: Double) = editRemote { putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(accuracy)) }
@@ -362,7 +408,7 @@ class PreferencesRepository(context: Context) {
     // region Use Altitude / Altitude (remote)
     fun getUseAltitudeFlow(): Flow<Boolean> = remoteFlow(KEY_USE_ALTITUDE, DEFAULT_USE_ALTITUDE) { it.getBoolean(KEY_USE_ALTITUDE, DEFAULT_USE_ALTITUDE) }
     suspend fun saveUseAltitude(useAltitude: Boolean) = editRemote { putBoolean(KEY_USE_ALTITUDE, useAltitude) }
-    fun getUseAltitude(): Boolean = remotePrefs()?.getBoolean(KEY_USE_ALTITUDE, DEFAULT_USE_ALTITUDE) ?: DEFAULT_USE_ALTITUDE
+    fun getUseAltitude(): Boolean = effectiveRemote().getBoolean(KEY_USE_ALTITUDE, DEFAULT_USE_ALTITUDE) ?: DEFAULT_USE_ALTITUDE
 
     fun getAltitudeFlow(): Flow<Double> = remoteFlow(KEY_ALTITUDE, DEFAULT_ALTITUDE) { readRemoteDouble(KEY_ALTITUDE, DEFAULT_ALTITUDE) }
     suspend fun saveAltitude(altitude: Double) = editRemote { putLong(KEY_ALTITUDE, java.lang.Double.doubleToRawLongBits(altitude)) }
@@ -372,7 +418,7 @@ class PreferencesRepository(context: Context) {
     // region Use Randomize / Randomize Radius (remote)
     fun getUseRandomizeFlow(): Flow<Boolean> = remoteFlow(KEY_USE_RANDOMIZE, DEFAULT_USE_RANDOMIZE) { it.getBoolean(KEY_USE_RANDOMIZE, DEFAULT_USE_RANDOMIZE) }
     suspend fun saveUseRandomize(randomize: Boolean) = editRemote { putBoolean(KEY_USE_RANDOMIZE, randomize) }
-    fun getUseRandomize(): Boolean = remotePrefs()?.getBoolean(KEY_USE_RANDOMIZE, DEFAULT_USE_RANDOMIZE) ?: DEFAULT_USE_RANDOMIZE
+    fun getUseRandomize(): Boolean = effectiveRemote().getBoolean(KEY_USE_RANDOMIZE, DEFAULT_USE_RANDOMIZE) ?: DEFAULT_USE_RANDOMIZE
 
     fun getRandomizeRadiusFlow(): Flow<Double> = remoteFlow(KEY_RANDOMIZE_RADIUS, DEFAULT_RANDOMIZE_RADIUS) { readRemoteDouble(KEY_RANDOMIZE_RADIUS, DEFAULT_RANDOMIZE_RADIUS) }
     suspend fun saveRandomizeRadius(radius: Double) = editRemote { putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(radius)) }
@@ -383,23 +429,23 @@ class PreferencesRepository(context: Context) {
     }
     suspend fun saveGpsNoise(noise: GpsNoise) = editRemote { putString(KEY_GPS_NOISE, noise.tag) }
     fun getGpsNoise(): GpsNoise =
-        GpsNoise.fromTag(remotePrefs()?.getString(KEY_GPS_NOISE, DEFAULT_GPS_NOISE))
+        GpsNoise.fromTag(effectiveRemote().getString(KEY_GPS_NOISE, DEFAULT_GPS_NOISE))
     // endregion
 
     // region Vertical Accuracy (remote)
     fun getUseVerticalAccuracyFlow(): Flow<Boolean> = remoteFlow(KEY_USE_VERTICAL_ACCURACY, DEFAULT_USE_VERTICAL_ACCURACY) { it.getBoolean(KEY_USE_VERTICAL_ACCURACY, DEFAULT_USE_VERTICAL_ACCURACY) }
     suspend fun saveUseVerticalAccuracy(useVerticalAccuracy: Boolean) = editRemote { putBoolean(KEY_USE_VERTICAL_ACCURACY, useVerticalAccuracy) }
-    fun getUseVerticalAccuracy(): Boolean = remotePrefs()?.getBoolean(KEY_USE_VERTICAL_ACCURACY, DEFAULT_USE_VERTICAL_ACCURACY) ?: DEFAULT_USE_VERTICAL_ACCURACY
+    fun getUseVerticalAccuracy(): Boolean = effectiveRemote().getBoolean(KEY_USE_VERTICAL_ACCURACY, DEFAULT_USE_VERTICAL_ACCURACY) ?: DEFAULT_USE_VERTICAL_ACCURACY
 
     fun getVerticalAccuracyFlow(): Flow<Float> = remoteFlow(KEY_VERTICAL_ACCURACY, DEFAULT_VERTICAL_ACCURACY) { it.getFloat(KEY_VERTICAL_ACCURACY, DEFAULT_VERTICAL_ACCURACY) }
     suspend fun saveVerticalAccuracy(verticalAccuracy: Float) = editRemote { putFloat(KEY_VERTICAL_ACCURACY, verticalAccuracy) }
-    fun getVerticalAccuracy(): Float = remotePrefs()?.getFloat(KEY_VERTICAL_ACCURACY, DEFAULT_VERTICAL_ACCURACY) ?: DEFAULT_VERTICAL_ACCURACY
+    fun getVerticalAccuracy(): Float = effectiveRemote().getFloat(KEY_VERTICAL_ACCURACY, DEFAULT_VERTICAL_ACCURACY) ?: DEFAULT_VERTICAL_ACCURACY
     // endregion
 
     // region Mean Sea Level (remote)
     fun getUseMeanSeaLevelFlow(): Flow<Boolean> = remoteFlow(KEY_USE_MEAN_SEA_LEVEL, DEFAULT_USE_MEAN_SEA_LEVEL) { it.getBoolean(KEY_USE_MEAN_SEA_LEVEL, DEFAULT_USE_MEAN_SEA_LEVEL) }
     suspend fun saveUseMeanSeaLevel(useMeanSeaLevel: Boolean) = editRemote { putBoolean(KEY_USE_MEAN_SEA_LEVEL, useMeanSeaLevel) }
-    fun getUseMeanSeaLevel(): Boolean = remotePrefs()?.getBoolean(KEY_USE_MEAN_SEA_LEVEL, DEFAULT_USE_MEAN_SEA_LEVEL) ?: DEFAULT_USE_MEAN_SEA_LEVEL
+    fun getUseMeanSeaLevel(): Boolean = effectiveRemote().getBoolean(KEY_USE_MEAN_SEA_LEVEL, DEFAULT_USE_MEAN_SEA_LEVEL) ?: DEFAULT_USE_MEAN_SEA_LEVEL
 
     fun getMeanSeaLevelFlow(): Flow<Double> = remoteFlow(KEY_MEAN_SEA_LEVEL, DEFAULT_MEAN_SEA_LEVEL) { readRemoteDouble(KEY_MEAN_SEA_LEVEL, DEFAULT_MEAN_SEA_LEVEL) }
     suspend fun saveMeanSeaLevel(meanSeaLevel: Double) = editRemote { putLong(KEY_MEAN_SEA_LEVEL, java.lang.Double.doubleToRawLongBits(meanSeaLevel)) }
@@ -407,29 +453,29 @@ class PreferencesRepository(context: Context) {
 
     fun getUseMeanSeaLevelAccuracyFlow(): Flow<Boolean> = remoteFlow(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY) { it.getBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY) }
     suspend fun saveUseMeanSeaLevelAccuracy(useMeanSeaLevelAccuracy: Boolean) = editRemote { putBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, useMeanSeaLevelAccuracy) }
-    fun getUseMeanSeaLevelAccuracy(): Boolean = remotePrefs()?.getBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY) ?: DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY
+    fun getUseMeanSeaLevelAccuracy(): Boolean = effectiveRemote().getBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY) ?: DEFAULT_USE_MEAN_SEA_LEVEL_ACCURACY
 
     fun getMeanSeaLevelAccuracyFlow(): Flow<Float> = remoteFlow(KEY_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_MEAN_SEA_LEVEL_ACCURACY) { it.getFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_MEAN_SEA_LEVEL_ACCURACY) }
     suspend fun saveMeanSeaLevelAccuracy(meanSeaLevelAccuracy: Float) = editRemote { putFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, meanSeaLevelAccuracy) }
-    fun getMeanSeaLevelAccuracy(): Float = remotePrefs()?.getFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_MEAN_SEA_LEVEL_ACCURACY) ?: DEFAULT_MEAN_SEA_LEVEL_ACCURACY
+    fun getMeanSeaLevelAccuracy(): Float = effectiveRemote().getFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, DEFAULT_MEAN_SEA_LEVEL_ACCURACY) ?: DEFAULT_MEAN_SEA_LEVEL_ACCURACY
     // endregion
 
     // region Speed (remote)
     fun getUseSpeedFlow(): Flow<Boolean> = remoteFlow(KEY_USE_SPEED, DEFAULT_USE_SPEED) { it.getBoolean(KEY_USE_SPEED, DEFAULT_USE_SPEED) }
     suspend fun saveUseSpeed(useSpeed: Boolean) = editRemote { putBoolean(KEY_USE_SPEED, useSpeed) }
-    fun getUseSpeed(): Boolean = remotePrefs()?.getBoolean(KEY_USE_SPEED, DEFAULT_USE_SPEED) ?: DEFAULT_USE_SPEED
+    fun getUseSpeed(): Boolean = effectiveRemote().getBoolean(KEY_USE_SPEED, DEFAULT_USE_SPEED) ?: DEFAULT_USE_SPEED
 
     fun getSpeedFlow(): Flow<Float> = remoteFlow(KEY_SPEED, DEFAULT_SPEED) { it.getFloat(KEY_SPEED, DEFAULT_SPEED) }
     suspend fun saveSpeed(speed: Float) = editRemote { putFloat(KEY_SPEED, speed) }
-    fun getSpeed(): Float = remotePrefs()?.getFloat(KEY_SPEED, DEFAULT_SPEED) ?: DEFAULT_SPEED
+    fun getSpeed(): Float = effectiveRemote().getFloat(KEY_SPEED, DEFAULT_SPEED) ?: DEFAULT_SPEED
 
     fun getUseSpeedAccuracyFlow(): Flow<Boolean> = remoteFlow(KEY_USE_SPEED_ACCURACY, DEFAULT_USE_SPEED_ACCURACY) { it.getBoolean(KEY_USE_SPEED_ACCURACY, DEFAULT_USE_SPEED_ACCURACY) }
     suspend fun saveUseSpeedAccuracy(useSpeedAccuracy: Boolean) = editRemote { putBoolean(KEY_USE_SPEED_ACCURACY, useSpeedAccuracy) }
-    fun getUseSpeedAccuracy(): Boolean = remotePrefs()?.getBoolean(KEY_USE_SPEED_ACCURACY, DEFAULT_USE_SPEED_ACCURACY) ?: DEFAULT_USE_SPEED_ACCURACY
+    fun getUseSpeedAccuracy(): Boolean = effectiveRemote().getBoolean(KEY_USE_SPEED_ACCURACY, DEFAULT_USE_SPEED_ACCURACY) ?: DEFAULT_USE_SPEED_ACCURACY
 
     fun getSpeedAccuracyFlow(): Flow<Float> = remoteFlow(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) { it.getFloat(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) }
     suspend fun saveSpeedAccuracy(speedAccuracy: Float) = editRemote { putFloat(KEY_SPEED_ACCURACY, speedAccuracy) }
-    fun getSpeedAccuracy(): Float = remotePrefs()?.getFloat(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) ?: DEFAULT_SPEED_ACCURACY
+    fun getSpeedAccuracy(): Float = effectiveRemote().getFloat(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) ?: DEFAULT_SPEED_ACCURACY
     // endregion
 
     // region Location quality preset (batch)
@@ -459,6 +505,10 @@ class PreferencesRepository(context: Context) {
     fun applyScene(scene: SceneValues) {
         editRemote {
             putString(KEY_COORDINATE_SYSTEM, scene.coordinateTag)
+            // Runtime mode must reach the module too: it decides whether hooks or the
+            // in-process test provider are active, so stale remote mode would double-inject.
+            putString(KEY_RUNTIME_MODE, scene.runtimeMode)
+            putBoolean(KEY_ENABLE_SYSTEM_HOOKS, scene.runtimeMode == MODE_SYSTEM_HOOK)
             putString(KEY_GPS_NOISE, scene.gpsNoise.tag)
             putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, scene.hideFakeToast)
             val q = QualityPresets.valuesFor(scene.quality)
@@ -509,7 +559,7 @@ class PreferencesRepository(context: Context) {
     // region Enable System-Level Hooks (remote)
     fun getEnableSystemHooksFlow(): Flow<Boolean> = remoteFlow(KEY_ENABLE_SYSTEM_HOOKS, DEFAULT_ENABLE_SYSTEM_HOOKS) { it.getBoolean(KEY_ENABLE_SYSTEM_HOOKS, DEFAULT_ENABLE_SYSTEM_HOOKS) }
     suspend fun saveEnableSystemHooks(enabled: Boolean) = editRemote { putBoolean(KEY_ENABLE_SYSTEM_HOOKS, enabled) }
-    fun getEnableSystemHooks(): Boolean = remotePrefs()?.getBoolean(KEY_ENABLE_SYSTEM_HOOKS, DEFAULT_ENABLE_SYSTEM_HOOKS) ?: DEFAULT_ENABLE_SYSTEM_HOOKS
+    fun getEnableSystemHooks(): Boolean = effectiveRemote().getBoolean(KEY_ENABLE_SYSTEM_HOOKS, DEFAULT_ENABLE_SYSTEM_HOOKS) ?: DEFAULT_ENABLE_SYSTEM_HOOKS
     // endregion
 
     // region Enable Wi-Fi Identity Hooks (remote)
@@ -522,14 +572,14 @@ class PreferencesRepository(context: Context) {
         editRemote { putBoolean(KEY_ENABLE_WIFI_IDENTITY, enabled) }
 
     fun getEnableWifiIdentity(): Boolean =
-        remotePrefs()?.getBoolean(KEY_ENABLE_WIFI_IDENTITY, DEFAULT_ENABLE_WIFI_IDENTITY)
+        effectiveRemote().getBoolean(KEY_ENABLE_WIFI_IDENTITY, DEFAULT_ENABLE_WIFI_IDENTITY)
             ?: DEFAULT_ENABLE_WIFI_IDENTITY
     // endregion
 
     // region Hide Fake Location Toast (remote)
     fun getHideFakeLocationToastFlow(): Flow<Boolean> = remoteFlow(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) { it.getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) }
     suspend fun saveHideFakeLocationToast(hideFakeLocationToast: Boolean) = editRemote { putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, hideFakeLocationToast) }
-    fun getHideFakeLocationToast(): Boolean = remotePrefs()?.getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) ?: DEFAULT_HIDE_FAKE_LOCATION_TOAST
+    fun getHideFakeLocationToast(): Boolean = effectiveRemote().getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) ?: DEFAULT_HIDE_FAKE_LOCATION_TOAST
 
     /**
      * v2.4.0 made the activation toast opt-in. Existing installs carried an explicit `false`
@@ -596,7 +646,7 @@ class PreferencesRepository(context: Context) {
         editRemote { putString(KEY_TARGET_APPS, json) }
     }
 
-    fun getTargetApps(): Set<String> = parseTargetApps(remotePrefs()?.getString(KEY_TARGET_APPS, null))
+    fun getTargetApps(): Set<String> = parseTargetApps(effectiveRemote().getString(KEY_TARGET_APPS, null))
 
     private fun parseTargetApps(json: String?): Set<String> {
         if (json.isNullOrBlank()) return emptySet()
@@ -878,7 +928,7 @@ class PreferencesRepository(context: Context) {
         it.getString(KEY_COORDINATE_SYSTEM, DEFAULT_COORDINATE_SYSTEM) ?: DEFAULT_COORDINATE_SYSTEM
     }
     fun getCoordinateSystem(): String =
-        remotePrefs()?.getString(KEY_COORDINATE_SYSTEM, DEFAULT_COORDINATE_SYSTEM) ?: DEFAULT_COORDINATE_SYSTEM
+        effectiveRemote().getString(KEY_COORDINATE_SYSTEM, DEFAULT_COORDINATE_SYSTEM) ?: DEFAULT_COORDINATE_SYSTEM
     suspend fun saveCoordinateSystem(tag: String) = editRemote { putString(KEY_COORDINATE_SYSTEM, tag) }
     // endregion
 
@@ -888,7 +938,7 @@ class PreferencesRepository(context: Context) {
             it.getBoolean(KEY_ENABLE_MOCK_LOCATION_MASK, DEFAULT_ENABLE_MOCK_LOCATION_MASK)
         }
     fun getEnableMockLocationMask(): Boolean =
-        remotePrefs()?.getBoolean(KEY_ENABLE_MOCK_LOCATION_MASK, DEFAULT_ENABLE_MOCK_LOCATION_MASK)
+        effectiveRemote().getBoolean(KEY_ENABLE_MOCK_LOCATION_MASK, DEFAULT_ENABLE_MOCK_LOCATION_MASK)
             ?: DEFAULT_ENABLE_MOCK_LOCATION_MASK
     suspend fun saveEnableMockLocationMask(enable: Boolean) = editRemote {
         putBoolean(KEY_ENABLE_MOCK_LOCATION_MASK, enable)
@@ -901,7 +951,11 @@ class PreferencesRepository(context: Context) {
     }
     fun getRuntimeMode(): String =
         localPrefs.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
-    suspend fun saveRuntimeMode(mode: String) = editLocal { putString(KEY_RUNTIME_MODE, mode) }
+    suspend fun saveRuntimeMode(mode: String) {
+        editLocal { putString(KEY_RUNTIME_MODE, mode) }
+        // Mirror to the module side so it can skip location hooks in Developer / ROOT mode.
+        editRemote { putString(KEY_RUNTIME_MODE, mode) }
+    }
     // endregion
 
     // region Per-app scope profiles (remote: read by the hook side)
@@ -909,7 +963,7 @@ class PreferencesRepository(context: Context) {
         remoteFlow(KEY_PER_APP_PROFILES, emptyMap()) { ScopeProfiles.parse(it.getString(KEY_PER_APP_PROFILES, null)) }
 
     fun getScopeProfiles(): Map<String, ScopeProfile> =
-        ScopeProfiles.parse(remotePrefs()?.getString(KEY_PER_APP_PROFILES, null))
+        ScopeProfiles.parse(effectiveRemote().getString(KEY_PER_APP_PROFILES, null))
 
     /** Pass `null` to remove the override and fall back to the global setting. */
     suspend fun saveScopeProfile(packageName: String, profile: ScopeProfile?) = editRemote {

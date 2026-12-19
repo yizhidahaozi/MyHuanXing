@@ -1,8 +1,10 @@
 package com.myhuanxing.app.manager
 
 import android.app.Application
+import com.myhuanxing.app.data.model.LastClickedLocation
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.gnss.GnssOrbitRepository
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import kotlinx.coroutines.CoroutineScope
@@ -29,12 +31,32 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
     override fun onCreate() {
         super.onCreate()
         XposedServiceHelper.registerListener(this)   // exactly once
+        restoreTestProviderEngine()
+    }
+
+    /**
+     * The mock-provider engine is in-memory and does not survive a process restart, while
+     * `isPlaying` is persisted. Restore the engine on app start so the UI never shows "on"
+     * while nothing is actually being injected in developer / ROOT mode.
+     */
+    private fun restoreTestProviderEngine() {
+        appScope.launch {
+            val repo = PreferencesRepository(this@App)
+            if (!repo.getIsPlaying()) return@launch
+            val mode = repo.getRuntimeMode()
+            if (!SpoofEngine.usesTestProvider(mode)) return@launch // hook modes run in LSPosed
+            val point: LastClickedLocation = repo.getLastClickedLocation() ?: return@launch
+            SpoofEngine.start(this@App, mode, point.latitude, point.longitude, repo)
+        }
     }
 
     override fun onServiceBind(service: XposedService) {
         _serviceState.value = service
-        // Remote preferences are only writable once the Xposed service is bound.
-        PreferencesRepository(this@App).migrateLegacyToastPreference()
+        val repository = PreferencesRepository(this@App)
+        // Settings made while running in Developer / ROOT mode live only in the local mirror;
+        // push them across so the hooks observe the same state when the module is enabled.
+        repository.syncMirrorToRemote()
+        repository.migrateLegacyToastPreference()
         startOrbitRefresh()
     }
 

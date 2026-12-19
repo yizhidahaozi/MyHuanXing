@@ -27,6 +27,7 @@ import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.MainActivity
 import com.myhuanxing.app.manager.joystick.ui.JoystickOverlay
 import com.myhuanxing.app.manager.localization.LocaleController
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.overlay.OverlayWindowHost
 import com.myhuanxing.app.manager.route.RoutePlaybackState
 import com.myhuanxing.app.manager.ui.theme.ThemeOption
@@ -103,7 +104,11 @@ class JoystickOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     private fun beginSession() {
         val start = repository.getLastClickedLocation()
-        if (App.service == null || start == null || !repository.getIsPlaying() ||
+        val mode = repository.getRuntimeMode()
+        // Hook modes need the LSPosed service; Developer / ROOT modes inject locally and must
+        // still be able to use the joystick.
+        val injectionReady = App.service != null || SpoofEngine.usesTestProvider(mode)
+        if (!injectionReady || start == null || !repository.getIsPlaying() ||
             !Settings.canDrawOverlays(this) || RoutePlaybackState.current.value != null
         ) {
             Log.w(TAG, "Joystick preconditions not met; stopping")
@@ -119,7 +124,10 @@ class JoystickOverlayService : LifecycleService(), SavedStateRegistryOwner {
             startLatitude = start.latitude,
             startLongitude = start.longitude,
             settings = settings,
-            publish = { frame -> repository.saveJoystickFrame(frame.latitude, frame.longitude, frame.state) },
+            publish = { frame ->
+                repository.saveJoystickFrame(frame.latitude, frame.longitude, frame.state)
+                SpoofEngine.update(this, mode, frame.latitude, frame.longitude, repository)
+            },
             monotonicClock = SystemClock::elapsedRealtime,
         )
         session = newSession
@@ -193,6 +201,9 @@ class JoystickOverlayService : LifecycleService(), SavedStateRegistryOwner {
             // Decide from the current marker, not from which stop event arrived first.
             if (keepPosition && repository.getLastClickedLocation() != null) {
                 repository.saveJoystickFrame(last.latitude, last.longitude, last.state)
+                SpoofEngine.update(
+                    this, repository.getRuntimeMode(), last.latitude, last.longitude, repository
+                )
             } else {
                 repository.saveJoystickState(last.state)
             }

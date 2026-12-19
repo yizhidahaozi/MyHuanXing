@@ -1,9 +1,9 @@
 package com.myhuanxing.app.xposed
 
-import android.app.Application
 import android.util.Log
-import android.widget.Toast
 import com.myhuanxing.app.data.INJECTION_CLASSIC
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
+import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.INJECTION_FAST
 import com.myhuanxing.app.data.INJECTION_TWO_STAGE
 import com.myhuanxing.app.data.REMOTE_PREFS_GROUP
@@ -16,6 +16,7 @@ import com.myhuanxing.app.xposed.hooks.LocationManagerApiHooks
 import com.myhuanxing.app.xposed.hooks.MockLocationMaskHooks
 import com.myhuanxing.app.xposed.hooks.PhoneServicesHooks
 import com.myhuanxing.app.xposed.hooks.SystemServicesHooks
+import com.myhuanxing.app.xposed.hooks.TencentLocationHook
 import com.myhuanxing.app.xposed.utils.LocationUtil
 import com.myhuanxing.app.xposed.utils.PreferencesUtil
 import io.github.libxposed.api.XposedModule
@@ -70,8 +71,7 @@ class ModuleEntry : XposedModule() {
      * Called when a package's [Application] is ready.
      * Installs the correct hook set for the process:
      * - `com.android.phone` gets [PhoneServicesHooks] only.
-     * - All other scoped apps get the [initHooks] set,
-     *   plus an optional toast indicating that spoofing is active.
+     * - All other scoped apps get the [initHooks] set. No activation toast is shown.
      *
      * Only the first package in the process is processed ([PackageReadyParam.isFirstPackage]).
      */
@@ -83,16 +83,15 @@ class ModuleEntry : XposedModule() {
         // Scope profiles are resolved from the package name of this process.
         LocationUtil.currentPackageName = param.packageName
 
+        if (!hooksAllowed()) return // Developer / ROOT modes inject from the manager process.
+
         if (param.packageName == "com.android.phone") {
             initPhoneServiceHooks(param.classLoader)
         } else {
             if (shouldInstallLate()) installHooks(param.classLoader, param.packageName)
-
-            // Only an explicit opt-in shows the toast. An unset preference (upgrades, fresh
-            // installs) stays quiet, so target apps no longer nag with "Fake Location Is Active!".
-            if (PreferencesUtil.getHideFakeLocationToast() == false) {
-                showActiveToast(param)
-            }
+            // Activation toast removed entirely: it leaked in ROOT mode whenever the target
+            // stayed in the LSPosed scope and an old `hide=false` preference survived. Spoofing
+            // never needs this toast, so it is no longer shown under any runtime mode.
         }
     }
 
@@ -104,6 +103,10 @@ class ModuleEntry : XposedModule() {
     override fun onSystemServerStarting(param: SystemServerStartingParam) {
         log(Log.INFO, TAG, "onSystemServerStarting: ${param.classLoader}")
         initRemotePreferences()
+        if (!hooksAllowed()) {
+            log(Log.INFO, TAG, "Test-provider mode selected; skipping system_server hooks.")
+            return
+        }
         if (!PreferencesUtil.getEnableSystemHooks()) {
             log(Log.INFO, TAG, "System hooks are disabled in preferences; skipping system_server hooks.")
             return
@@ -127,11 +130,25 @@ class ModuleEntry : XposedModule() {
      * Installs [LocationApiHooks], [LocationManagerApiHooks], [AppWifiHooks], [GnssApiHooks],
      * [GnssStatusApiHooks] and [GnssNmeaApiHooks] into the target app process.
      */
+    /**
+     * Developer and ROOT modes inject through Android's test-provider API from the manager
+     * process. If the app happens to remain in the LSPosed scope, installing hooks as well would
+     * spoof twice and could produce inconsistent coordinates, so hooks are disabled in those modes.
+     */
+    private fun hooksAllowed(): Boolean {
+        val mode = PreferencesUtil.getRuntimeMode()
+        val allowed = mode != MODE_MOCK_PROVIDER && mode != MODE_ROOT
+        if (!allowed) log(Log.INFO, TAG, "Runtime mode is $mode; Xposed hooks not installed")
+        return allowed
+    }
+
     private fun shouldInstallEarly(): Boolean =
-        PreferencesUtil.getInjectionMode().let { it == INJECTION_FAST || it == INJECTION_TWO_STAGE }
+        hooksAllowed() && PreferencesUtil.getInjectionMode()
+            .let { it == INJECTION_FAST || it == INJECTION_TWO_STAGE }
 
     private fun shouldInstallLate(): Boolean =
-        PreferencesUtil.getInjectionMode().let { it == INJECTION_CLASSIC || it == INJECTION_TWO_STAGE }
+        hooksAllowed() && PreferencesUtil.getInjectionMode()
+            .let { it == INJECTION_CLASSIC || it == INJECTION_TWO_STAGE }
 
     /** Idempotent hook installation shared by the process-ready and Application-ready stages. */
     private fun installHooks(classLoader: ClassLoader, packageName: String) {
@@ -152,6 +169,11 @@ class ModuleEntry : XposedModule() {
         GnssStatusApiHooks(this, classLoader).init()
         GnssNmeaApiHooks(this, classLoader).init()
 
+        // WeChat / Tencent-SDK compatibility: hook the TencentLocation object that
+        // WeChat uses for Moments / location sharing / nearby. No-op in apps without
+        // the SDK, no configuration required.
+        TencentLocationHook(this, classLoader, TAG).init()
+
         // MyHuanXing: opt-in mock-location flag masking, adapted from auag0/HideMockLocation.
         // Never installed into system_server (see MockLocationMaskHooks for the reason).
         if (PreferencesUtil.getEnableMockLocationMask()) {
@@ -167,23 +189,5 @@ class ModuleEntry : XposedModule() {
     /** Installs [SystemServicesHooks] into the system_server process. */
     private fun initSystemHooks(classLoader: ClassLoader) {
         SystemServicesHooks(this, classLoader).init()
-    }
-
-    /**
-     * Hooks [android.app.Instrumentation.callApplicationOnCreate] to show a short toast
-     * in the target app once its [Application] context is available.
-     */
-    private fun showActiveToast(param: PackageReadyParam) {
-        val clazz = Class.forName("android.app.Instrumentation", false, param.classLoader)
-        val method = clazz.getDeclaredMethod("callApplicationOnCreate", Application::class.java)
-        hook(method).intercept { chain ->
-            val result = chain.proceed()
-            runCatching {
-                val context = (chain.getArg(0) as Application).applicationContext
-                log(Log.INFO, TAG, "Target App's context has been acquired (${param.packageName}).")
-                Toast.makeText(context, "Fake Location Is Active!", Toast.LENGTH_SHORT).show()
-            }.onFailure { log(Log.ERROR, TAG, "Toast/context failed - ${it.message}") }
-            result
-        }
     }
 }

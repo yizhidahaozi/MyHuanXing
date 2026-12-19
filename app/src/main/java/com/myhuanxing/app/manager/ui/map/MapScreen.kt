@@ -119,8 +119,6 @@ fun MapScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showOptionsMenu by remember { mutableStateOf(false) }
-    val fakeLocationSet = stringResource(R.string.toast_fake_location_set)
-    val fakeLocationUnset = stringResource(R.string.toast_unset_fake_location)
     val locationPicked = stringResource(R.string.toast_location_picked)
     val mapMode by routeEditorViewModel.mapMode.collectAsStateWithLifecycle()
     val draft by routeEditorViewModel.draft.collectAsStateWithLifecycle()
@@ -175,6 +173,13 @@ fun MapScreen(
     LaunchedEffect(mapViewModel.navigateToFavoritesEvent) {
         mapViewModel.navigateToFavoritesEvent.collect {
             navController.navigate(Screen.Favorites.route) { launchSingleTop = true }
+        }
+    }
+
+    // Mock-provider / root authorization results and errors from the Start button.
+    LaunchedEffect(mapViewModel.mockEngineMessage) {
+        mapViewModel.mockEngineMessage.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -359,15 +364,7 @@ fun MapScreen(
                     DraggableToggleFab(
                         isPlaying = isPlaying,
                         enabled = isFabClickable,
-                        onClick = {
-                            val wasPlaying = uiState.isPlaying
-                            mapViewModel.togglePlaying()
-                            Toast.makeText(
-                                context,
-                                if (!wasPlaying) fakeLocationSet else fakeLocationUnset,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        },
+                        onClick = { mapViewModel.togglePlaying() },
                         modifier = Modifier
                             .navigationBarsPadding()
                             .padding(16.dp),

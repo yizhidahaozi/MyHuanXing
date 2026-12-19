@@ -478,7 +478,7 @@
     <string name="mode_guide_system">系统：额外 Hook system_server 与电话进程。仅在应用会用基站 / Wi-Fi / 融合定位交叉校验时才需要，改完要重启设备。</string>
     <string name="mode_guide_developer">开发者：免 Root / LSPosed，走系统测试位置提供者，系统仍会标记为模拟位置。</string>
     <string name="mode_guide_root">ROOT：通过 su 授权，不需要 LSPosed。系统仍会标记为模拟位置，无法隐藏该提示。</string>
-    <string name="mode_guide_toast">“Fake Location Is Active!” 激活提示默认关闭，需手动开启。ROOT / 开发者模式看到的提示来自 Android 系统，不是这个 Toast。</string>
+    <string name="mode_guide_toast">旧的 “Fake Location Is Active!” 激活提示已彻底删除。ROOT / 开发者模式看到的提示来自 Android 系统，与本应用无关。</string>
     <string name="mode_coordinate_auto">自动校准（推荐）</string>
     <string name="mode_coordinate_wgs84">WGS-84（国际通用）</string>
     <string name="mode_coordinate_gcj02">GCJ-02（国测局 / 火星）</string>
@@ -662,4 +662,32 @@
     <string name="scene_detail_motion">摇杆手感</string>
     <string name="scene_detail_coordinate">坐标系</string>
 
+    <string name="wechat_compat_title">微信一键兼容</string>
+    <string name="wechat_compat_desc">微信发位置走腾讯私有定位，加入 Hook 作用域才能读到模拟坐标。</string>
+    <string name="wechat_compat_action">加入作用域</string>
+    <string name="wechat_compat_done">已兼容，无需操作</string>
+    <string name="wechat_compat_pending">授权中</string>
+    <string name="wechat_compat_not_installed">未检测到微信</string>
+    <string name="wechat_compat_need_hook_mode">请先在运行时模式中选择 Hook 模式</string>
+
+    <string name="mode_selected_hint">已切换模式</string>
+
+    <!-- 推荐配置、ROOT 能力检测与统一模拟引擎 -->
+    <string name="target_apps_recommended">推荐</string>
+    <string name="target_apps_recommend_title">推荐勾选，开箱即用</string>
+    <string name="target_apps_recommend_body">勾选带标记的应用：系统定位链、常用地图与社交应用。随时可以改。</string>
+    <string name="root_manager_open">打开 Root 管理器</string>
+    <string name="root_manager_open_failed">未能打开 Root 管理器，请手动给 My幻行 授权 su。</string>
+    <string name="mode_root_disabled">不可用：未检测到 su 权限。请先在 Root 管理器中给 My幻行 授权。</string>
+    <string name="mode_root_detected">已检测到 Root</string>
+    <string name="mode_recommend_title">推荐配置</string>
+    <string name="mode_recommend_hook">模块已激活。推荐用 Hook 模式，并勾选推荐应用；微信请使用一键兼容入口。</string>
+    <string name="mode_recommend_developer">未检测到模块。可用开发者 / ROOT 模式，无需 LSPosed，但系统会标记为模拟位置。</string>
+    <string name="spoof_started">模拟位置已启动</string>
+    <string name="spoof_stopped">模拟位置已停止</string>
+    <string name="spoof_pick_point">请先在地图上选择一个位置</string>
+    <string name="spoof_root_required">没有 Root 权限，请先给 My幻行 授权 su。</string>
+    <string name="spoof_root_grant_failed">Root 授权失败：%1$s</string>
+    <string name="tile_root_required">ROOT 模式需要 su 权限</string>
+    <string name="route_mode_unavailable">请先激活模块，或切换到开发者 / ROOT 模式</string>
 </resources>

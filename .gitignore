@@ -40,6 +40,10 @@ ehthumbs.db
 captures/
 *.hprof
 
+# === Device/LSPosed debug dumps (never commit) ===
+/lsp.db
+/modules_config_dump.bin
+
 # === Google services (API keys etc) ===
 google-services.json
 app/google-services.json

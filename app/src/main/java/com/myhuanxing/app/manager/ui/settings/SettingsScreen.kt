@@ -279,9 +279,9 @@ fun SettingsScreen(
             add(joystickSpeedEntry(NumericSetting.JOYSTICK_PRESET_BIKE, joystick.bikeSpeedMps) { settingsViewModel.setJoystickPresetSpeed(JoystickPreset.BIKE, it) })
             add(joystickSpeedEntry(NumericSetting.JOYSTICK_PRESET_DRIVE, joystick.driveSpeedMps) { settingsViewModel.setJoystickPresetSpeed(JoystickPreset.DRIVE, it) })
         },
-        SettingsCategory.NOTIFICATIONS to listOf(
-            SettingEntry.Switch(SettingKeys.HIDE_TOAST, R.string.setting_hide_toast_title, R.string.setting_hide_toast_description, uiState.hideFakeLocationToast, settingsViewModel::setHideFakeLocationToast)
-        ),
+        // NOTIFICATIONS ("hide activation toast") removed: the activation toast was deleted
+        // entirely, so the switch had no effect. The preference/backup fields are kept for
+        // config compatibility but are no longer surfaced in the UI.
         SettingsCategory.SYSTEM_HOOKS to listOf(
             SettingEntry.Switch(SettingKeys.SYSTEM_HOOKS, R.string.setting_system_hooks_title, R.string.setting_system_hooks_description, uiState.systemHooksEnabled, settingsViewModel::setEnableSystemHooks)
         ),

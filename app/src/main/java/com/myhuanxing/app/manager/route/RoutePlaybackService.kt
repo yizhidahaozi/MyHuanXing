@@ -31,6 +31,7 @@ import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.MainActivity
 import com.myhuanxing.app.manager.joystick.JoystickRunningState
 import com.myhuanxing.app.manager.localization.LocaleController
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.overlay.OverlayWindowHost
 import com.myhuanxing.app.manager.route.ui.RouteOverlay
 import com.myhuanxing.app.manager.ui.theme.ThemeOption
@@ -119,8 +120,9 @@ class RoutePlaybackService : LifecycleService(), SavedStateRegistryOwner {
 
     private fun beginSession(routeId: String?) {
         val route = routeId?.let(repository::getRoute) ?: repository.getRouteDraft().route
+        val mode = repository.getRuntimeMode()
         val problem = when {
-            App.service == null -> R.string.system_hooks_module_inactive
+            App.service == null && !SpoofEngine.usesTestProvider(mode) -> R.string.route_mode_unavailable
             route.points.size < ROUTE_MIN_POINTS -> R.string.route_needs_two_points
             JoystickRunningState.running.value -> R.string.route_joystick_running
             else -> null
@@ -135,13 +137,26 @@ class RoutePlaybackService : LifecycleService(), SavedStateRegistryOwner {
         val newSession = RouteSession(
             scope = lifecycleScope,
             plan = plan,
-            publish = { frame -> repository.saveJoystickFrame(frame.latitude, frame.longitude, frame.state) },
+            publish = { frame ->
+                repository.saveJoystickFrame(frame.latitude, frame.longitude, frame.state)
+                SpoofEngine.update(this, mode, frame.latitude, frame.longitude, repository)
+            },
             monotonicClock = SystemClock::elapsedRealtime,
         )
         session = newSession
 
         lifecycleScope.launch {
             repository.saveLastClickedLocation(plan.startLatitude, plan.startLongitude)
+            if (SpoofEngine.usesTestProvider(mode)) {
+                val started = SpoofEngine.start(
+                    this@RoutePlaybackService, mode, plan.startLatitude, plan.startLongitude, repository
+                )
+                if (started.error != null) {
+                    toast(R.string.route_mode_unavailable)
+                    endSession(userStop = true)
+                    return@launch
+                }
+            }
             repository.saveIsPlaying(true)
             if (session !== newSession) return@launch
             newSession.start()
@@ -208,7 +223,10 @@ class RoutePlaybackService : LifecycleService(), SavedStateRegistryOwner {
         // Emits false as soon as the Xposed service disconnects, too.
         lifecycleScope.launch {
             repository.getIsPlayingFlow().collect { isPlaying ->
-                if (!isPlaying) endSession(userStop = false)
+                if (!isPlaying) {
+                    SpoofEngine.stop(this@RoutePlaybackService)
+                    endSession(userStop = false)
+                }
             }
         }
         lifecycleScope.launch {
@@ -224,8 +242,11 @@ class RoutePlaybackService : LifecycleService(), SavedStateRegistryOwner {
     private fun endSession(userStop: Boolean) {
         val wasActive = session != null
         releaseSession()
-        if (!userStop && wasActive && App.service == null) toast(R.string.route_service_lost)
+        if (!userStop && wasActive && App.service == null &&
+            !SpoofEngine.usesTestProvider(repository.getRuntimeMode())
+        ) toast(R.string.route_service_lost)
         if (userStop && wasActive) {
+            SpoofEngine.stop(this)
             lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { repository.saveIsPlaying(false) }
         }
         stopSelfCompletely()

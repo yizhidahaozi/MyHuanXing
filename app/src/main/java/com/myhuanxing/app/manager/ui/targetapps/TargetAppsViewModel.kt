@@ -17,6 +17,7 @@ import com.myhuanxing.app.manager.mock.RootModeHelper
 import io.github.libxposed.service.XposedService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,7 +52,8 @@ data class TargetAppItem(
     val userId: Int = 0,
     val isSelected: Boolean = false,
     val isPending: Boolean = false,
-    val isRelaunching: Boolean = false
+    val isRelaunching: Boolean = false,
+    val isRecommended: Boolean = false,
 )
 
 /**
@@ -135,14 +137,39 @@ sealed interface TargetAppsEvent {
 }
 
 /**
- * Returns a copy of this list sorted so that packages in [selected] appear first,
- * with both groups sorted alphabetically (case-insensitive) within themselves.
+ * Apps that benefit most from location spoofing, shown with a "recommended" badge and pinned
+ * to the top. System framework packages come first because enabling them covers apps that use
+ * fused / cell / Wi-Fi location; the rest are mainstream map and social apps.
+ */
+private val RECOMMENDED_PACKAGES = listOf(
+    "system",
+    "com.android.phone",
+    "android",
+    "com.autonavi.minimap",            // 高德地图
+    "com.baidu.BaiduMap",              // 百度地图
+    "com.tencent.map",                 // 腾讯地图
+    "com.tencent.mm",                  // 微信
+    "com.alibaba.android.rimet",       // 钉钉
+)
+
+/** Fallback for LSPosed scope requests whose callback never arrives. */
+private const val SCOPE_REQUEST_TIMEOUT_MS = 20_000L
+
+/** Rank of a recommended package; lower means shown earlier. Non-recommended = large value. */
+private fun recommendedRank(packageName: String): Int =
+    RECOMMENDED_PACKAGES.indexOf(packageName).let { if (it < 0) RECOMMENDED_PACKAGES.size else it }
+
+/**
+ * Returns a copy of this list sorted so that recommended packages come first, then selected
+ * packages, both grouped alphabetically. The [isRecommended] flag is stamped for the UI badge.
  */
 private fun List<TargetAppItem>.sortedBySelection(selected: Set<String>): List<TargetAppItem> =
-    sortedWith(
-        compareByDescending<TargetAppItem> { selected.contains(it.packageName) }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
-    )
+    map { it.copy(isRecommended = RECOMMENDED_PACKAGES.contains(it.packageName)) }
+        .sortedWith(
+            compareBy<TargetAppItem> { recommendedRank(it.packageName) }
+                .thenByDescending { selected.contains(it.packageName) }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
+        )
 
 /**
  * Derives [TargetAppsUiState.filteredApps] from the current [TargetAppsUiState.apps],
@@ -171,7 +198,8 @@ internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
             app.copy(
                 isSelected = selectedPackages.contains(app.packageName),
                 isPending = pendingPackages.contains(app.packageName),
-                isRelaunching = relaunchingPackages.contains(app.packageName)
+                isRelaunching = relaunchingPackages.contains(app.packageName),
+                isRecommended = RECOMMENDED_PACKAGES.contains(app.packageName)
             )
         }
     )
@@ -309,6 +337,17 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
             } catch (e: XposedService.ServiceException) {
                 setPending(packageName, false)
                 _events.trySend(TargetAppsEvent.ScopeRequestFailed(e.message ?: e.toString()))
+            }
+        }
+
+        // LSPosed may drop the request (notification dismissed, manager killed). A callback is
+        // not guaranteed in that case, so never leave the row spinning forever: after the
+        // timeout, re-read the authoritative scope and show what actually happened.
+        viewModelScope.launch {
+            delay(SCOPE_REQUEST_TIMEOUT_MS)
+            if (_uiState.value.pendingPackages.contains(packageName)) {
+                setPending(packageName, false)
+                refreshScope()
             }
         }
     }

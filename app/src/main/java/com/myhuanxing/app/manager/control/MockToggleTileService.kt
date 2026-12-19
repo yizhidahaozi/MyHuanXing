@@ -7,6 +7,7 @@ import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,10 +50,31 @@ class MockToggleTileService : TileService() {
 
     private fun toggle() {
         scope.launch {
-            val repo = PreferencesRepository(applicationContext)
-            val next = !repo.getIsPlayingFlow().first()
-            repo.saveIsPlaying(next)
-            updateTileState(next)
+            val context = applicationContext
+            val repo = PreferencesRepository(context)
+            val active = repo.getIsPlayingFlow().first()
+
+            if (active) {
+                SpoofEngine.stop(context)
+                repo.saveIsPlaying(false)
+                updateTileState(false)
+                return@launch
+            }
+
+            val point = repo.getLastClickedLocation()
+            if (point == null) {
+                updateTileState(false)
+                return@launch
+            }
+            val result = SpoofEngine.start(
+                context, repo.getRuntimeMode(), point.latitude, point.longitude, repo
+            )
+            if (result.error != null) {
+                updateTileState(false)
+                return@launch
+            }
+            repo.saveIsPlaying(true)
+            updateTileState(true)
         }
     }
 

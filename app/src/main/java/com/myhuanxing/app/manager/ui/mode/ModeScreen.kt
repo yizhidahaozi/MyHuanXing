@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +64,7 @@ import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.mock.MockProviderEngine
 import com.myhuanxing.app.manager.mock.RootModeHelper
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.AppBulletLine
 import com.myhuanxing.app.manager.ui.theme.AppSectionCard
@@ -94,6 +98,43 @@ fun ModeScreen(navController: NavController) {
 
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
+    var hasRoot by remember { mutableStateOf(false) }
+
+    // ROOT capability is checked off the main thread. Until it returns, the ROOT option stays
+    // disabled so an unsupported device can never turn it on by accident.
+    LaunchedEffect(Unit) {
+        val rooted = RootModeHelper.hasRoot()
+        hasRoot = rooted
+        if (!rooted && repository.getRuntimeMode() == MODE_ROOT) {
+            // A previously rooted device may have lost root (unroot / ROM update). Never leave
+            // ROOT mode selected when su is unavailable.
+            SpoofEngine.stop(context)
+            repository.saveRuntimeMode(MODE_MOCK_PROVIDER)
+            status = context.getString(R.string.mode_root_disabled)
+        }
+    }
+
+    // Switching modes must stop a leftover test-provider engine (ROOT/developer -> Hook) and
+    // keep the system-hook preference in sync with SYSTEM_HOOK mode, otherwise the mode is a
+    // label with no effect. See SpoofEngine / ModuleEntry.onSystemServerStarting.
+    val selectMode: (String) -> Unit = { selected ->
+        if (selected == MODE_ROOT && !hasRoot) {
+            status = context.getString(R.string.mode_root_disabled)
+        } else scope.launch {
+            if (!SpoofEngine.usesTestProvider(selected)) {
+                SpoofEngine.stop(context)
+                mockRunning = false
+            }
+            repository.saveRuntimeMode(selected)
+            repository.saveEnableSystemHooks(selected == MODE_SYSTEM_HOOK)
+            status = context.getString(R.string.mode_selected_hint)
+        }
+    }
+
+    val openRootManager: () -> Unit = {
+        runCatching { context.startActivity(RootModeHelper.rootManagerIntent(context)) }
+            .onFailure { status = context.getString(R.string.root_manager_open_failed) }
+    }
 
     Column(
         modifier = Modifier
@@ -132,25 +173,43 @@ fun ModeScreen(navController: NavController) {
             scopeCount = scopeCount,
             hasPoint = hasPoint,
             onOpenDiagnostics = { navController.navigate(Screen.Diagnostics.route) },
-            onOpenScope = { navController.navigate(Screen.ScopeConfig.route) },
+            onOpenScope = { navController.navigate(Screen.TargetApps.route) },
+        )
+
+        // Shown as soon as LSPosed reports the module as active: tell the user which mode and
+        // which target apps to pick instead of leaving them guessing.
+        RecommendCard(
+            moduleActive = moduleActive,
+            onOpenApps = { navController.navigate(Screen.TargetApps.route) },
         )
 
         SectionTitle(stringResource(R.string.mode_section_mode))
         ModeOption(MODE_XPOSED_HOOK, R.string.mode_xposed_title, R.string.mode_xposed_desc,
-            R.string.mode_badge_recommended, mode) {
-            scope.launch { repository.saveRuntimeMode(it) }
+            R.string.mode_badge_recommended, mode, enabled = true) {
+            selectMode(it)
         }
         ModeOption(MODE_SYSTEM_HOOK, R.string.mode_system_title, R.string.mode_system_desc,
-            R.string.mode_badge_advanced, mode) {
-            scope.launch { repository.saveRuntimeMode(it) }
+            R.string.mode_badge_advanced, mode, enabled = true) {
+            selectMode(it)
         }
         ModeOption(MODE_MOCK_PROVIDER, R.string.mode_mock_provider_title, R.string.mode_mock_provider_desc,
-            R.string.mode_badge_no_root, mode) {
-            scope.launch { repository.saveRuntimeMode(it) }
+            R.string.mode_badge_no_root, mode, enabled = true) {
+            selectMode(it)
         }
         ModeOption(MODE_ROOT, R.string.mode_root_title, R.string.mode_root_desc,
-            R.string.mode_badge_root, mode) {
-            scope.launch { repository.saveRuntimeMode(it) }
+            R.string.mode_badge_root, mode, enabled = hasRoot) {
+            selectMode(it)
+        }
+        if (!hasRoot) {
+            Hint(stringResource(R.string.mode_root_disabled))
+            TextButton(onClick = openRootManager) {
+                Text(stringResource(R.string.root_manager_open))
+            }
+        } else {
+            Hint(stringResource(R.string.mode_root_detected))
+            TextButton(onClick = openRootManager) {
+                Text(stringResource(R.string.root_manager_open))
+            }
         }
         Hint(stringResource(R.string.mode_note_restart))
         ModeGuideCard()
@@ -186,42 +245,34 @@ fun ModeScreen(navController: NavController) {
         }
 
         SectionTitle(stringResource(R.string.mode_section_start))
-        if (mode == MODE_MOCK_PROVIDER || mode == MODE_ROOT) {
+        if (SpoofEngine.usesTestProvider(mode)) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
+                enabled = mode != MODE_ROOT || hasRoot,
+                colors = if (mode == MODE_ROOT && !hasRoot) ButtonDefaults.buttonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ) else ButtonDefaults.buttonColors(),
                 onClick = {
                     if (MockProviderEngine.isRunning()) {
-                        MockProviderEngine.stop(context)
+                        SpoofEngine.stop(context)
                         mockRunning = false
-                        status = context.getString(R.string.mode_mock_stop)
+                        scope.launch { repository.saveIsPlaying(false) }
+                        status = context.getString(R.string.spoof_stopped)
                     } else {
                         val point = repository.getLastClickedLocation()
                         if (point == null) {
-                            status = context.getString(R.string.mode_status_no_point)
+                            status = context.getString(R.string.spoof_pick_point)
                         } else {
                             scope.launch {
-                                if (mode == MODE_ROOT) {
-                                    if (!RootModeHelper.hasRoot()) {
-                                        status = context.getString(R.string.mode_root_no_root)
-                                        return@launch
-                                    }
-                                    val grantError = RootModeHelper.grantMockLocationAppOp(context.packageName)
-                                    if (grantError != null) {
-                                        status = context.getString(R.string.mode_root_grant_failed, grantError)
-                                        return@launch
-                                    }
-                                }
-                                val error = MockProviderEngine.start(
-                                    context,
-                                    MockProviderEngine.Config(
-                                        latitude = point.latitude,
-                                        longitude = point.longitude,
-                                    ),
+                                val result = SpoofEngine.start(
+                                    context, mode, point.latitude, point.longitude, repository
+                                )
+                                status = result.error ?: context.getString(
+                                    if (mode == MODE_ROOT) R.string.mode_root_granted else R.string.spoof_started
                                 )
                                 mockRunning = MockProviderEngine.isRunning()
-                                status = error ?: context.getString(
-                                    if (mode == MODE_ROOT) R.string.mode_root_granted else R.string.mode_mock_running
-                                )
+                                if (result.error == null) repository.saveIsPlaying(true)
                             }
                         }
                     }
@@ -241,6 +292,38 @@ fun ModeScreen(navController: NavController) {
             Text(text = status, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/** Module-active recommendation: which mode and which apps to pick for an out-of-box setup. */
+@Composable
+private fun RecommendCard(moduleActive: Boolean, onOpenApps: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        ),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.mode_recommend_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(
+                    if (moduleActive) R.string.mode_recommend_hook else R.string.mode_recommend_developer
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            TextButton(onClick = onOpenApps) {
+                Text(stringResource(R.string.target_apps_recommend_title))
+            }
+        }
     }
 }
 
@@ -283,13 +366,15 @@ private fun ModeOption(
     descriptionRes: Int,
     badgeRes: Int,
     selected: String,
+    enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
     val isSelected = selected == value
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = isSelected, onClick = { onSelect(value) }),
+            .alpha(if (enabled) 1f else 0.55f)
+            .selectable(enabled = enabled, selected = isSelected, onClick = { onSelect(value) }),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {

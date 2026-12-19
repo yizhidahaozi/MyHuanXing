@@ -25,7 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
+import com.myhuanxing.app.manager.mock.SpoofEngine
 
 /**
  * Top-bar action that launches the joystick overlay, walking the user through the overlay
@@ -63,7 +65,9 @@ fun JoystickButton(enabled: Boolean) {
         enabled = enabled,
         onClick = {
             when {
-                App.service == null -> Toast.makeText(context, moduleInactive, Toast.LENGTH_SHORT).show()
+                App.service == null && !SpoofEngine.usesTestProvider(
+                    PreferencesRepository(context).getRuntimeMode()
+                ) -> Toast.makeText(context, moduleInactive, Toast.LENGTH_SHORT).show()
                 !Settings.canDrawOverlays(context) -> showOverlayRationale = true
                 else -> startWithNotificationPermission()
             }

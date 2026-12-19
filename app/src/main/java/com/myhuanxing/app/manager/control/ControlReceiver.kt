@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,9 +40,12 @@ class ControlReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 when (action) {
-                    ACTION_START -> handleStart(intent, repository)
-                    ACTION_STOP -> repository.saveIsPlaying(false)
-                    ACTION_SET_LOCATION -> handleSetLocation(intent, repository)
+                    ACTION_START -> handleStart(appContext, intent, repository)
+                    ACTION_STOP -> {
+                        SpoofEngine.stop(appContext)
+                        repository.saveIsPlaying(false)
+                    }
+                    ACTION_SET_LOCATION -> handleSetLocation(appContext, intent, repository)
                     else -> Log.w(TAG, "Unknown action: $action")
                 }
             } catch (e: Exception) {
@@ -52,17 +56,39 @@ class ControlReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun handleStart(intent: Intent, repository: PreferencesRepository) {
-        if (intent.hasExtra(EXTRA_LATITUDE) && intent.hasExtra(EXTRA_LONGITUDE)) {
-            val coords = parseCoordinates(intent)
-            if (coords != null) {
-                repository.saveLastClickedLocation(coords.first, coords.second)
+    private suspend fun handleStart(context: Context, intent: Intent, repository: PreferencesRepository) {
+        val coords = if (intent.hasExtra(EXTRA_LATITUDE) && intent.hasExtra(EXTRA_LONGITUDE)) {
+            parseCoordinates(intent)
+        } else {
+            null
+        }
+        if (coords != null) repository.saveLastClickedLocation(coords.first, coords.second)
+
+        val latitude: Double
+        val longitude: Double
+        if (coords != null) {
+            latitude = coords.first
+            longitude = coords.second
+        } else {
+            val saved = repository.getLastClickedLocation()
+            if (saved == null) {
+                Log.w(TAG, "START ignored: no target point")
+                return
             }
+            latitude = saved.latitude
+            longitude = saved.longitude
+        }
+        val result = SpoofEngine.start(
+            context, repository.getRuntimeMode(), latitude, longitude, repository
+        )
+        if (result.error != null) {
+            Log.w(TAG, "START failed: ${result.error}")
+            return
         }
         repository.saveIsPlaying(true)
     }
 
-    private suspend fun handleSetLocation(intent: Intent, repository: PreferencesRepository) {
+    private suspend fun handleSetLocation(context: Context, intent: Intent, repository: PreferencesRepository) {
         val coords = parseCoordinates(intent) ?: return
         repository.saveLastClickedLocation(coords.first, coords.second)
 
@@ -76,8 +102,15 @@ class ControlReceiver : BroadcastReceiver() {
             }
         }
 
+        // Keep an already-running test-provider engine in sync with external coordinate writes.
+        SpoofEngine.update(context, repository.getRuntimeMode(), coords.first, coords.second, repository)
+
         if (intent.getBooleanExtra(EXTRA_START, false)) {
-            repository.saveIsPlaying(true)
+            val result = SpoofEngine.start(
+                context, repository.getRuntimeMode(), coords.first, coords.second, repository
+            )
+            if (result.error == null) repository.saveIsPlaying(true)
+            else Log.w(TAG, "SET_LOCATION start failed: ${result.error}")
         }
     }
 

@@ -483,7 +483,7 @@
     <string name="mode_guide_system">System: also hooks system_server and the phone process. Use it only when an app cross-checks location with cell/Wi-Fi or fused location; needs a reboot.</string>
     <string name="mode_guide_developer">Developer: no root/LSPosed, uses Android test provider. The system still marks the fix as mocked.</string>
     <string name="mode_guide_root">ROOT: grants mock-location over su without LSPosed. System still marks the fix as mocked; cannot hide the warning.</string>
-    <string name="mode_guide_toast">The "Fake Location Is Active!" toast is opt-in and off by default. ROOT/Developer warnings come from the Android system, not this toast.</string>
+    <string name="mode_guide_toast">The old "Fake Location Is Active!" toast has been removed entirely. Any ROOT / Developer warning comes from Android itself, not from this app.</string>
     <string name="mode_coordinate_auto">Auto (recommended)</string>
     <string name="mode_coordinate_wgs84">WGS-84 (global)</string>
     <string name="mode_coordinate_gcj02">GCJ-02 (Mars)</string>
@@ -667,4 +667,32 @@
     <string name="scene_detail_motion">Motion</string>
     <string name="scene_detail_coordinate">Coordinates</string>
 
+    <string name="wechat_compat_title">One-tap WeChat compatibility</string>
+    <string name="wechat_compat_desc">WeChat uses a private location SDK. Add it to the Hook scope once for compatibility.</string>
+    <string name="wechat_compat_action">Add to scope</string>
+    <string name="wechat_compat_done">Compatible, no action needed</string>
+    <string name="wechat_compat_pending">Awaiting approval</string>
+    <string name="wechat_compat_not_installed">WeChat not detected</string>
+    <string name="wechat_compat_need_hook_mode">Select Hook mode in Runtime mode first</string>
+
+    <string name="mode_selected_hint">Mode switched</string>
+
+    <!-- Recommended setup, ROOT capability and shared engine messages -->
+    <string name="target_apps_recommended">Recommended</string>
+    <string name="target_apps_recommend_title">Recommended for a quick start</string>
+    <string name="target_apps_recommend_body">Tick the marked apps: the system location chain, maps and messaging. You can change the selection any time.</string>
+    <string name="root_manager_open">Open root manager</string>
+    <string name="root_manager_open_failed">Could not open a root manager. Grant su access to MyHuanXing manually.</string>
+    <string name="mode_root_disabled">ROOT unavailable: no su access detected. Grant root to MyHuanXing in your root manager first.</string>
+    <string name="mode_root_detected">Root detected</string>
+    <string name="mode_recommend_title">Recommended setup</string>
+    <string name="mode_recommend_hook">Module is active. Use Hook mode and add the recommended apps. WeChat needs the one-tap compatibility entry.</string>
+    <string name="mode_recommend_developer">No module detected. Use Developer or ROOT mode: no LSPosed needed, but Android marks the fix as mocked.</string>
+    <string name="spoof_started">Location spoofing started</string>
+    <string name="spoof_stopped">Location spoofing stopped</string>
+    <string name="spoof_pick_point">Pick a location on the map first</string>
+    <string name="spoof_root_required">No root access. Grant su to MyHuanXing first.</string>
+    <string name="spoof_root_grant_failed">Root grant failed: %1$s</string>
+    <string name="tile_root_required">ROOT mode needs su access</string>
+    <string name="route_mode_unavailable">Enable the module or switch to Developer / ROOT mode first</string>
 </resources>

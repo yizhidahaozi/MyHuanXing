@@ -8,6 +8,7 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.data.model.FavoriteLocation
 import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,14 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Snapshot of the full Map-screen UI state, updated atomically. */
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
+
+    /** Current runtime mode; decides whether the Start button drives hooks or the test provider. */
+    val runtimeMode: StateFlow<String> = preferencesRepository.getRuntimeModeFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferencesRepository.getRuntimeMode())
+
+    /** One-shot message for mock-provider / root authorization failures. */
+    private val _mockEngineMessage = Channel<String>(Channel.BUFFERED)
+    val mockEngineMessage: Flow<String> = _mockEngineMessage.receiveAsFlow()
 
     /** Which library draws the map. */
     val mapRenderer: StateFlow<MapRenderer> = preferencesRepository.getMapRendererFlow()
@@ -110,6 +119,19 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             preferencesRepository.getLastClickedLocationFlow().collect { location ->
                 val geoPoint = location?.let { GeoPoint(it.latitude, it.longitude) }
                 _uiState.update { it.copy(lastClickedLocation = geoPoint) }
+
+                // Joystick and route playback publish frames through this preference. Keep the
+                // test-provider engine in sync so Developer / ROOT modes move as well, even
+                // when the map screen itself is not being interacted with.
+                if (location != null && _uiState.value.isPlaying) {
+                    SpoofEngine.update(
+                        getApplication(),
+                        runtimeMode.value,
+                        location.latitude,
+                        location.longitude,
+                        preferencesRepository,
+                    )
+                }
             }
         }
     }
@@ -121,12 +143,41 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
      * coroutine write to [PreferencesRepository] happens asynchronously.
      */
     fun togglePlaying() {
-        val currentIsPlaying = !_uiState.value.isPlaying
-        _uiState.update { it.copy(isPlaying = currentIsPlaying) }
+        val start = !_uiState.value.isPlaying
+        val mode = runtimeMode.value
+        val point = _uiState.value.lastClickedLocation
+
+        if (start && point == null) {
+            _mockEngineMessage.trySend(getApplication<Application>().getString(R.string.spoof_pick_point))
+            return
+        }
+
+        if (!start) {
+            SpoofEngine.stop(getApplication())
+            setPlaying(false)
+            _mockEngineMessage.trySend(getApplication<Application>().getString(R.string.spoof_stopped))
+            return
+        }
 
         viewModelScope.launch {
-            preferencesRepository.saveIsPlaying(currentIsPlaying)
+            if (SpoofEngine.usesTestProvider(mode)) {
+                val result = SpoofEngine.start(
+                    getApplication(), mode, point!!.latitude, point.longitude, preferencesRepository
+                )
+                if (result.error != null) {
+                    _mockEngineMessage.trySend(result.error)
+                    return@launch
+                }
+            }
+            setPlaying(true)
+            _mockEngineMessage.trySend(getApplication<Application>().getString(R.string.spoof_started))
         }
+    }
+
+    /** Persists and reflects the shared playing flag. */
+    private fun setPlaying(value: Boolean) {
+        _uiState.update { it.copy(isPlaying = value) }
+        viewModelScope.launch { preferencesRepository.saveIsPlaying(value) }
     }
 
     /**
@@ -149,6 +200,9 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun updateClickedLocation(geoPoint: GeoPoint?) {
         _uiState.update { it.copy(lastClickedLocation = geoPoint) }
+
+        // Coordinate sync for test-provider modes happens in the location flow collector above,
+        // which also covers frames published by the joystick and route playback services.
 
         viewModelScope.launch {
             geoPoint?.let {

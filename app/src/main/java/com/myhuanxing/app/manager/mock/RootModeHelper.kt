@@ -1,5 +1,9 @@
 package com.myhuanxing.app.manager.mock
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -27,6 +31,27 @@ object RootModeHelper {
     /** True when `su` is present and reports uid 0. */
     suspend fun hasRoot(): Boolean = withContext(Dispatchers.IO) {
         su("id -u").let { it.code == 0 && it.output == "0" }
+    }
+
+    /**
+     * Opens the installed root manager so the user can grant su to My幻行. Falls back to this
+     * app's details page when no known manager is installed — that page is at least the place
+     * where the user is prompted by most root solutions on first `su` request.
+     */
+    fun rootManagerIntent(context: Context): Intent {
+        val managers = listOf(
+            "com.topjohnwu.magisk",      // Magisk
+            "me.weishu.kernelsu",        // KernelSU
+            "me.bmax.apatch",            // APatch
+            "com.noshufou.android.su",   // legacy SuperSU
+            "eu.chainfire.supersu",
+        )
+        managers.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+            ?.let { return it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     /** @return `null` on success, otherwise a short error description. */
