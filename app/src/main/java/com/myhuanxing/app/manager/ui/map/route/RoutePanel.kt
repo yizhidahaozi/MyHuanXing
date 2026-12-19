@@ -1,24 +1,38 @@
 package com.myhuanxing.app.manager.ui.map.route
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.AddLocationAlt
+import androidx.compose.material.icons.filled.Loop
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
@@ -39,20 +53,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.ROUTE_MIN_POINTS
 import com.myhuanxing.app.data.model.Route
 import com.myhuanxing.app.manager.route.RoutePlaybackStatus
 import com.myhuanxing.app.manager.route.RouteSummary
+import com.myhuanxing.app.manager.ui.theme.BrandTopBarColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlin.math.roundToInt
 
 /**
- * Bottom card for Route mode: summary, default speed, Loop/Reverse/Follow roads, play button and an
- * expandable reorderable point list. Read-only (with progress) while [editable] is false.
+ * Bottom card for Route mode — compact, draggable and collapsible.
+ *
+ * Design notes:
+ * - The stat strip (points / distance / time) was removed: it duplicated the bottom-sheet data
+ *   and made the card too tall over the map. A short point count stays in the header subtitle.
+ * - The whole card can be dragged anywhere on screen via the grip in the header, so it never has
+ *   to cover the map controls. The offset is remembered while this composable is alive.
+ * - The card can shrink to a slim bar (the chevron in the header) when you want more map space.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,119 +104,284 @@ fun RoutePanel(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var compact by rememberSaveable { mutableStateOf(false) }
+    var pointsExpanded by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+
+    val density = LocalDensity.current
+    val config = LocalConfiguration.current
+    var drift by remember { mutableStateOf(Offset.Zero) }
+    val screenWpx = with(density) { config.screenWidthDp.dp.toPx() }
+    val screenHpx = with(density) { config.screenHeightDp.dp.toPx() }
+    val minX = -screenWpx / 2f + 80f
+    val maxX = screenWpx / 2f - 80f
+    val minY = -screenHpx + 220f
+    val maxY = 0f
+
+    val dragModifier = Modifier.pointerInput(Unit) {
+        detectDragGestures { change, amount ->
+            change.consume()
+            drift = Offset(
+                (drift.x + amount.x).coerceIn(minX, maxX),
+                (drift.y + amount.y).coerceIn(minY, maxY),
+            )
+        }
+    }
+
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .offset {
+                IntOffset(drift.x.roundToInt(), drift.y.roundToInt())
+            },
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = summaryText(summary),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_route_options))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.route_save_to_favorites)) },
-                            enabled = route.points.size >= ROUTE_MIN_POINTS,
-                            onClick = { menuOpen = false; onSave() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.route_load_from_favorites)) },
-                            enabled = editable,
-                            onClick = { menuOpen = false; onLoad() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.route_clear)) },
-                            enabled = editable && route.points.isNotEmpty(),
-                            onClick = { menuOpen = false; onClear() },
-                        )
-                    }
-                }
-                IconButton(onClick = { expanded = !expanded }) {
+        Column {
+            // Branded header strip — also the drag handle and the compact/full switch.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.horizontalGradient(BrandTopBarColors)),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Icon(
-                        imageVector = if (expanded) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                        contentDescription = stringResource(if (expanded) R.string.cd_route_hide_points else R.string.cd_route_show_points),
+                        Icons.Default.DragHandle,
+                        contentDescription = stringResource(R.string.cd_route_drag),
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(22.dp).then(dragModifier),
                     )
-                }
-                playButton()
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(
-                    onClick = onDefaultSpeedClick,
-                    enabled = editable,
-                    label = {
-                        Text(
-                            if (route.defaultVariationPercent > 0) {
-                                stringResource(
-                                    R.string.route_default_speed_with_variation,
-                                    speedChoiceText(route.defaultSpeed),
-                                    route.defaultVariationPercent,
-                                )
-                            } else {
-                                stringResource(R.string.route_default_speed, speedChoiceText(route.defaultSpeed))
-                            }
+                    Spacer(Modifier.width(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.Route,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
                         )
-                    },
-                )
-                FilterChip(
-                    selected = route.loop,
-                    onClick = { onLoopChange(!route.loop) },
-                    enabled = editable,
-                    label = { Text(stringResource(R.string.route_loop)) },
-                )
-                FilterChip(
-                    selected = route.reversed,
-                    onClick = { onReversedChange(!route.reversed) },
-                    enabled = editable,
-                    label = { Text(stringResource(R.string.route_reverse)) },
-                )
-                FilterChip(
-                    selected = route.followRoads,
-                    onClick = { onFollowRoadsChange(!route.followRoads) },
-                    enabled = editable,
-                    label = { Text(stringResource(R.string.route_follow_roads)) },
-                )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.route_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        if (!compact) {
+                            Text(
+                                text = briefSummary(summary),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    playButton()
+                    IconButton(onClick = { compact = !compact }) {
+                        Icon(
+                            imageVector = if (compact) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = stringResource(if (compact) R.string.cd_route_show_points else R.string.cd_route_hide_points),
+                            tint = Color.White,
+                        )
+                    }
+                }
             }
-            playback?.let { status ->
-                LinearProgressIndicator(
-                    progress = { status.status.progress },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
-            }
-            AnimatedVisibility(visible = expanded) {
-                PointList(route = route, editable = editable, onOrderChange = onOrderChange, onDeletePoint = onDeletePoint)
+
+            // Compact mode: show only the play controls row (speed/loop/reverse/follow) without
+            // the point list — the slim bar gives the map maximum room.
+            AnimatedVisibility(visible = !compact) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    if (summary.pointCount < 2) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Default.AddLocationAlt,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    stringResource(R.string.route_empty_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.route_empty_body),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        AssistChip(
+                            onClick = onDefaultSpeedClick,
+                            enabled = editable,
+                            leadingIcon = {
+                                Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(14.dp))
+                            },
+                            label = {
+                                Text(
+                                    if (route.defaultVariationPercent > 0) {
+                                        stringResource(
+                                            R.string.route_default_speed_with_variation,
+                                            speedChoiceText(route.defaultSpeed),
+                                            route.defaultVariationPercent,
+                                        )
+                                    } else {
+                                        stringResource(R.string.route_default_speed, speedChoiceText(route.defaultSpeed))
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                        )
+                        FilterChip(
+                            selected = route.loop,
+                            onClick = { onLoopChange(!route.loop) },
+                            enabled = editable,
+                            leadingIcon = {
+                                if (route.loop) Icon(Icons.Default.Loop, contentDescription = null, modifier = Modifier.size(14.dp))
+                            },
+                            label = { Text(stringResource(R.string.route_loop)) },
+                        )
+                        FilterChip(
+                            selected = route.reversed,
+                            onClick = { onReversedChange(!route.reversed) },
+                            enabled = editable,
+                            leadingIcon = {
+                                if (route.reversed) Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(14.dp))
+                            },
+                            label = { Text(stringResource(R.string.route_reverse)) },
+                        )
+                        FilterChip(
+                            selected = route.followRoads,
+                            onClick = { onFollowRoadsChange(!route.followRoads) },
+                            enabled = editable,
+                            leadingIcon = {
+                                if (route.followRoads) Icon(Icons.Default.Route, contentDescription = null, modifier = Modifier.size(14.dp))
+                            },
+                            label = { Text(stringResource(R.string.route_follow_roads)) },
+                        )
+                        // Points used to be a lone chevron below the card, which read as a stray
+                        // control. Keep every route action on the same chip row instead.
+                        FilterChip(
+                            selected = pointsExpanded,
+                            onClick = { pointsExpanded = !pointsExpanded },
+                            enabled = route.points.isNotEmpty(),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (pointsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    if (route.points.isEmpty()) {
+                                        stringResource(R.string.route_points_chip)
+                                    } else {
+                                        stringResource(R.string.route_points_count, route.points.size)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                        )
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_route_options))
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.route_save_to_favorites)) },
+                                    enabled = route.points.size >= ROUTE_MIN_POINTS,
+                                    onClick = { menuOpen = false; onSave() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.route_load_from_favorites)) },
+                                    enabled = editable,
+                                    onClick = { menuOpen = false; onLoad() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.route_clear)) },
+                                    enabled = editable && route.points.isNotEmpty(),
+                                    onClick = { menuOpen = false; onClear() },
+                                )
+                            }
+                        }
+                    }
+
+                    playback?.let { status ->
+                        Spacer(Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { status.status.progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                        )
+                    }
+
+                    AnimatedVisibility(visible = pointsExpanded && route.points.isNotEmpty()) {
+                        Column {
+                            Spacer(Modifier.height(4.dp))
+                            PointList(
+                                route = route,
+                                editable = editable,
+                                onOrderChange = onOrderChange,
+                                onDeletePoint = onDeletePoint,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun summaryText(summary: RouteSummary): String = when {
+private fun briefSummary(summary: RouteSummary): String = when {
     summary.pointCount == 0 -> stringResource(R.string.route_empty_hint)
     summary.pointCount < ROUTE_MIN_POINTS -> stringResource(R.string.route_needs_two_points)
-    else -> stringResource(R.string.route_summary, summary.pointCount, distanceText(summary.distanceM), durationText(summary.durationS))
+    else -> stringResource(R.string.favorites_route_points, summary.pointCount)
 }
 
 /** Reorders locally while dragging and commits the new order once, when the drag stops. */
 @Composable
 private fun PointList(route: Route, editable: Boolean, onOrderChange: (List<String>) -> Unit, onDeletePoint: (String) -> Unit) {
     var order by remember(route.points) { mutableStateOf(route.points) }
-    // The library keeps the first onDragStopped lambda, so it must read the latest order through this.
     val commitOrder by rememberUpdatedState(newValue = { onOrderChange(order.map { p -> p.id }) })
     val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         order = order.toMutableList().apply { add(to.index, removeAt(from.index)) }
     }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
         items(order, key = { it.id }) { point ->
             ReorderableItem(reorderState, key = point.id) {
                 val number = order.indexOf(point) + 1

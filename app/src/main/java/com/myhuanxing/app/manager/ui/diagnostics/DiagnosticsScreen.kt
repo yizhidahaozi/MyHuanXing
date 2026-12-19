@@ -23,7 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
@@ -43,6 +46,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 import java.util.Locale
 
@@ -74,6 +81,16 @@ fun DiagnosticsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.refresh(context) }
+
+    // Launch an external system/3rd-party intent, tolerating devices where the page is absent.
+    val openExternal: (Intent) -> Unit = { intent ->
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    val openFallback: (Intent, Intent) -> Unit = { primary, fallback ->
+        runCatching { context.startActivity(primary.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    val goTo: (String) -> Unit = { route -> navController.navigate(route) }
 
     Scaffold(
         topBar = {
@@ -117,27 +134,35 @@ fun DiagnosticsScreen(
                 DiagnosticItem(
                     stringResource(R.string.diag_module),
                     stringResource(if (state.moduleActive) R.string.diag_on else R.string.diag_off),
-                    if (state.moduleActive) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF
+                    if (state.moduleActive) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
+                    action = {
+                        xposedManagerIntent(context)?.let(openExternal)
+                            ?: openExternal(developerOptionsIntent())
+                    }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_permission_location),
                     stringResource(if (state.locationGranted) R.string.diag_granted else R.string.diag_missing),
-                    if (state.locationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF
+                    if (state.locationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
+                    action = { openExternal(appDetailsIntent(context)) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_overlay),
                     stringResource(if (state.overlayGranted) R.string.diag_granted else R.string.diag_missing),
-                    if (state.overlayGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.overlayGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { openExternal(overlaySettingsIntent(context)) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_notification),
                     stringResource(if (state.notificationGranted) R.string.diag_granted else R.string.diag_missing),
-                    if (state.notificationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.notificationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { openFallback(notificationSettingsIntent(context), appDetailsIntent(context)) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_battery),
                     stringResource(if (state.batteryUnrestricted) R.string.diag_unrestricted else R.string.diag_restricted),
-                    if (state.batteryUnrestricted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.batteryUnrestricted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { openFallback(batteryOptimizationIntent(context), appDetailsIntent(context)) }
                 ),
             ))
 
@@ -147,64 +172,75 @@ fun DiagnosticsScreen(
                     stringResource(R.string.diag_target_point),
                     state.point?.let { String.format(Locale.US, "%.5f, %.5f", it.latitude, it.longitude) }
                         ?: stringResource(R.string.diag_none),
-                    if (state.point != null) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.point != null) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { goTo(Screen.Map.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_tile_datum),
                     state.tileDatum.name,
-                    DiagnosticItem.Status.INFO
+                    DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_inject_datum),
                     state.injectionTarget.name,
-                    if (state.datumHealthy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.datumHealthy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_coordinate_mode),
                     state.coordinateTag,
-                    DiagnosticItem.Status.INFO
+                    DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_running),
                     stringResource(if (state.running) R.string.diag_yes else R.string.diag_no),
-                    if (state.running) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+                    if (state.running) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Map.route) }
                 ),
             ))
 
             SectionLabel(stringResource(R.string.diag_section_quality))
-            QualityCard(state)
+            QualityCard(state, onOpenSettings = { goTo(Screen.Settings.route) })
 
             SectionLabel(stringResource(R.string.diag_section_config))
             StatusCard(listOf(
                 DiagnosticItem(
                     stringResource(R.string.diag_runtime_mode),
                     runtimeModeLabel(state.runtimeMode),
-                    DiagnosticItem.Status.INFO
+                    DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Modes.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_scope_count),
                     state.scopeCount.toString(),
-                    if (state.scopeCount > 0) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+                    if (state.scopeCount > 0) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                    action = { goTo(Screen.TargetApps.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_map_source),
                     state.mapSource,
-                    DiagnosticItem.Status.INFO
+                    DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_system_hooks),
                     stringResource(if (state.systemHooks) R.string.diag_on else R.string.diag_off),
-                    if (state.systemHooks) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+                    if (state.systemHooks) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_mock_mask),
                     stringResource(if (state.mockMask) R.string.diag_on else R.string.diag_off),
-                    DiagnosticItem.Status.INFO
+                    DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
                     stringResource(R.string.diag_amap_key),
                     stringResource(if (state.amapKeyConfigured) R.string.diag_configured else R.string.diag_not_configured),
-                    if (state.amapKeyConfigured) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+                    if (state.amapKeyConfigured) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+                    action = { goTo(Screen.Settings.route) }
                 ),
             ))
 
@@ -222,6 +258,8 @@ fun DiagnosticsScreen(
             SectionLabel(stringResource(R.string.diag_section_tips))
             TipsCard(state, context)
 
+            CompatibilityCard(goTo = goTo)
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
@@ -233,7 +271,7 @@ fun DiagnosticsScreen(
  * none of them change the actual coordinates.
  */
 @Composable
-private fun QualityCard(state: DiagnosticsUiState) {
+private fun QualityCard(state: DiagnosticsUiState, onOpenSettings: () -> Unit) {
     val scoreContainer = when (state.realismTier) {
         2 -> MaterialTheme.colorScheme.primaryContainer
         1 -> Color(0xFFFFF3D6)
@@ -289,31 +327,38 @@ private fun QualityCard(state: DiagnosticsUiState) {
     StatusCard(listOf(
         DiagnosticItem(
             stringResource(R.string.diag_quality_accuracy), setLabel(state.useAccuracy),
-            if (state.useAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+            if (state.useAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_vertical), setLabel(state.useVerticalAccuracy),
-            if (state.useVerticalAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+            if (state.useVerticalAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_altitude), setLabel(state.useAltitude),
-            if (state.useAltitude) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+            if (state.useAltitude) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_speed), setLabel(state.useSpeedAccuracy),
-            if (state.useSpeedAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+            if (state.useSpeedAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_jitter), onLabel(state.useRandomize),
-            if (state.useRandomize) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+            if (state.useRandomize) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_mask), onLabel(state.mockMask),
-            if (state.mockMask) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+            if (state.mockMask) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+            action = onOpenSettings
         ),
         DiagnosticItem(
             stringResource(R.string.diag_quality_gnss), onLabel(state.gnssAvailable),
-            if (state.gnssAvailable) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+            if (state.gnssAvailable) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
+            action = onOpenSettings
         ),
     ))
 
@@ -410,9 +455,11 @@ private fun StatusRow(item: DiagnosticItem) {
         DiagnosticItem.Status.OFF -> MaterialTheme.colorScheme.error to Icons.Default.ErrorOutline
         DiagnosticItem.Status.INFO -> MaterialTheme.colorScheme.onSurfaceVariant to Icons.Default.Info
     }
+    val hasAction = item.action != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (hasAction) Modifier.clickable { item.action?.invoke() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -437,6 +484,15 @@ private fun StatusRow(item: DiagnosticItem) {
             color = tint,
             textAlign = TextAlign.End
         )
+        if (hasAction) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.diag_action_hint),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
@@ -536,6 +592,125 @@ private fun TipsCard(state: DiagnosticsUiState, context: android.content.Context
                     }
                 }
             )
+        }
+    }
+}
+
+/**
+ * Collapsible compatibility quick guide. Keeps the most common "which mode / which datum" answers
+ * one tap away, without leaving the screen. Tapping a tip that maps to a setting navigates there.
+ */
+@Composable
+private fun CompatibilityCard(goTo: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val entries = listOf(
+        stringResource(R.string.diag_compat_general) to stringResource(R.string.diag_compat_general_body),
+        stringResource(R.string.diag_compat_maps) to stringResource(R.string.diag_compat_maps_body),
+        stringResource(R.string.diag_compat_gms) to stringResource(R.string.diag_compat_gms_body),
+        stringResource(R.string.diag_compat_bounce) to stringResource(R.string.diag_compat_bounce_body),
+        stringResource(R.string.diag_compat_limit) to stringResource(R.string.diag_compat_limit_body),
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.diag_compat_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(R.string.diag_compat_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    entries.forEachIndexed { index, (title, body) ->
+                        Row {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                modifier = Modifier.size(20.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        (index + 1).toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (index != entries.lastIndex) Spacer(modifier = Modifier.height(10.dp))
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            stringResource(R.string.screen_modes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.clickable { goTo(Screen.Modes.route) },
+                        )
+                        Text(
+                            stringResource(R.string.screen_target_apps),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.clickable { goTo(Screen.TargetApps.route) },
+                        )
+                        Text(
+                            stringResource(R.string.screen_settings),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.clickable { goTo(Screen.Settings.route) },
+                        )
+                    }
+                }
+            }
         }
     }
 }

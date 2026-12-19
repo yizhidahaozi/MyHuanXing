@@ -137,7 +137,7 @@
     <string name="setting_randomize_description">在指定半径内随机放置你的位置</string>
     <string name="setting_randomize_radius_label">随机半径</string>
     <string name="setting_gps_noise_title">GPS 噪声</string>
-    <string name="setting_gps_noise_description">在选定位置附近添加静止 GPS 噪声</string>
+    <string name="setting_gps_noise_description">每次定位在选定位置附近添加微小抖动，模拟真实 GPS 测量噪声；默认关闭，不影响定位精度</string>
     <string name="setting_horizontal_accuracy_title">自定义水平精度</string>
     <string name="setting_horizontal_accuracy_description">设置你的位置水平精度</string>
     <string name="setting_horizontal_accuracy_label">水平精度</string>
@@ -161,6 +161,7 @@
     <string name="setting_speed_accuracy_label">速度精度</string>
 
     <string name="setting_joystick_constant_mode_title">恒定速度</string>
+    <string name="setting_joystick_dynamic_mode_title">动态速度</string>
     <string name="setting_joystick_constant_mode_description">开启：摇杆按所选的预设速度（步行、跑步、骑行或驾车）移动，只控制方向。关闭（动态）：速度取决于摇杆推动的幅度，最高为最大速度</string>
     <string name="setting_joystick_preset_title">速度预设</string>
     <string name="setting_joystick_preset_description">恒定速度模式下摇杆使用的预设速度</string>
@@ -180,6 +181,7 @@
     <string name="setting_joystick_drive_description">恒定模式下“驾车”预设使用的速度</string>
     <string name="setting_joystick_drive_label">驾车</string>
 
+    <string name="gps_noise_off">关闭</string>
     <string name="gps_noise_low">低</string>
     <string name="gps_noise_normal">正常</string>
     <string name="gps_noise_high">高</string>
@@ -249,6 +251,8 @@
     <string name="target_apps_relaunching">正在重新启动 %1$s…</string>
     <string name="target_apps_relaunch_failed">无法重新启动 %1$s。是否已授予 Root 权限？</string>
     <string name="target_apps_root_required">重新启动目标应用需要 My幻行 拥有 Root 权限。请在您的 Root 管理器中授予该权限。</string>
+    <string name="target_apps_auto_stopped">已强制停止 %1$s 一次，下次启动时将加载模块</string>
+    <string name="target_apps_auto_stop_skipped">未能强制停止 %1$s（%2$s），下次自然重启后仍会生效</string>
 
     <string name="permissions_activity_error">错误：无法访问 Activity。</string>
     <string name="permissions_required">使用此应用需要授予权限</string>
@@ -357,6 +361,14 @@
     <string name="favorites_route_points">%1$d 个点</string>
     <string name="favorites_route_rename_title">重命名路线</string>
     <string name="route_follow_roads">沿道路</string>
+    <string name="route_points_chip">路点</string>
+    <string name="route_points_count">路点 · %1$d</string>
+    <string name="route_card_title">模拟线路</string>
+    <string name="route_stat_points">路点</string>
+    <string name="route_stat_distance">总距离</string>
+    <string name="route_stat_duration">预计用时</string>
+    <string name="route_empty_title">还没有路点</string>
+    <string name="route_empty_body">在地图上点击添加至少 2 个点，即可生成沿道路的模拟线路</string>
     <string name="route_path_label">路径</string>
     <string name="route_path_straight">直线</string>
     <string name="route_profile_label">出行方式</string>
@@ -422,6 +434,18 @@
     <string name="screen_modes">运行模式</string>
     <string name="mode_free_banner">完全免费 · 无账号 · 无会员 · 无订阅</string>
     <string name="mode_free_banner_desc">所有功能开箱即用，应用内不存在登录、激活、试用或授权校验。</string>
+    <!-- 运行模式页：实时状态概览与模式徽章 -->
+    <string name="mode_status_title">当前状态</string>
+    <string name="mode_status_module">模块</string>
+    <string name="mode_status_scope">作用域应用</string>
+    <string name="mode_status_point">目标坐标</string>
+    <string name="mode_status_on">就绪</string>
+    <string name="mode_status_off">未就绪</string>
+    <string name="mode_status_open_diag">查看诊断</string>
+    <string name="mode_badge_recommended">推荐</string>
+    <string name="mode_badge_root">需 Root</string>
+    <string name="mode_badge_no_root">免 Root</string>
+    <string name="mode_badge_advanced">进阶</string>
     <string name="mode_section_mode">运行模式</string>
     <string name="mode_xposed_title">Hook 模式</string>
     <string name="mode_xposed_desc">默认模式。需要 Root + LSPosed，在 LSPosed 中启用模块并只勾选需要测试的应用。</string>
@@ -436,7 +460,7 @@
     <string name="mode_root_grant_failed">通过 su 授权失败：%1$s</string>
     <string name="mode_section_start">启动 / 停止</string>
     <string name="mode_hook_hint">Hook 模式与系统模式运行在 LSPosed 中：请先在 LSPosed 启用模块、保持最小作用域，然后在地图选点并开始模拟。</string>
-    <string name="mode_root_hint">ROOT 模式通过 su 在设备本机授权。系统仍会标记为模拟位置，建议保持应用前台以获得稳定注入。</string>
+    <string name="mode_root_hint">ROOT 模式通过 su 在设备本机授权。系统仍会标记为模拟位置，部分应用会提示 Fake Location；此模式无法隐藏该标记，需要隐藏请改用 Hook 模式并开启伪装标志隐藏。建议保持应用前台以获得稳定注入。</string>
     <string name="mode_open_scope_config">按应用作用域配置 →</string>
     <string name="scope_injection_recommended">推荐</string>
     <string name="mode_section_coordinate">坐标系</string>
@@ -449,6 +473,12 @@
     <string name="mode_mock_adb_hint">若启动失败，请先授权：adb shell appops set com.myhuanxing.app android:mock_location allow</string>
     <string name="mode_status_no_point">请先在地图上选点。</string>
     <string name="mode_note_restart">同一时间只启用一种模式，切换后建议重启目标应用或设备。</string>
+    <string name="mode_guide_title">模式速查</string>
+    <string name="mode_guide_hook">Hook：运行在勾选的目标应用进程内。逐应用作用域、Wi-Fi 身份、GNSS 模拟、隐藏模拟标记都要用这个模式。</string>
+    <string name="mode_guide_system">系统：额外 Hook system_server 与电话进程。仅在应用会用基站 / Wi-Fi / 融合定位交叉校验时才需要，改完要重启设备。</string>
+    <string name="mode_guide_developer">开发者：免 Root / LSPosed，走系统测试位置提供者，系统仍会标记为模拟位置。</string>
+    <string name="mode_guide_root">ROOT：通过 su 授权，不需要 LSPosed。系统仍会标记为模拟位置，无法隐藏该提示。</string>
+    <string name="mode_guide_toast">“Fake Location Is Active!” 激活提示默认关闭，需手动开启。ROOT / 开发者模式看到的提示来自 Android 系统，不是这个 Toast。</string>
     <string name="mode_coordinate_auto">自动校准（推荐）</string>
     <string name="mode_coordinate_wgs84">WGS-84（国际通用）</string>
     <string name="mode_coordinate_gcj02">GCJ-02（国测局 / 火星）</string>
@@ -472,6 +502,7 @@
     <string name="scope_coordinate_follow">跟随全局（%1$s）</string>
     <string name="scope_coordinate_label">坐标系</string>
     <string name="scope_randomize_label">随机偏移</string>
+    <string name="scope_noise_label">GPS 噪声</string>
     <string name="scope_randomize_on">开启</string>
     <string name="scope_randomize_off">关闭</string>
     <!-- My幻行: 在线更新 -->
@@ -591,5 +622,44 @@
     <string name="diag_quality_note">这些字段不会改变你的坐标。部分应用会通过「海拔为 0、垂直精度为 -1」「缺少模拟标记」或「位置完全静止」等特征来识别模拟定位。</string>
     <string name="tip_quality_title">提升位置拟真度</string>
     <string name="tip_quality_body">到「设置 → 位置」应用「均衡」或「拟真」预设，让注入的位置上报精度/海拔等元数据，而不是全零特征。</string>
+    <string name="diag_action_hint">点击打开对应设置</string>
+    <string name="diag_compat_title">兼容性速查</string>
+    <string name="diag_compat_subtitle">主流应用怎么配，点击查看</string>
+    <string name="diag_compat_general">微信 / 钉钉 / 日常应用</string>
+    <string name="diag_compat_general_body">Hook 模式 +「自动」坐标系即可。在 LSPosed 勾选目标应用后，强制停止并重新打开一次。</string>
+    <string name="diag_compat_maps">高德 / 百度 / 腾讯地图</string>
+    <string name="diag_compat_maps_body">保持「自动」坐标系，由 SDK 自行转换底图；不要手动喂 GCJ-02，否则会偏移约 500 米。</string>
+    <string name="diag_compat_gms">Google 融合定位应用</string>
+    <string name="diag_compat_gms_body">把 com.google.android.gms 加入作用域，或开启「系统级 Hook」并把 system 加入作用域。</string>
+    <string name="diag_compat_bounce">跳到假位置又弹回</string>
+    <string name="diag_compat_bounce_body">应用读取了原始 GNSS / Wi-Fi / 基站做交叉校验，试试「双阶注入」或系统级 Hook。</string>
+    <string name="diag_compat_limit">没有万能兼容</string>
+    <string name="diag_compat_limit_body">考勤打卡、金融风控、游戏反作弊等会做多源校验，本工具不保证生效，也不伪造 Wi-Fi / 基站 / IP / 传感器。</string>
+    <string name="tile_label">位置模拟</string>
+    <string name="tile_label_active">模拟中</string>
+    <string name="tile_cd">点击开始位置模拟</string>
+    <string name="tile_cd_active">点击停止位置模拟</string>
+
+    <!-- 场景预设 -->
+    <string name="screen_scenes">场景预设</string>
+    <string name="scenes_intro_title">一键就绪</string>
+    <string name="scenes_intro_body">场景把运行模式、坐标系、定位质量与摇杆手感打包成常用组合。应用场景不会移动标记，也不会自动开始模拟。</string>
+    <string name="scene_commute">日常通勤</string>
+    <string name="scene_commute_desc">Hook 模式 + 均衡定位 + 平缓步行，适合日常打卡类应用。</string>
+    <string name="scene_outdoor">户外运动</string>
+    <string name="scene_outdoor_desc">拟真定位 + 匀速跑步，适合运动与轨迹记录。</string>
+    <string name="scene_driving">驾车导航</string>
+    <string name="scene_driving_desc">拟真定位 + 匀速驾车，适合地图导航场景。</string>
+    <string name="scene_compatibility">最大兼容</string>
+    <string name="scene_compatibility_desc">开发者 / ROOT 测试位置 + 最简元数据，无需 LSPosed，兼容面最广。</string>
+    <string name="scene_custom">自定义</string>
+    <string name="scene_apply">应用</string>
+    <string name="scene_applied">已应用</string>
+    <string name="scene_current">当前</string>
+    <string name="scene_toast_applied">已应用场景：%1$s</string>
+    <string name="scene_detail_mode">模式</string>
+    <string name="scene_detail_quality">定位质量</string>
+    <string name="scene_detail_motion">摇杆手感</string>
+    <string name="scene_detail_coordinate">坐标系</string>
 
 </resources>

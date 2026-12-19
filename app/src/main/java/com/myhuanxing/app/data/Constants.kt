@@ -24,6 +24,14 @@ const val KEY_ALTITUDE  = "altitude"
 const val KEY_USE_RANDOMIZE  = "use_randomize"
 const val KEY_RANDOMIZE_RADIUS = "randomize_radius"
 
+/**
+ * Small per-fix coordinate jitter. Unlike [KEY_RANDOMIZE_RADIUS], which picks a random
+ * offset from the chosen point, noise simulates ordinary GNSS measurement variation and
+ * is applied on every fix. Off by default so location precision is never degraded silently.
+ */
+const val KEY_GPS_NOISE = "gps_noise"
+const val DEFAULT_GPS_NOISE = "OFF"
+
 const val KEY_USE_VERTICAL_ACCURACY = "use_vertical_accuracy"
 const val KEY_VERTICAL_ACCURACY = "vertical_accuracy"
 
@@ -44,6 +52,8 @@ const val KEY_FAVORITES = "favorites"
 const val KEY_TARGET_APPS = "target_apps"
 
 const val KEY_HIDE_FAKE_LOCATION_TOAST = "hide_fake_location_toast"
+/** One-time local marker for preference migrations that need a bound remote preference group. */
+const val KEY_PREF_MIGRATION_VERSION = "pref_migration_version"
 
 const val KEY_ENABLE_BROADCAST_CONTROL = "enable_broadcast_control"
 const val KEY_LANGUAGE_TAG = "language_tag"
@@ -74,6 +84,18 @@ const val DEFAULT_ALTITUDE = 0.0
 const val DEFAULT_USE_RANDOMIZE = false
 const val DEFAULT_RANDOMIZE_RADIUS = 0.0
 
+/** Selectable GPS noise levels. Radii are in metres and intentionally small. */
+enum class GpsNoise(val tag: String, val radiusMeters: Double) {
+    OFF("OFF", 0.0),
+    LOW("LOW", 0.5),
+    NORMAL("NORMAL", 2.0),
+    HIGH("HIGH", 6.0);
+
+    companion object {
+        fun fromTag(tag: String?): GpsNoise = entries.firstOrNull { it.tag == tag } ?: OFF
+    }
+}
+
 const val DEFAULT_USE_VERTICAL_ACCURACY = false
 const val DEFAULT_VERTICAL_ACCURACY = 0.0f
 
@@ -89,7 +111,8 @@ const val DEFAULT_SPEED = 0.0f
 const val DEFAULT_USE_SPEED_ACCURACY = false
 const val DEFAULT_SPEED_ACCURACY = 0.0f
 
-const val DEFAULT_HIDE_FAKE_LOCATION_TOAST = false
+/** Activation feedback is opt-in: most users do not want a toast in every target app. */
+const val DEFAULT_HIDE_FAKE_LOCATION_TOAST = true
 
 const val DEFAULT_ENABLE_BROADCAST_CONTROL = false
 const val DEFAULT_LANGUAGE_TAG = ""

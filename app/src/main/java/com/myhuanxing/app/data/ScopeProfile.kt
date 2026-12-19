@@ -14,6 +14,7 @@ data class ScopeProfile(
     val coordinateSystem: String? = null,
     val useRandomize: Boolean? = null,
     val randomizeRadius: Double? = null,
+    val gpsNoise: String? = null,
 )
 
 /**
@@ -61,4 +62,13 @@ object ScopeProfiles {
     ): Double = packageName
         ?.let { profiles[it]?.randomizeRadius }
         ?: globalValue
+
+    /** Per-app GPS noise tag, falling back to the global value. */
+    fun gpsNoiseFor(
+        profiles: Map<String, ScopeProfile>,
+        packageName: String?,
+        globalTag: String,
+    ): String = packageName
+        ?.let { profiles[it]?.gpsNoise?.takeIf(String::isNotBlank) }
+        ?: globalTag
 }

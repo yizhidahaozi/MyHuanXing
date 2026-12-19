@@ -2,12 +2,14 @@ package com.myhuanxing.app.manager.ui.map
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,8 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -60,21 +65,29 @@ internal fun DraggableToggleFab(
 
     // Smoothly cross-fade between the idle (amber) and running (teal) states so the state
     // change reads as intentional rather than an abrupt colour snap.
-    val targetContainer = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        isPlaying -> Signal
-        else -> Beacon
-    }
-    val targetOnContainer = when {
+    val ringColor by animateColorAsState(
+        when {
+            !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+            isPlaying -> Signal.copy(alpha = 0.6f)
+            else -> Beacon.copy(alpha = 0.6f)
+        },
+        tween(220),
+    )
+    val onContainer = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         isPlaying -> Color(0xFF05231F)
         else -> Color(0xFF3A2A00)
     }
-    val container by animateColorAsState(targetContainer, tween(220))
-    val onContainer by animateColorAsState(targetOnContainer, tween(220))
+    val gradient = when {
+        !enabled -> listOf(
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+        )
+        isPlaying -> listOf(Signal, Color(0xFF0FB79B))
+        else -> listOf(Beacon, Color(0xFFF59E0B))
+    }
 
-    FloatingActionButton(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .offset {
                 IntOffset(
@@ -90,18 +103,22 @@ internal fun DraggableToggleFab(
                     }
                 }
             }
-            .size(64.dp),
-        shape = CircleShape,
-        containerColor = container,
-        contentColor = onContainer,
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = if (enabled) 6.dp else 0.dp,
-            pressedElevation = if (enabled) 12.dp else 0.dp,
-        ),
+            .size(68.dp)
+            .shadow(
+                elevation = if (enabled) 14.dp else 0.dp,
+                shape = CircleShape,
+                ambientColor = gradient.first().copy(alpha = 0.5f),
+            )
+            .border(2.dp, ringColor, CircleShape)
+            .background(Brush.linearGradient(gradient), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = stringResource(if (isPlaying) R.string.route_stop else R.string.route_play),
             style = MaterialTheme.typography.labelLarge,
+            color = onContainer,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         )
     }
 }

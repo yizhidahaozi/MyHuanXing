@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -30,11 +31,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A single status row shown in the diagnostics screen. */
+/** A single status row shown in the diagnostics screen.
+ *
+ * [action] is optional: when present the row becomes tappable and shows a chevron, letting the
+ * user jump straight to the place that fixes/enables this item (system settings or an in-app
+ * screen). Rows with no action remain read-only informational rows.
+ */
 data class DiagnosticItem(
     val label: String,
     val value: String,
-    val status: Status
+    val status: Status,
+    val action: (() -> Unit)? = null
 ) {
     enum class Status { OK, WARN, OFF, INFO }
 }
@@ -220,3 +227,42 @@ fun runtimeModeLabel(mode: String): String = when (mode) {
 /** Developer-options deep link used by the diagnostics screen. */
 fun developerOptionsIntent(): Intent =
     Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+
+/** App details page — the entry point for location/notification permission toggles. */
+fun appDetailsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+    }
+
+/** Overlay ("draw over other apps") permission page, scoped to this package. */
+fun overlaySettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+/** App notification settings page (API 26+). */
+fun notificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+
+/** Battery-optimization exemption request for this package. */
+fun batteryOptimizationIntent(context: Context): Intent =
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        data = Uri.parse("package:${context.packageName}")
+    }
+
+/**
+ * Attempts to open the LSPosed / Xposed manager so the user can enable this module. Returns null
+ * when no known manager is installed; the caller should fall back to Developer options.
+ */
+fun xposedManagerIntent(context: Context): Intent? {
+    val packages = listOf(
+        "org.lsposed.manager",
+        "com.lsposed.manager",
+        "de.robv.android.xposed.installer",
+        "org.meowcat.edxposed.manager",
+    )
+    for (pkg in packages) {
+        context.packageManager.getLaunchIntentForPackage(pkg)?.let { return it }
+    }
+    return null
+}

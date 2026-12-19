@@ -1,5 +1,6 @@
 package com.myhuanxing.app.data.backup
 
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.model.SettingsBackup
 import com.myhuanxing.app.data.repository.PreferencesRepository
@@ -45,6 +46,7 @@ class SettingsBackupManager(
         val s = backup.spoofing
         repository.saveUseRandomize(s.useRandomize)
         repository.saveRandomizeRadius(s.randomizeRadius)
+        if (s.gpsNoise != null) repository.saveGpsNoise(GpsNoise.fromTag(s.gpsNoise))
         repository.saveUseAccuracy(s.useAccuracy)
         repository.saveAccuracy(s.accuracy)
         repository.saveUseAltitude(s.useAltitude)

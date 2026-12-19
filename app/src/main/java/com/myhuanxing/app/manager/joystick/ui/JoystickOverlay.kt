@@ -1,5 +1,7 @@
 package com.myhuanxing.app.manager.joystick.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -26,8 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -36,7 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -183,10 +189,31 @@ fun JoystickPad(
 ) {
     val currentOnInput by rememberUpdatedState(onInput)
     val currentOnRelease by rememberUpdatedState(onRelease)
-    var thumb by remember { mutableStateOf(Offset.Zero) }
+    val haptic = LocalHapticFeedback.current
+    // Live thumb position uses plain state so it can be written from the restricted pointer-input
+    // scope without suspension. On release we animate a spring-back via a normal LaunchedEffect.
+    var thumbX by remember { mutableFloatStateOf(0f) }
+    var thumbY by remember { mutableFloatStateOf(0f) }
+    var releaseTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(releaseTick) {
+        if (releaseTick == 0) return@LaunchedEffect
+        val startX = thumbX
+        val startY = thumbY
+        if (startX == 0f && startY == 0f) return@LaunchedEffect
+        val anim = Animatable(0f)
+        val spec = spring<Float>(dampingRatio = 0.65f, stiffness = 380f)
+        anim.animateTo(1f, spec) {
+            val t = 1f - value
+            thumbX = startX * t
+            thumbY = startY * t
+        }
+    }
+
     val baseColor = MaterialTheme.colorScheme.surfaceVariant
     val ringColor = MaterialTheme.colorScheme.outline
     val thumbColor = MaterialTheme.colorScheme.primary
+    val activeThumbColor = MaterialTheme.colorScheme.primaryContainer
 
     Box(
         modifier = modifier
@@ -197,30 +224,50 @@ fun JoystickPad(
                     val travel = radius * (1f - THUMB_RATIO)
                     val center = Offset(radius, size.height / 2f)
                     fun update(position: Offset) {
-                        thumb = clampToRadius(position - center, travel)
-                        currentOnInput(thumb.x / travel, -thumb.y / travel)
+                        val value = clampToRadius(position - center, travel)
+                        thumbX = value.x
+                        thumbY = value.y
+                        currentOnInput(value.x / travel, -value.y / travel)
                     }
 
                     val down = awaitFirstDown()
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     update(down.position)
                     drag(down.id) { change ->
                         change.consume()
                         update(change.position)
                     }
-                    thumb = Offset.Zero
                     currentOnRelease()
+                    // Spring back to centre; the engine already received the release, this is
+                    // purely the visual "feel" of the control.
+                    releaseTick++
                 }
             }
             .drawBehind {
                 val radius = size.minDimension / 2f
+                val centerPoint = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(baseColor.copy(alpha = 0.85f), radius)
                 drawCircle(ringColor, radius, style = Stroke(width = 2.dp.toPx()))
-                drawCircle(thumbColor, radius * THUMB_RATIO, center = center + thumb)
+                // A subtle inner ring hints at the dead zone so the stick feels predictable.
+                drawCircle(
+                    ringColor.copy(alpha = 0.45f),
+                    radius * DEAD_ZONE_VISUAL,
+                    center = centerPoint,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+                val offset = Offset(thumbX, thumbY)
+                val isDeflected = offset.getDistanceSquared() > 1f
+                drawCircle(
+                    if (isDeflected) activeThumbColor else thumbColor,
+                    radius * THUMB_RATIO,
+                    center = centerPoint + offset,
+                )
             }
     )
 }
 
 private const val THUMB_RATIO = 0.35f
+private const val DEAD_ZONE_VISUAL = 0.18f
 
 private fun clampToRadius(offset: Offset, radius: Float): Offset {
     val distance = offset.getDistance()

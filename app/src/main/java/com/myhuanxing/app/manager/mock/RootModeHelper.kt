@@ -34,4 +34,16 @@ object RootModeHelper {
         val result = su("appops set $packageName android:mock_location allow")
         if (result.code == 0) null else result.output.ifBlank { "exit ${result.code}" }
     }
+
+    /**
+     * Force-stops an app so the Xposed module is reloaded on its next launch.
+     * Used both by the explicit relaunch action and by the one-shot force-stop after
+     * an app is first added to the LSPosed scope.
+     *
+     * @return `null` on success, otherwise a short error description.
+     */
+    suspend fun forceStop(packageName: String): String? = withContext(Dispatchers.IO) {
+        val result = su("am force-stop $packageName")
+        if (result.code == 0) null else result.output.ifBlank { "exit ${result.code}" }
+    }
 }

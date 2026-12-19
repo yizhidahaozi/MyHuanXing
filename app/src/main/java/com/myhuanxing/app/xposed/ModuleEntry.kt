@@ -88,8 +88,9 @@ class ModuleEntry : XposedModule() {
         } else {
             if (shouldInstallLate()) installHooks(param.classLoader, param.packageName)
 
-            val result = PreferencesUtil.getHideFakeLocationToast()
-            if (result == null || !result) {
+            // Only an explicit opt-in shows the toast. An unset preference (upgrades, fresh
+            // installs) stays quiet, so target apps no longer nag with "Fake Location Is Active!".
+            if (PreferencesUtil.getHideFakeLocationToast() == false) {
                 showActiveToast(param)
             }
         }

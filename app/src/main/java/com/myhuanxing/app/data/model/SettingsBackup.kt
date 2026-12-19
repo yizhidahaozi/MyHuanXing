@@ -32,6 +32,8 @@ data class SettingsBackup(
 data class SpoofingBackup(
     val useRandomize: Boolean,
     val randomizeRadius: Double,
+    /** Absent in older exports; import leaves the current noise setting untouched. */
+    val gpsNoise: String? = null,
     val useAccuracy: Boolean,
     val accuracy: Double,
     val useAltitude: Boolean,

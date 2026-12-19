@@ -18,6 +18,7 @@ import com.myhuanxing.app.data.DEFAULT_WIFI_SSID
 import com.myhuanxing.app.data.KEY_ACCURACY
 import com.myhuanxing.app.data.KEY_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_COORDINATE_SYSTEM
+import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_MAP_DATUM
 import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.DEFAULT_INJECTION_MODE
@@ -30,6 +31,7 @@ import com.myhuanxing.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.KEY_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS_VERSION
+import com.myhuanxing.app.data.KEY_GPS_NOISE
 import com.myhuanxing.app.data.KEY_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.KEY_IS_PLAYING
 import com.myhuanxing.app.data.KEY_JOYSTICK_STATE
@@ -113,6 +115,8 @@ object PreferencesUtil {
     fun getAltitude(): Double? = getPreference(KEY_ALTITUDE)
     fun getUseRandomize(): Boolean? = getPreference(KEY_USE_RANDOMIZE)
     fun getRandomizeRadius(): Double? = getPreference(KEY_RANDOMIZE_RADIUS)
+    fun getGpsNoise(): String =
+        preferences?.getString(KEY_GPS_NOISE, DEFAULT_GPS_NOISE) ?: DEFAULT_GPS_NOISE
     fun getUseVerticalAccuracy(): Boolean? = getPreference(KEY_USE_VERTICAL_ACCURACY)
     fun getVerticalAccuracy(): Float? = getPreference(KEY_VERTICAL_ACCURACY)
     fun getUseMeanSeaLevel(): Boolean? = getPreference(KEY_USE_MEAN_SEA_LEVEL)
@@ -158,6 +162,10 @@ object PreferencesUtil {
         ScopeProfiles.randomizeRadiusFor(
             getScopeProfiles(), packageName, getRandomizeRadius() ?: DEFAULT_RANDOMIZE_RADIUS
         )
+
+    /** GPS noise tag for [packageName], falling back to the global setting. */
+    fun getGpsNoiseFor(packageName: String?): String =
+        ScopeProfiles.gpsNoiseFor(getScopeProfiles(), packageName, getGpsNoise())
 
     /** Opt-in mock-location flag masking, adapted from auag0/HideMockLocation. */
     fun getEnableMockLocationMask(): Boolean =

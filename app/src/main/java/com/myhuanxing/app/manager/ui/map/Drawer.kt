@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
@@ -127,6 +128,13 @@ fun DrawerContent(
                     label = stringResource(R.string.drawer_map),
                     onClick = { navigateTo(Screen.Map.route) },
                     isSelected = currentRoute == Screen.Map.route
+                )
+
+                DrawerItem(
+                    icon = Icons.Default.AutoAwesome,
+                    label = stringResource(R.string.screen_scenes),
+                    onClick = { navigateTo(Screen.Scenes.route) },
+                    isSelected = currentRoute == Screen.Scenes.route
                 )
 
                 DrawerItem(

@@ -77,6 +77,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.myhuanxing.app.R
+import com.myhuanxing.app.manager.ui.theme.brandGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -114,6 +115,10 @@ fun TargetAppsScreen(
                         context.getString(R.string.target_apps_relaunch_failed, event.appLabel)
                     is TargetAppsEvent.RootRequired ->
                         context.getString(R.string.target_apps_root_required)
+                    is TargetAppsEvent.AutoForceStopped ->
+                        context.getString(R.string.target_apps_auto_stopped, event.appLabel)
+                    is TargetAppsEvent.AutoForceStopSkipped ->
+                        context.getString(R.string.target_apps_auto_stop_skipped, event.appLabel, event.reason)
                 }
                 snackbarHostState.showSnackbar(message)
             }
@@ -197,6 +202,7 @@ private fun TargetAppsContent(
         },
         topBar = {
             TopAppBar(
+                modifier = Modifier.brandGradient(),
                 title = {
                     if (searchActive) {
                         val focusRequester = remember { FocusRequester() }
@@ -229,7 +235,7 @@ private fun TargetAppsContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                     actionIconContentColor = MaterialTheme.colorScheme.onPrimary

@@ -2,20 +2,33 @@ package com.myhuanxing.app.manager.ui.mode
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +41,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -43,9 +58,13 @@ import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.mock.MockProviderEngine
 import com.myhuanxing.app.manager.mock.RootModeHelper
 import com.myhuanxing.app.manager.ui.navigation.Screen
+import com.myhuanxing.app.manager.ui.theme.AppBulletLine
+import com.myhuanxing.app.manager.ui.theme.AppSectionCard
+import com.myhuanxing.app.manager.ui.theme.brandGradient
 
 /**
  * MyHuanXing runtime-mode screen.
@@ -65,6 +84,13 @@ fun ModeScreen(navController: NavController) {
     val coordinateTag by repository.getCoordinateSystemFlow().collectAsState(initial = DEFAULT_COORDINATE_SYSTEM)
     val maskEnabled by repository.getEnableMockLocationMaskFlow()
         .collectAsState(initial = DEFAULT_ENABLE_MOCK_LOCATION_MASK)
+    // Live status for the overview card — reads the same on-device sources as Diagnostics.
+    val serviceState by App.serviceState.collectAsState()
+    val scopeApps by repository.getTargetAppsFlow().collectAsState(initial = emptySet())
+    val point by repository.getLastClickedLocationFlow().collectAsState(initial = null)
+    val moduleActive = serviceState != null
+    val scopeCount = scopeApps.size
+    val hasPoint = point != null
 
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
@@ -72,57 +98,62 @@ fun ModeScreen(navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .brandGradient()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { navController.popBackStack() }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
             Text(
                 text = stringResource(R.string.screen_modes),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { navController.popBackStack() }) {
-                Text(stringResource(R.string.cd_back))
-            }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.mode_free_banner),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.mode_free_banner_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { navController.navigate(Screen.ScopeConfig.route) }) {
-                Text(stringResource(R.string.mode_open_scope_config))
-            }
-        }
+        StatusOverviewCard(
+            moduleActive = moduleActive,
+            scopeCount = scopeCount,
+            hasPoint = hasPoint,
+            onOpenDiagnostics = { navController.navigate(Screen.Diagnostics.route) },
+            onOpenScope = { navController.navigate(Screen.ScopeConfig.route) },
+        )
 
         SectionTitle(stringResource(R.string.mode_section_mode))
-        ModeOption(MODE_XPOSED_HOOK, R.string.mode_xposed_title, R.string.mode_xposed_desc, mode) {
+        ModeOption(MODE_XPOSED_HOOK, R.string.mode_xposed_title, R.string.mode_xposed_desc,
+            R.string.mode_badge_recommended, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
-        ModeOption(MODE_SYSTEM_HOOK, R.string.mode_system_title, R.string.mode_system_desc, mode) {
+        ModeOption(MODE_SYSTEM_HOOK, R.string.mode_system_title, R.string.mode_system_desc,
+            R.string.mode_badge_advanced, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
-        ModeOption(MODE_MOCK_PROVIDER, R.string.mode_mock_provider_title, R.string.mode_mock_provider_desc, mode) {
+        ModeOption(MODE_MOCK_PROVIDER, R.string.mode_mock_provider_title, R.string.mode_mock_provider_desc,
+            R.string.mode_badge_no_root, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
-        ModeOption(MODE_ROOT, R.string.mode_root_title, R.string.mode_root_desc, mode) {
+        ModeOption(MODE_ROOT, R.string.mode_root_title, R.string.mode_root_desc,
+            R.string.mode_badge_root, mode) {
             scope.launch { repository.saveRuntimeMode(it) }
         }
         Hint(stringResource(R.string.mode_note_restart))
+        ModeGuideCard()
 
         SectionTitle(stringResource(R.string.mode_section_coordinate))
         Hint(stringResource(R.string.mode_coordinate_desc))
@@ -213,6 +244,23 @@ fun ModeScreen(navController: NavController) {
     }
 }
 
+/** Plain-language guide: what each mode does, where it runs and when to pick it. */
+@Composable
+private fun ModeGuideCard() {
+    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.mode_guide_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        AppBulletLine(stringResource(R.string.mode_guide_hook))
+        AppBulletLine(stringResource(R.string.mode_guide_system))
+        AppBulletLine(stringResource(R.string.mode_guide_developer))
+        AppBulletLine(stringResource(R.string.mode_guide_root))
+        AppBulletLine(stringResource(R.string.mode_guide_toast))
+    }
+}
+
 @Composable
 private fun SectionTitle(text: String) {
     Spacer(modifier = Modifier.height(4.dp))
@@ -233,32 +281,134 @@ private fun ModeOption(
     value: String,
     titleRes: Int,
     descriptionRes: Int,
+    badgeRes: Int,
     selected: String,
     onSelect: (String) -> Unit,
 ) {
+    val isSelected = selected == value
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected == value, onClick = { onSelect(value) }),
+            .selectable(selected = isSelected, onClick = { onSelect(value) }),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = if (selected == value) {
-                MaterialTheme.colorScheme.secondaryContainer
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surface
+                MaterialTheme.colorScheme.surfaceContainerLow
             },
         ),
+        border = if (isSelected) androidx.compose.foundation.BorderStroke(
+            2.dp, MaterialTheme.colorScheme.primary
+        ) else null,
     ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-            RadioButton(selected = selected == value, onClick = { onSelect(value) })
-            Column(modifier = Modifier.padding(start = 8.dp)) {
-                Text(stringResource(titleRes), style = MaterialTheme.typography.titleSmall)
+        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+            Surface(
+                shape = CircleShape,
+                color = if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(22.dp),
+            ) {
+                if (isSelected) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(3.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(titleRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(8.dp))
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Text(
+                        stringResource(badgeRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatusOverviewCard(
+    moduleActive: Boolean,
+    scopeCount: Int,
+    hasPoint: Boolean,
+    onOpenDiagnostics: () -> Unit,
+    onOpenScope: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.mode_status_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenDiagnostics) {
+                    Text(stringResource(R.string.mode_status_open_diag))
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            StatusItem(label = stringResource(R.string.mode_status_module), ready = moduleActive)
+            StatusItem(label = stringResource(R.string.mode_status_scope), ready = scopeCount > 0, suffix = if (scopeCount > 0) "$scopeCount" else null)
+            StatusItem(label = stringResource(R.string.mode_status_point), ready = hasPoint)
+        }
+    }
+}
+
+@Composable
+private fun StatusItem(label: String, ready: Boolean, suffix: String? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        Icon(
+            if (ready) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            suffix ?: stringResource(if (ready) R.string.mode_status_on else R.string.mode_status_off),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+        )
     }
 }
 
@@ -269,14 +419,35 @@ private fun CoordinateOption(
     selectedTag: String,
     onSelect: (CoordinateSystem) -> Unit,
 ) {
+    val isSelected = selectedTag == value.tag
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selectedTag == value.tag, onClick = { onSelect(value) })
-            .padding(vertical = 4.dp),
+            .selectable(selected = isSelected, onClick = { onSelect(value) })
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selectedTag == value.tag, onClick = { onSelect(value) })
-        Text(stringResource(titleRes), style = MaterialTheme.typography.bodyLarge)
+        Surface(
+            shape = CircleShape,
+            color = if (isSelected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.size(20.dp),
+        ) {
+            if (isSelected) {
+                Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(2.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            stringResource(titleRes),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

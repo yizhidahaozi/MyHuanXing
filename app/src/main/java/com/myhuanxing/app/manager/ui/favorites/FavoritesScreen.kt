@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,6 +58,7 @@ import androidx.navigation.NavController
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.model.FavoriteLocation
 import com.myhuanxing.app.data.model.Route
+import com.myhuanxing.app.manager.ui.theme.brandGradient
 
 
 /** Which list the Favorites screen shows. */
@@ -234,9 +236,10 @@ private fun FavoritesContent(
 @Composable
 private fun FavoritesTopAppBar(onNavigateUp: () -> Unit) {
     TopAppBar(
+        modifier = Modifier.brandGradient(),
         title = { Text(stringResource(R.string.screen_favorites)) },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary

@@ -14,6 +14,7 @@ import com.myhuanxing.app.data.DEFAULT_SPEED_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_VERTICAL_ACCURACY
 import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.CoordinateTransform
 import com.myhuanxing.app.data.GeoMath
 import com.myhuanxing.app.xposed.hooks.JoystickHookPolicy
@@ -208,6 +209,16 @@ object LocationUtil {
             } else {
                 latitude = location.latitude
                 longitude = location.longitude
+            }
+
+            // Optional GNSS measurement noise. This is deliberately separate from the random
+            // offset above: it adds a tiny fresh jitter on every fix, staying off by default so
+            // the selected coordinate remains exact unless the user opts in.
+            val noise = GpsNoise.fromTag(PreferencesUtil.getGpsNoiseFor(scopePackage))
+            if (noise.radiusMeters > 0.0) {
+                val (noisyLat, noisyLon) = getRandomLocation(latitude, longitude, noise.radiusMeters)
+                latitude = noisyLat
+                longitude = noisyLon
             }
 
             // MyHuanXing auto calibration: the picked coordinate is in the datum of the tiles it was

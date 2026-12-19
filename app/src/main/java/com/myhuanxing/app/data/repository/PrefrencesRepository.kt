@@ -16,6 +16,8 @@ import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.KEY_COORDINATE_SYSTEM
 import com.myhuanxing.app.data.KEY_MAP_DATUM
 import com.myhuanxing.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
+import com.myhuanxing.app.data.KEY_GPS_NOISE
+import com.myhuanxing.app.data.KEY_PREF_MIGRATION_VERSION
 import com.myhuanxing.app.data.KEY_RUNTIME_MODE
 import com.myhuanxing.app.data.DEFAULT_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_ALTITUDE
@@ -25,11 +27,16 @@ import com.myhuanxing.app.data.KEY_INJECTION_MODE
 import com.myhuanxing.app.data.KEY_PER_APP_PROFILES
 import com.myhuanxing.app.data.ScopeProfile
 import com.myhuanxing.app.data.ScopeProfiles
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.QualityValues
+import com.myhuanxing.app.data.QualityPreset
+import com.myhuanxing.app.data.QualityPresets
+import com.myhuanxing.app.data.SceneValues
 import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
+import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_LANGUAGE_TAG
 import com.myhuanxing.app.data.DEFAULT_MAP_ZOOM
@@ -370,6 +377,13 @@ class PreferencesRepository(context: Context) {
     fun getRandomizeRadiusFlow(): Flow<Double> = remoteFlow(KEY_RANDOMIZE_RADIUS, DEFAULT_RANDOMIZE_RADIUS) { readRemoteDouble(KEY_RANDOMIZE_RADIUS, DEFAULT_RANDOMIZE_RADIUS) }
     suspend fun saveRandomizeRadius(radius: Double) = editRemote { putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(radius)) }
     fun getRandomizeRadius(): Double = readRemoteDouble(KEY_RANDOMIZE_RADIUS, DEFAULT_RANDOMIZE_RADIUS)
+
+    fun getGpsNoiseFlow(): Flow<GpsNoise> = remoteFlow(KEY_GPS_NOISE, GpsNoise.OFF) {
+        GpsNoise.fromTag(it.getString(KEY_GPS_NOISE, DEFAULT_GPS_NOISE))
+    }
+    suspend fun saveGpsNoise(noise: GpsNoise) = editRemote { putString(KEY_GPS_NOISE, noise.tag) }
+    fun getGpsNoise(): GpsNoise =
+        GpsNoise.fromTag(remotePrefs()?.getString(KEY_GPS_NOISE, DEFAULT_GPS_NOISE))
     // endregion
 
     // region Vertical Accuracy (remote)
@@ -437,6 +451,46 @@ class PreferencesRepository(context: Context) {
         putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(v.randomizeRadius.toDouble()))
     }
 
+    /**
+     * Applies a one-tap scene preset. Values that belong to the remote (hook-side) preference
+     * group are written in a single transaction, and manager-only values in a single local
+     * transaction, so no consumer ever observes a half-applied scene.
+     */
+    fun applyScene(scene: SceneValues) {
+        editRemote {
+            putString(KEY_COORDINATE_SYSTEM, scene.coordinateTag)
+            putString(KEY_GPS_NOISE, scene.gpsNoise.tag)
+            putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, scene.hideFakeToast)
+            val q = QualityPresets.valuesFor(scene.quality)
+            putBoolean(KEY_USE_ACCURACY, q.useAccuracy)
+            putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(q.accuracy.toDouble()))
+            putBoolean(KEY_USE_VERTICAL_ACCURACY, q.useVerticalAccuracy)
+            putFloat(KEY_VERTICAL_ACCURACY, q.verticalAccuracy)
+            putBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, q.useMeanSeaLevelAccuracy)
+            putFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, q.meanSeaLevelAccuracy)
+            putBoolean(KEY_USE_SPEED_ACCURACY, q.useSpeedAccuracy)
+            putFloat(KEY_SPEED_ACCURACY, q.speedAccuracy)
+            putBoolean(KEY_USE_RANDOMIZE, q.useRandomize)
+            putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(q.randomizeRadius.toDouble()))
+        }
+        editLocal {
+            putString(KEY_RUNTIME_MODE, scene.runtimeMode)
+            putString(KEY_JOYSTICK_MODE, scene.joystickMode.name)
+            putString(KEY_JOYSTICK_SELECTED_PRESET, scene.joystickPreset.name)
+        }
+    }
+
+    /** Current scene-related values as a plain snapshot, used to detect the active scene. */
+    fun currentSceneValues(): SceneValues = SceneValues(
+        runtimeMode = getRuntimeMode(),
+        coordinateTag = getCoordinateSystem(),
+        quality = QualityPresets.detect(currentQualityValues()),
+        joystickMode = getJoystickSettings().mode,
+        joystickPreset = getJoystickSettings().selectedPreset,
+        hideFakeToast = getHideFakeLocationToast(),
+        gpsNoise = getGpsNoise(),
+    )
+
     /** Current quality fields as a plain snapshot, used to detect which preset is active. */
     fun currentQualityValues(): QualityValues = QualityValues(
         useAccuracy = getUseAccuracy(),
@@ -476,6 +530,22 @@ class PreferencesRepository(context: Context) {
     fun getHideFakeLocationToastFlow(): Flow<Boolean> = remoteFlow(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) { it.getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) }
     suspend fun saveHideFakeLocationToast(hideFakeLocationToast: Boolean) = editRemote { putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, hideFakeLocationToast) }
     fun getHideFakeLocationToast(): Boolean = remotePrefs()?.getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST) ?: DEFAULT_HIDE_FAKE_LOCATION_TOAST
+
+    /**
+     * v2.4.0 made the activation toast opt-in. Existing installs carried an explicit `false`
+     * from the old default, so migrate that value once to `true`; a fresh install has no key
+     * and already uses the quiet default.
+     */
+    fun migrateLegacyToastPreference() {
+        if (localPrefs.getInt(KEY_PREF_MIGRATION_VERSION, 0) >= 1) return
+        val remote = remotePrefs()
+        if (remote != null && remote.contains(KEY_HIDE_FAKE_LOCATION_TOAST) &&
+            !remote.getBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, DEFAULT_HIDE_FAKE_LOCATION_TOAST)
+        ) {
+            editRemote { putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, true) }
+        }
+        editLocal { putInt(KEY_PREF_MIGRATION_VERSION, 1) }
+    }
     // endregion
 
     // region Wi-Fi identity (remote)

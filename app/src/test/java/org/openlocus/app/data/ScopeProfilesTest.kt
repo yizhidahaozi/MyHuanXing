@@ -22,13 +22,14 @@ class ScopeProfilesTest {
     @Test
     fun encodeThenParsePreservesOverrides() {
         val original = mapOf(
-            "com.example.maps" to ScopeProfile(coordinateSystem = "GCJ02", useRandomize = true),
+            "com.example.maps" to ScopeProfile(coordinateSystem = "GCJ02", useRandomize = true, gpsNoise = GpsNoise.LOW.tag),
             "com.example.other" to ScopeProfile(coordinateSystem = "BD09", randomizeRadius = 25.0),
         )
         val parsed = ScopeProfiles.parse(ScopeProfiles.encode(original))
         assertEquals(2, parsed.size)
         assertEquals("GCJ02", parsed["com.example.maps"]?.coordinateSystem)
         assertEquals(true, parsed["com.example.maps"]?.useRandomize)
+        assertEquals(GpsNoise.LOW.tag, parsed["com.example.maps"]?.gpsNoise)
         assertEquals(25.0, parsed["com.example.other"]?.randomizeRadius ?: 0.0, 0.0)
     }
 
@@ -70,6 +71,23 @@ class ScopeProfilesTest {
             50.0,
             ScopeProfiles.randomizeRadiusFor(profiles, "com.example.maps", 50.0),
             0.0,
+        )
+    }
+
+    @Test
+    fun perAppGpsNoiseOverridesGlobal() {
+        val profiles = mapOf("com.example.maps" to ScopeProfile(gpsNoise = GpsNoise.HIGH.tag))
+        assertEquals(
+            GpsNoise.HIGH.tag,
+            ScopeProfiles.gpsNoiseFor(profiles, "com.example.maps", GpsNoise.OFF.tag),
+        )
+        assertEquals(
+            GpsNoise.OFF.tag,
+            ScopeProfiles.gpsNoiseFor(profiles, "com.example.other", GpsNoise.OFF.tag),
+        )
+        assertEquals(
+            GpsNoise.OFF.tag,
+            ScopeProfiles.gpsNoiseFor(profiles, null, GpsNoise.OFF.tag),
         )
     }
 

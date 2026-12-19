@@ -8,6 +8,7 @@ sealed class Screen(val route: String) {
     object Modes : Screen("modes")
     object Permissions : Screen("permissions")
     object ScopeConfig : Screen("scope_config")
+    object Scenes : Screen("scenes")
     object Settings : Screen("settings")
     object TargetApps : Screen("target_apps")
 }

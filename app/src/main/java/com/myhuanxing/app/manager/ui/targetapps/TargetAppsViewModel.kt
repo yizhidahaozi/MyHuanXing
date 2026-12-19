@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.myhuanxing.app.data.MANAGER_APP_PACKAGE_NAME
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
+import com.myhuanxing.app.manager.mock.RootModeHelper
 import io.github.libxposed.service.XposedService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -119,6 +120,18 @@ sealed interface TargetAppsEvent {
 
     /** Emitted when a relaunch is attempted but root access is not available. */
     data object RootRequired : TargetAppsEvent
+
+    /**
+     * Emitted after an app is first added to the scope and force-stopped once via root,
+     * so the newly granted scope takes effect on its next launch without a manual restart.
+     */
+    data class AutoForceStopped(val appLabel: String) : TargetAppsEvent
+
+    /**
+     * Emitted when the one-shot force-stop after adding a target could not run.
+     * Spoofing still works after the next natural app restart; this is informational.
+     */
+    data class AutoForceStopSkipped(val appLabel: String, val reason: String) : TargetAppsEvent
 }
 
 /**
@@ -240,15 +253,13 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             // Probing su both verifies root and triggers the manager's grant prompt if it was
             // never requested before. A denied prompt / missing su binary returns false.
-            val hasRoot = withContext(Dispatchers.IO) { hasRootAccess() }
-            if (!hasRoot) {
+            if (!RootModeHelper.hasRoot()) {
                 setRelaunching(packageName, false)
                 _events.trySend(TargetAppsEvent.RootRequired)
                 return@launch
             }
 
-            val killed = withContext(Dispatchers.IO) { runAsRoot("am force-stop $packageName") }
-            if (!killed) {
+            if (RootModeHelper.forceStop(packageName) != null) {
                 setRelaunching(packageName, false)
                 _events.trySend(TargetAppsEvent.RelaunchFailed(label))
                 return@launch
@@ -266,22 +277,6 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    /** Verifies (and, on first use, requests) root by running `su -c id` and checking for uid=0. */
-    private fun hasRootAccess(): Boolean = try {
-        val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
-        val output = process.inputStream.bufferedReader().use { it.readText() }
-        process.waitFor() == 0 && output.contains("uid=0")
-    } catch (e: Exception) {
-        false
-    }
-
-    /** Executes [command] via `su -c` and returns `true` if the process exits with code 0. */
-    private fun runAsRoot(command: String): Boolean = try {
-        Runtime.getRuntime().exec(arrayOf("su", "-c", command)).waitFor() == 0
-    } catch (e: Exception) {
-        false
-    }
-
     /**
      * Issues a [XposedService.requestScope] for [packageName] and marks it as pending.
      *
@@ -296,6 +291,7 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
                 viewModelScope.launch {
                     setPending(packageName, false)
                     refreshScope()
+                    forceStopOnFirstAdd(packageName)
                 }
             }
 
@@ -314,6 +310,27 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
                 setPending(packageName, false)
                 _events.trySend(TargetAppsEvent.ScopeRequestFailed(e.message ?: e.toString()))
             }
+        }
+    }
+
+    /**
+     * Passive update: force-stop the target once right after it is added to the scope so the
+     * next launch picks up the module without the user having to restart it manually.
+     *
+     * This is best-effort. Without root the app will still be spoofed after its next natural
+     * restart; the UI is told why the one-shot stop was skipped.
+     */
+    private suspend fun forceStopOnFirstAdd(packageName: String) {
+        val label = _uiState.value.apps.firstOrNull { it.packageName == packageName }?.label ?: packageName
+        if (!RootModeHelper.hasRoot()) {
+            _events.trySend(TargetAppsEvent.AutoForceStopSkipped(label, "root"))
+            return
+        }
+        val error = RootModeHelper.forceStop(packageName)
+        if (error == null) {
+            _events.trySend(TargetAppsEvent.AutoForceStopped(label))
+        } else {
+            _events.trySend(TargetAppsEvent.AutoForceStopSkipped(label, error))
         }
     }
 

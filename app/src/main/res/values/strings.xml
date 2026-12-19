@@ -141,7 +141,7 @@
     <string name="setting_randomize_description">Randomly places your location within the specified radius</string>
     <string name="setting_randomize_radius_label">Randomization Radius</string>
     <string name="setting_gps_noise_title">GPS Noise</string>
-    <string name="setting_gps_noise_description">Adds stationary GPS noise around the selected location</string>
+    <string name="setting_gps_noise_description">Adds a tiny per-fix jitter around the selected point to simulate real GNSS noise. Off by default so precision is preserved.</string>
     <string name="setting_horizontal_accuracy_title">Custom Horizontal Accuracy</string>
     <string name="setting_horizontal_accuracy_description">Sets the horizontal accuracy of your location</string>
     <string name="setting_horizontal_accuracy_label">Horizontal Accuracy</string>
@@ -165,6 +165,7 @@
     <string name="setting_speed_accuracy_label">Speed Accuracy</string>
 
     <string name="setting_joystick_constant_mode_title">Constant speed</string>
+    <string name="setting_joystick_dynamic_mode_title">Dynamic speed</string>
     <string name="setting_joystick_constant_mode_description">On: the joystick moves at the selected speed preset (Walk, Run, Bike or Drive) and only steers the direction. Off (Dynamic): speed follows how far the stick is pushed, up to the max speed</string>
     <string name="setting_joystick_preset_title">Speed preset</string>
     <string name="setting_joystick_preset_description">Which preset speed the joystick moves at in Constant speed mode</string>
@@ -184,6 +185,7 @@
     <string name="setting_joystick_drive_description">Speed used by the Drive preset in Constant mode</string>
     <string name="setting_joystick_drive_label">Drive</string>
 
+    <string name="gps_noise_off">Off</string>
     <string name="gps_noise_low">Low</string>
     <string name="gps_noise_normal">Normal</string>
     <string name="gps_noise_high">High</string>
@@ -253,6 +255,8 @@
     <string name="target_apps_relaunching">Relaunching %1$s…</string>
     <string name="target_apps_relaunch_failed">Couldn\'t relaunch %1$s. Is root granted?</string>
     <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
+    <string name="target_apps_auto_stopped">%1$s was force-stopped once; it will load the module on next launch</string>
+    <string name="target_apps_auto_stop_skipped">Could not force-stop %1$s (%2$s). It will still be spoofed after its next restart</string>
 
     <string name="permissions_activity_error">Error: Unable to access activity.</string>
     <string name="permissions_required">Permissions are required to use this app</string>
@@ -361,6 +365,14 @@
     <string name="favorites_route_points">%1$d points</string>
     <string name="favorites_route_rename_title">Rename route</string>
     <string name="route_follow_roads">Follow roads</string>
+    <string name="route_points_chip">Points</string>
+    <string name="route_points_count">Points · %1$d</string>
+    <string name="route_card_title">Route simulation</string>
+    <string name="route_stat_points">Waypoints</string>
+    <string name="route_stat_distance">Distance</string>
+    <string name="route_stat_duration">Est. time</string>
+    <string name="route_empty_title">No waypoints yet</string>
+    <string name="route_empty_body">Tap the map to add at least 2 points and build a road-following route</string>
     <string name="route_path_label">Path</string>
     <string name="route_path_straight">Straight</string>
     <string name="route_profile_label">Travel by</string>
@@ -427,6 +439,18 @@
     <string name="screen_modes">Runtime modes</string>
     <string name="mode_free_banner">Fully free. No account, no membership, no subscription.</string>
     <string name="mode_free_banner_desc">Every feature is available out of the box. There is no login, activation, trial or entitlement check anywhere in this app.</string>
+    <!-- Mode screen: live status overview and mode badges -->
+    <string name="mode_status_title">Current status</string>
+    <string name="mode_status_module">Module</string>
+    <string name="mode_status_scope">Scope apps</string>
+    <string name="mode_status_point">Target point</string>
+    <string name="mode_status_on">Ready</string>
+    <string name="mode_status_off">Not ready</string>
+    <string name="mode_status_open_diag">View diagnostics</string>
+    <string name="mode_badge_recommended">Recommended</string>
+    <string name="mode_badge_root">Needs Root</string>
+    <string name="mode_badge_no_root">No Root</string>
+    <string name="mode_badge_advanced">Advanced</string>
     <string name="mode_section_mode">Running mode</string>
     <string name="mode_xposed_title">Hook mode</string>
     <string name="mode_xposed_desc">Default. Requires Root + LSPosed. Enable the module in LSPosed and pick only the apps you need to test.</string>
@@ -441,7 +465,7 @@
     <string name="mode_root_grant_failed">Could not grant the app-op with su: %1$s</string>
     <string name="mode_section_start">Start / stop</string>
     <string name="mode_hook_hint">Hook and System modes run inside LSPosed: enable the module there, keep the scope minimal, then pick a location on the map and start simulating.</string>
-    <string name="mode_root_hint">ROOT mode grants the app-op on-device over su. Android still marks the location as mocked; keep the app in the foreground for stable injection.</string>
+    <string name="mode_root_hint">ROOT mode grants the app-op on-device over su. Android still marks the location as mocked, so some apps may show a Fake Location warning; this mode cannot hide that flag. Use Hook mode with mock-flag masking if you need it hidden. Keep the app in the foreground for stable injection.</string>
     <string name="mode_open_scope_config">Per-app scope config →</string>
     <string name="scope_injection_recommended">Recommended</string>
     <string name="mode_section_coordinate">Coordinate system</string>
@@ -454,6 +478,12 @@
     <string name="mode_mock_adb_hint">If it fails, grant the app-op first: adb shell appops set com.myhuanxing.app android:mock_location allow</string>
     <string name="mode_status_no_point">Pick a location on the map first.</string>
     <string name="mode_note_restart">Only one mode should be active at a time. Restart the target app (or the device) after switching.</string>
+    <string name="mode_guide_title">Quick guide</string>
+    <string name="mode_guide_hook">Hook: runs inside the selected target apps. Use it for per-app scope, Wi-Fi identity, GNSS simulation and hiding the mock flag.</string>
+    <string name="mode_guide_system">System: also hooks system_server and the phone process. Use it only when an app cross-checks location with cell/Wi-Fi or fused location; needs a reboot.</string>
+    <string name="mode_guide_developer">Developer: no root/LSPosed, uses Android test provider. The system still marks the fix as mocked.</string>
+    <string name="mode_guide_root">ROOT: grants mock-location over su without LSPosed. System still marks the fix as mocked; cannot hide the warning.</string>
+    <string name="mode_guide_toast">The "Fake Location Is Active!" toast is opt-in and off by default. ROOT/Developer warnings come from the Android system, not this toast.</string>
     <string name="mode_coordinate_auto">Auto (recommended)</string>
     <string name="mode_coordinate_wgs84">WGS-84 (global)</string>
     <string name="mode_coordinate_gcj02">GCJ-02 (Mars)</string>
@@ -477,6 +507,7 @@
     <string name="scope_coordinate_follow">Follow global (%1$s)</string>
     <string name="scope_coordinate_label">Coordinate system</string>
     <string name="scope_randomize_label">Random offset</string>
+    <string name="scope_noise_label">GPS noise</string>
     <string name="scope_randomize_on">On</string>
     <string name="scope_randomize_off">Off</string>
     <!-- My幻行: in-app update -->
@@ -596,5 +627,44 @@
     <string name="diag_quality_note">These fields do not change your coordinates. Some apps detect mock locations by checking for altitude 0 / vertical accuracy -1, a missing mock flag, or a perfectly static fix.</string>
     <string name="tip_quality_title">Improve location realism</string>
     <string name="tip_quality_body">In Settings → Location, apply the Balanced or Realistic preset so the injected fix reports accuracy/altitude metadata instead of an all-zero signature.</string>
+    <string name="diag_action_hint">Tap to open the relevant setting</string>
+    <string name="diag_compat_title">Compatibility quick guide</string>
+    <string name="diag_compat_subtitle">How to configure popular apps — tap to expand</string>
+    <string name="diag_compat_general">WeChat / DingTalk / everyday apps</string>
+    <string name="diag_compat_general_body">Hook mode + Auto coordinate system. Tick the target app in LSPosed, then force-stop and reopen it once.</string>
+    <string name="diag_compat_maps">AMap / Baidu / Tencent Maps</string>
+    <string name="diag_compat_maps_body">Keep Auto coordinates so the SDK converts to its own datum. Do not feed raw GCJ-02 or the fix will drift ~500 m.</string>
+    <string name="diag_compat_gms">Apps using Google Fused Location</string>
+    <string name="diag_compat_gms_body">Add com.google.android.gms to scope, or enable System Hook and add system to scope.</string>
+    <string name="diag_compat_bounce">Fix jumps to fake then snaps back</string>
+    <string name="diag_compat_bounce_body">The app cross-checks raw GNSS / Wi-Fi / cell data. Try two-stage injection or System Hook.</string>
+    <string name="diag_compat_limit">No universal compatibility</string>
+    <string name="diag_compat_limit_body">Attendance, financial risk control and game anti-cheat use multi-source checks. This tool cannot guarantee those, and does not spoof Wi-Fi / cell / IP / sensors.</string>
+    <string name="tile_label">Location spoof</string>
+    <string name="tile_label_active">Spoofing</string>
+    <string name="tile_cd">Tap to start location spoofing</string>
+    <string name="tile_cd_active">Tap to stop location spoofing</string>
+
+    <!-- Scene presets -->
+    <string name="screen_scenes">Scene presets</string>
+    <string name="scenes_intro_title">One tap, ready to go</string>
+    <string name="scenes_intro_body">Scenes bundle the mode, coordinate policy, location quality and joystick feel for a common use case. Applying one never moves your marker or starts spoofing.</string>
+    <string name="scene_commute">Daily commute</string>
+    <string name="scene_commute_desc">Hook mode with balanced metadata and a gentle walking pace. Best for everyday check-in apps.</string>
+    <string name="scene_outdoor">Outdoor exercise</string>
+    <string name="scene_outdoor_desc">Realistic fix metadata with a steady running cadence for fitness and route tracking.</string>
+    <string name="scene_driving">Driving navigation</string>
+    <string name="scene_driving_desc">Realistic fix metadata with constant driving-speed motion for map navigation.</string>
+    <string name="scene_compatibility">Max compatibility</string>
+    <string name="scene_compatibility_desc">Developer / ROOT test provider with minimal metadata — no LSPosed required, widest app support.</string>
+    <string name="scene_custom">Custom</string>
+    <string name="scene_apply">Apply</string>
+    <string name="scene_applied">Applied</string>
+    <string name="scene_current">Current</string>
+    <string name="scene_toast_applied">Applied scene: %1$s</string>
+    <string name="scene_detail_mode">Mode</string>
+    <string name="scene_detail_quality">Quality</string>
+    <string name="scene_detail_motion">Motion</string>
+    <string name="scene_detail_coordinate">Coordinates</string>
 
 </resources>

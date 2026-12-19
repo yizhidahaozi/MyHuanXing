@@ -33,6 +33,8 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
 
     override fun onServiceBind(service: XposedService) {
         _serviceState.value = service
+        // Remote preferences are only writable once the Xposed service is bound.
+        PreferencesRepository(this@App).migrateLegacyToastPreference()
         startOrbitRefresh()
     }
 

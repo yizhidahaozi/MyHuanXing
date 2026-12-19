@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Log
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.data.backup.SettingsBackupManager
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.QualityPreset
 import com.myhuanxing.app.data.QualityPresets
 import com.myhuanxing.app.data.QualityValues
@@ -29,6 +30,7 @@ import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
+import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_MAX_SPEED
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_PRESET_BIKE
@@ -238,6 +240,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferencesRepository.getRandomizeRadiusFlow(),
         preferencesRepository::saveRandomizeRadius
     )
+    private val _gpsNoise = Preference(
+        GpsNoise.OFF,
+        preferencesRepository.getGpsNoiseFlow(),
+        preferencesRepository::saveGpsNoise
+    )
     private val _useVerticalAccuracy = Preference(
         DEFAULT_USE_VERTICAL_ACCURACY,
         preferencesRepository.getUseVerticalAccuracyFlow(),
@@ -445,6 +452,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             useVerticalAccuracy = useVert,
         )
     }
+        .combine(_gpsNoise.state)                { s, v -> s.copy(gpsNoise = v) }
         .combine(_verticalAccuracy.state)        { s, v -> s.copy(verticalAccuracy = v) }
         .combine(_useAltitude.state)             { s, v -> s.copy(useAltitude = v) }
         .combine(_altitude.state)                { s, v -> s.copy(altitude = v.toFloat()) }
@@ -525,6 +533,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * @param value Radius in metres. Only applied when [SettingsUiState.useRandomize] is `true`.
      */
     fun setRandomizeRadius(value: Double) = _randomizeRadius.set(value)
+
+    /** Sets the per-fix GNSS noise level; [GpsNoise.OFF] keeps the picked coordinate exact. */
+    fun setGpsNoise(value: GpsNoise) = _gpsNoise.set(value)
 
     /**
      * Enables or disables custom vertical accuracy reporting.
@@ -766,6 +777,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         // Reset every numeric value.
         NumericSetting.entries.forEach(::resetNumeric)
         // Reset plain switches and Wi-Fi identity (enable flag + values).
+        setGpsNoise(GpsNoise.fromTag(DEFAULT_GPS_NOISE))
         setHideFakeLocationToast(DEFAULT_HIDE_FAKE_LOCATION_TOAST)
         setEnableWifiIdentity(DEFAULT_ENABLE_WIFI_IDENTITY)
         resetWifiSsid()
@@ -854,6 +866,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             spoofing = SpoofingBackup(
                 useRandomize = ui.useRandomize,
                 randomizeRadius = ui.randomizeRadius.toDouble(),
+                gpsNoise = ui.gpsNoise.tag,
                 useAccuracy = ui.useAccuracy,
                 accuracy = ui.accuracy.toDouble(),
                 useAltitude = ui.useAltitude,

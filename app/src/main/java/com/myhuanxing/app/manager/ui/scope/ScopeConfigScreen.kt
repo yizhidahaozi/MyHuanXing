@@ -3,19 +3,25 @@ package com.myhuanxing.app.manager.ui.scope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -29,7 +35,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -38,11 +46,13 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.data.DEFAULT_COORDINATE_SYSTEM
 import com.myhuanxing.app.data.DEFAULT_INJECTION_MODE
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.INJECTION_CLASSIC
 import com.myhuanxing.app.data.INJECTION_FAST
 import com.myhuanxing.app.data.INJECTION_TWO_STAGE
 import com.myhuanxing.app.data.ScopeProfile
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.ui.theme.brandGradient
 
 /**
  * Per-app LSPosed scope configuration.
@@ -76,23 +86,44 @@ fun ScopeConfigScreen(navController: NavController) {
         true to stringResource(R.string.scope_randomize_on),
         false to stringResource(R.string.scope_randomize_off),
     )
+    val noiseOptions = listOf(
+        null to followGlobal,
+        GpsNoise.OFF.tag to stringResource(R.string.gps_noise_off),
+        GpsNoise.LOW.tag to stringResource(R.string.gps_noise_low),
+        GpsNoise.NORMAL.tag to stringResource(R.string.gps_noise_normal),
+        GpsNoise.HIGH.tag to stringResource(R.string.gps_noise_high),
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .brandGradient()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { navController.popBackStack() }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
             Text(
                 text = stringResource(R.string.screen_scope_config),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { navController.popBackStack() }) {
-                Text(stringResource(R.string.cd_back))
-            }
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -144,6 +175,7 @@ fun ScopeConfigScreen(navController: NavController) {
                     profile = profiles[pkg],
                     coordinateOptions = coordinateOptions,
                     randomizeOptions = randomizeOptions,
+                    noiseOptions = noiseOptions,
                     onCoordinate = { tag ->
                         scope.launch {
                             val updated = (profiles[pkg] ?: ScopeProfile()).copy(coordinateSystem = tag)
@@ -156,6 +188,12 @@ fun ScopeConfigScreen(navController: NavController) {
                             repository.saveScopeProfile(pkg, updated.takeUnless { it.isEmpty() })
                         }
                     },
+                    onNoise = { tag ->
+                        scope.launch {
+                            val updated = (profiles[pkg] ?: ScopeProfile()).copy(gpsNoise = tag)
+                            repository.saveScopeProfile(pkg, updated.takeUnless { it.isEmpty() })
+                        }
+                    },
                 )
             }
         }
@@ -165,7 +203,7 @@ fun ScopeConfigScreen(navController: NavController) {
 
 /** A profile with no overrides behaves exactly like the global setting, so it can be dropped. */
 private fun ScopeProfile.isEmpty(): Boolean =
-    coordinateSystem == null && useRandomize == null && randomizeRadius == null
+    coordinateSystem == null && useRandomize == null && randomizeRadius == null && gpsNoise == null
 
 @Suppress("DEPRECATION")
 @Composable
@@ -174,8 +212,10 @@ private fun AppProfileCard(
     profile: ScopeProfile?,
     coordinateOptions: List<Pair<String?, String>>,
     randomizeOptions: List<Pair<Boolean?, String>>,
+    noiseOptions: List<Pair<String?, String>>,
     onCoordinate: (String?) -> Unit,
     onRandomize: (Boolean?) -> Unit,
+    onNoise: (String?) -> Unit,
 ) {
     val context = LocalContext.current
     val label = remember(packageName) {
@@ -218,6 +258,19 @@ private fun AppProfileCard(
                     selectedLabel = randomizeOptions.firstOrNull { it.first == profile?.useRandomize }?.second
                         ?: randomizeOptions.first().second,
                     onSelect = onRandomize,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.scope_noise_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                OptionMenu(
+                    options = noiseOptions,
+                    selectedLabel = noiseOptions.firstOrNull { it.first == profile?.gpsNoise }?.second
+                        ?: noiseOptions.first().second,
+                    onSelect = onNoise,
                 )
             }
         }

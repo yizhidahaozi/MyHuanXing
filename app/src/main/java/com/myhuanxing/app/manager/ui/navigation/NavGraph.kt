@@ -28,6 +28,7 @@ import com.myhuanxing.app.manager.ui.map.route.RouteEditorViewModel
 import com.myhuanxing.app.manager.ui.map.search.AddressSearchViewModel
 import com.myhuanxing.app.manager.ui.mode.ModeScreen
 import com.myhuanxing.app.manager.ui.permissions.PermissionsScreen
+import com.myhuanxing.app.manager.ui.scenes.ScenesScreen
 import com.myhuanxing.app.manager.ui.scope.ScopeConfigScreen
 import com.myhuanxing.app.manager.ui.settings.SettingsScreen
 import com.myhuanxing.app.manager.ui.targetapps.TargetAppsScreen
@@ -108,6 +109,9 @@ fun AppNavGraph(
         }
         composable(route = Screen.ScopeConfig.route) {
             ScopeConfigScreen(navController = navController)
+        }
+        composable(route = Screen.Scenes.route) {
+            ScenesScreen(navController = navController)
         }
         composable(route = Screen.Settings.route) {
             SettingsScreen(navController = navController)

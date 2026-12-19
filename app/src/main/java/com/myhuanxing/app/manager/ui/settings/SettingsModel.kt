@@ -9,6 +9,7 @@ import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.DEFAULT_GEOCODING_SERVER_URL
+import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_HIDE_FAKE_LOCATION_TOAST
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_MAX_SPEED
 import com.myhuanxing.app.data.DEFAULT_JOYSTICK_PRESET_BIKE
@@ -23,6 +24,7 @@ import com.myhuanxing.app.data.DEFAULT_ROUTING_SERVER_URL
 import com.myhuanxing.app.data.DEFAULT_SPEED
 import com.myhuanxing.app.data.DEFAULT_SPEED_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_THEME_OPTION
+import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.DEFAULT_USE_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_USE_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_USE_MEAN_SEA_LEVEL
@@ -205,6 +207,7 @@ enum class NumericSetting(
  */
 object SettingKeys {
     const val HIDE_TOAST = "hide_toast"
+    const val GPS_NOISE = "gps_noise"
     const val JOYSTICK_CONSTANT_MODE = "joystick_constant_mode"
     const val JOYSTICK_PRESET = "joystick_preset"
     const val SYSTEM_HOOKS = "system_hooks"
@@ -402,6 +405,16 @@ sealed interface SettingEntry {
         override val titleRes: Int get() = R.string.setting_quality_preset_title
         override val descriptionRes: Int get() = R.string.setting_quality_preset_description
     }
+
+    /** GPS measurement noise level. Off keeps the selected coordinate untouched. */
+    data class GpsNoiseChoice(
+        val selected: GpsNoise,
+        val onSelected: (GpsNoise) -> Unit
+    ) : SettingEntry {
+        override val key: String get() = SettingKeys.GPS_NOISE
+        override val titleRes: Int get() = R.string.setting_gps_noise_title
+        override val descriptionRes: Int get() = R.string.setting_gps_noise_description
+    }
 }
 
 /** Short display name of a joystick speed preset. */
@@ -422,6 +435,16 @@ val QualityPreset.labelRes: Int
         QualityPreset.BALANCED -> R.string.setting_quality_balanced
         QualityPreset.REALISTIC -> R.string.setting_quality_realistic
         QualityPreset.CUSTOM -> R.string.setting_quality_custom
+    }
+
+/** Short display name of a GPS noise level. */
+@get:StringRes
+val GpsNoise.labelRes: Int
+    get() = when (this) {
+        GpsNoise.OFF -> R.string.gps_noise_off
+        GpsNoise.LOW -> R.string.gps_noise_low
+        GpsNoise.NORMAL -> R.string.gps_noise_normal
+        GpsNoise.HIGH -> R.string.gps_noise_high
     }
 
 /** Display name of a map renderer. */
@@ -446,6 +469,7 @@ data class SettingsUiState(
     // Location
     val useRandomize: Boolean = DEFAULT_USE_RANDOMIZE,
     val randomizeRadius: Float = DEFAULT_RANDOMIZE_RADIUS.toFloat(),
+    val gpsNoise: GpsNoise = GpsNoise.fromTag(DEFAULT_GPS_NOISE),
     val useAccuracy: Boolean = DEFAULT_USE_ACCURACY,
     val accuracy: Float = DEFAULT_ACCURACY.toFloat(),
     val useVerticalAccuracy: Boolean = DEFAULT_USE_VERTICAL_ACCURACY,
