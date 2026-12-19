@@ -563,4 +563,33 @@
     <string name="tip_amap_body">如需搜索中文小区/地标，可在设置中填写自己的高德 Web 服务 Key；不填也能用，会回退到 Photon。</string>
     <string name="tip_all_good">未发现明显问题。若目标 App 仍不生效，请强制停止并重新打开目标 App。</string>
 
+    <!-- 位置质量预设 -->
+    <string name="setting_quality_preset_title">位置质量预设</string>
+    <string name="setting_quality_preset_description">一键调整每次模拟位置所携带的精度、海拔与运动元数据。越拟真，个别严格应用的兼容性可能越低。</string>
+    <string name="setting_quality_eco">省电</string>
+    <string name="setting_quality_balanced">均衡</string>
+    <string name="setting_quality_realistic">拟真</string>
+    <string name="setting_quality_custom">自定义</string>
+
+    <!-- 诊断：位置质量自检 -->
+    <string name="diag_section_quality">位置质量自检</string>
+    <string name="diag_quality_score">拟真度</string>
+    <string name="diag_quality_accuracy">水平精度</string>
+    <string name="diag_quality_vertical">垂直精度</string>
+    <string name="diag_quality_altitude">海拔高度</string>
+    <string name="diag_quality_speed">速度精度</string>
+    <string name="diag_quality_jitter">自然抖动</string>
+    <string name="diag_quality_mask">模拟标记隐藏</string>
+    <string name="diag_quality_gnss">GNSS/NMEA 模拟</string>
+    <string name="diag_quality_set">已设置</string>
+    <string name="diag_quality_unset">未设置</string>
+    <string name="diag_quality_on">开启</string>
+    <string name="diag_quality_off">关闭</string>
+    <string name="diag_quality_score_good">覆盖较全 — 大部分元数据字段都已上报</string>
+    <string name="diag_quality_score_mid">基础 — 多数应用够用，部分字段未设置</string>
+    <string name="diag_quality_score_low">最简 — 仅注入经纬度</string>
+    <string name="diag_quality_note">这些字段不会改变你的坐标。部分应用会通过「海拔为 0、垂直精度为 -1」「缺少模拟标记」或「位置完全静止」等特征来识别模拟定位。</string>
+    <string name="tip_quality_title">提升位置拟真度</string>
+    <string name="tip_quality_body">到「设置 → 位置」应用「均衡」或「拟真」预设，让注入的位置上报精度/海拔等元数据，而不是全零特征。</string>
+
 </resources>

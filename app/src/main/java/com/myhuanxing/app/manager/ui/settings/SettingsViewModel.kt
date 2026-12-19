@@ -7,6 +7,9 @@ import android.net.Uri
 import android.util.Log
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.data.backup.SettingsBackupManager
+import com.myhuanxing.app.data.QualityPreset
+import com.myhuanxing.app.data.QualityPresets
+import com.myhuanxing.app.data.QualityValues
 import com.myhuanxing.app.data.model.AppearanceBackup
 import com.myhuanxing.app.data.model.JoystickBackup
 import com.myhuanxing.app.data.model.JoystickMode
@@ -468,6 +471,21 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .combine(_mapRenderer.state)             { s, v -> s.copy(mapRenderer = v) }
         .combine(_mapStyleUrl.state)             { s, v -> s.copy(mapStyleUrl = v) }
         .combine(_mapSource.state)               { s, v -> s.copy(mapSource = v) }
+        .map { s ->
+            val values = QualityValues(
+                useAccuracy = s.useAccuracy,
+                accuracy = s.accuracy,
+                useVerticalAccuracy = s.useVerticalAccuracy,
+                verticalAccuracy = s.verticalAccuracy,
+                useMeanSeaLevelAccuracy = s.useMeanSeaLevelAccuracy,
+                meanSeaLevelAccuracy = s.meanSeaLevelAccuracy,
+                useSpeedAccuracy = s.useSpeedAccuracy,
+                speedAccuracy = s.speedAccuracy,
+                useRandomize = s.useRandomize,
+                randomizeRadius = s.randomizeRadius,
+            )
+            s.copy(qualityPreset = QualityPresets.detect(values))
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
     // ---- Setters -----------------------------------------------------------------------------
@@ -567,6 +585,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * @param value Accuracy in metres per second. Only applied when [SettingsUiState.useSpeedAccuracy] is `true`.
      */
     fun setSpeedAccuracy(value: Float) = _speedAccuracy.set(value)
+
+    /**
+     * Applies a one-tap [QualityPreset]. All quality fields are written in a single remote
+     * preferences transaction; the individual Preference flows below observe the changes and
+     * refresh [uiState], which in turn re-detects the active preset.
+     */
+    fun applyQualityPreset(preset: QualityPreset) {
+        if (preset == QualityPreset.CUSTOM) return
+        preferencesRepository.applyQualityValues(QualityPresets.valuesFor(preset))
+    }
 
     /**
      * Suppresses or restores the per-fix toast shown by the Xposed hook.

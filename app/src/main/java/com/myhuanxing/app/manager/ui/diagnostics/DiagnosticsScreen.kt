@@ -171,6 +171,9 @@ fun DiagnosticsScreen(
                 ),
             ))
 
+            SectionLabel(stringResource(R.string.diag_section_quality))
+            QualityCard(state)
+
             SectionLabel(stringResource(R.string.diag_section_config))
             StatusCard(listOf(
                 DiagnosticItem(
@@ -222,6 +225,104 @@ fun DiagnosticsScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
+
+/**
+ * Location-quality self-check: shows the metadata fields an app could inspect to flag a mock
+ * fix. The realism tier is derived from how many of these are populated; a note explains that
+ * none of them change the actual coordinates.
+ */
+@Composable
+private fun QualityCard(state: DiagnosticsUiState) {
+    val scoreContainer = when (state.realismTier) {
+        2 -> MaterialTheme.colorScheme.primaryContainer
+        1 -> Color(0xFFFFF3D6)
+        else -> MaterialTheme.colorScheme.errorContainer
+    }
+    val scoreContent = when (state.realismTier) {
+        2 -> MaterialTheme.colorScheme.onPrimaryContainer
+        1 -> Color(0xFF6B4E00)
+        else -> MaterialTheme.colorScheme.onErrorContainer
+    }
+    val scoreText = stringResource(
+        when (state.realismTier) {
+            2 -> R.string.diag_quality_score_good
+            1 -> R.string.diag_quality_score_mid
+            else -> R.string.diag_quality_score_low
+        }
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = scoreContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${state.realismSignals}/7",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = scoreContent
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column {
+                Text(
+                    text = stringResource(R.string.diag_quality_score),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scoreContent
+                )
+                Text(scoreText, style = MaterialTheme.typography.bodySmall, color = scoreContent)
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    @Composable fun setLabel(on: Boolean) = stringResource(if (on) R.string.diag_quality_set else R.string.diag_quality_unset)
+    @Composable fun onLabel(on: Boolean) = stringResource(if (on) R.string.diag_quality_on else R.string.diag_quality_off)
+
+    StatusCard(listOf(
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_accuracy), setLabel(state.useAccuracy),
+            if (state.useAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_vertical), setLabel(state.useVerticalAccuracy),
+            if (state.useVerticalAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_altitude), setLabel(state.useAltitude),
+            if (state.useAltitude) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_speed), setLabel(state.useSpeedAccuracy),
+            if (state.useSpeedAccuracy) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_jitter), onLabel(state.useRandomize),
+            if (state.useRandomize) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_mask), onLabel(state.mockMask),
+            if (state.mockMask) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+        ),
+        DiagnosticItem(
+            stringResource(R.string.diag_quality_gnss), onLabel(state.gnssAvailable),
+            if (state.gnssAvailable) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO
+        ),
+    ))
+
+    Text(
+        text = stringResource(R.string.diag_quality_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+    )
 }
 
 /** Overall pass/attention banner driven by the most important signals. */
@@ -360,6 +461,9 @@ private fun TipsCard(state: DiagnosticsUiState, context: android.content.Context
     }
     if (!state.amapKeyConfigured) {
         tips += stringResource(R.string.tip_amap_title) to stringResource(R.string.tip_amap_body)
+    }
+    if (state.realismTier == 0) {
+        tips += stringResource(R.string.tip_quality_title) to stringResource(R.string.tip_quality_body)
     }
 
     Card(

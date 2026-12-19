@@ -58,6 +58,13 @@ data class DiagnosticsUiState(
     val wifiIdentity: Boolean = false,
     val mockMask: Boolean = false,
     val amapKeyConfigured: Boolean = false,
+    // Location quality self-check fields
+    val useAccuracy: Boolean = false,
+    val useVerticalAccuracy: Boolean = false,
+    val useAltitude: Boolean = false,
+    val useSpeedAccuracy: Boolean = false,
+    val useRandomize: Boolean = false,
+    val gnssAvailable: Boolean = true,
     val locationGranted: Boolean = false,
     val overlayGranted: Boolean = false,
     val notificationGranted: Boolean = true,
@@ -82,6 +89,26 @@ data class DiagnosticsUiState(
     /** Whether the current combination is likely to produce a visible offset. */
     val datumHealthy: Boolean
         get() = injectionTarget == CoordinateSystem.WGS84
+
+    /**
+     * Count of metadata signals that make an injected fix look like a real GNSS reading.
+     * Mirrors the signals used by mock-location detectors (see mokong/DetectFakeLocation):
+     * non-default accuracy/altitude, motion metadata, natural jitter, mock-flag masking and
+     * GNSS/NMEA simulation. Range 0..7.
+     */
+    val realismSignals: Int
+        get() = listOf(
+            useAccuracy, useVerticalAccuracy, useAltitude, useSpeedAccuracy,
+            useRandomize, mockMask, gnssAvailable
+        ).count { it }
+
+    /** Coarse tier derived from [realismSignals] for the summary line. */
+    val realismTier: Int
+        get() = when {
+            realismSignals >= 5 -> 2 // good
+            realismSignals >= 2 -> 1 // basic
+            else -> 0 // minimal
+        }
 }
 
 /**
@@ -142,6 +169,7 @@ class DiagnosticsViewModel : ViewModel() {
             val mask = repo.getEnableMockLocationMask()
             val amapKey = repo.getAmapSearchKey().isNotBlank()
             val playing = repo.getIsPlaying()
+            val quality = repo.currentQualityValues()
 
             _uiState.update { state ->
                 state.copy(
@@ -156,6 +184,12 @@ class DiagnosticsViewModel : ViewModel() {
                     wifiIdentity = wifi,
                     mockMask = mask,
                     amapKeyConfigured = amapKey,
+                    useAccuracy = quality.useAccuracy,
+                    useVerticalAccuracy = quality.useVerticalAccuracy,
+                    useAltitude = repo.getUseAltitude(),
+                    useSpeedAccuracy = quality.useSpeedAccuracy,
+                    useRandomize = quality.useRandomize,
+                    gnssAvailable = true, // GNSS/NMEA hooks are always installed with the module
                     locationGranted = fineGranted,
                     overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         Settings.canDrawOverlays(app)

@@ -36,6 +36,7 @@ import com.myhuanxing.app.data.DEFAULT_WIFI_BSSID
 import com.myhuanxing.app.data.DEFAULT_WIFI_RSSI
 import com.myhuanxing.app.data.DEFAULT_WIFI_SSID
 import com.myhuanxing.app.data.MPS_TO_KMH
+import com.myhuanxing.app.data.QualityPreset
 import com.myhuanxing.app.data.model.JoystickPreset
 import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.model.MapSource
@@ -218,6 +219,7 @@ object SettingKeys {
     const val MAP_RENDERER = "map_renderer"
     const val MAP_SOURCE = "map_source"
     const val MAP_STYLE_URL = "map_style_url"
+    const val QUALITY_PRESET = "quality_preset"
     const val OFFLINE_AREAS = "offline_areas"
     const val THEME = "theme"
     const val LANGUAGE = "language"
@@ -390,6 +392,16 @@ sealed interface SettingEntry {
         override val titleRes: Int get() = R.string.setting_joystick_preset_title
         override val descriptionRes: Int get() = R.string.setting_joystick_preset_description
     }
+
+    /** One-tap location quality preset picker (ECO / BALANCED / REALISTIC). */
+    data class QualityPresetChoice(
+        val selected: QualityPreset,
+        val onSelected: (QualityPreset) -> Unit
+    ) : SettingEntry {
+        override val key: String get() = SettingKeys.QUALITY_PRESET
+        override val titleRes: Int get() = R.string.setting_quality_preset_title
+        override val descriptionRes: Int get() = R.string.setting_quality_preset_description
+    }
 }
 
 /** Short display name of a joystick speed preset. */
@@ -400,6 +412,16 @@ val JoystickPreset.labelRes: Int
         JoystickPreset.RUN -> R.string.setting_joystick_run_label
         JoystickPreset.BIKE -> R.string.setting_joystick_bike_label
         JoystickPreset.DRIVE -> R.string.setting_joystick_drive_label
+    }
+
+/** Short display name of a location quality preset. */
+@get:StringRes
+val QualityPreset.labelRes: Int
+    get() = when (this) {
+        QualityPreset.ECO -> R.string.setting_quality_eco
+        QualityPreset.BALANCED -> R.string.setting_quality_balanced
+        QualityPreset.REALISTIC -> R.string.setting_quality_realistic
+        QualityPreset.CUSTOM -> R.string.setting_quality_custom
     }
 
 /** Display name of a map renderer. */
@@ -460,4 +482,6 @@ data class SettingsUiState(
     // App
     val languageTag: String = DEFAULT_LANGUAGE_TAG,
     val themeOption: ThemeOption = ThemeOption.fromTag(DEFAULT_THEME_OPTION),
+    /** Which quality preset is currently applied, or CUSTOM after a manual field tweak. */
+    val qualityPreset: QualityPreset = QualityPreset.CUSTOM,
 )

@@ -25,6 +25,7 @@ import com.myhuanxing.app.data.KEY_INJECTION_MODE
 import com.myhuanxing.app.data.KEY_PER_APP_PROFILES
 import com.myhuanxing.app.data.ScopeProfile
 import com.myhuanxing.app.data.ScopeProfiles
+import com.myhuanxing.app.data.QualityValues
 import com.myhuanxing.app.data.DEFAULT_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.DEFAULT_AMAP_SEARCH_KEY
@@ -415,6 +416,40 @@ class PreferencesRepository(context: Context) {
     fun getSpeedAccuracyFlow(): Flow<Float> = remoteFlow(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) { it.getFloat(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) }
     suspend fun saveSpeedAccuracy(speedAccuracy: Float) = editRemote { putFloat(KEY_SPEED_ACCURACY, speedAccuracy) }
     fun getSpeedAccuracy(): Float = remotePrefs()?.getFloat(KEY_SPEED_ACCURACY, DEFAULT_SPEED_ACCURACY) ?: DEFAULT_SPEED_ACCURACY
+    // endregion
+
+    // region Location quality preset (batch)
+    /**
+     * Applies every quality field in a single remote-preferences transaction so the hook side
+     * never observes a half-applied preset. Doubles are stored as raw bits to match the existing
+     * [saveAccuracy] / [saveAltitude] / [saveRandomizeRadius] representation.
+     */
+    fun applyQualityValues(v: QualityValues) = editRemote {
+        putBoolean(KEY_USE_ACCURACY, v.useAccuracy)
+        putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(v.accuracy.toDouble()))
+        putBoolean(KEY_USE_VERTICAL_ACCURACY, v.useVerticalAccuracy)
+        putFloat(KEY_VERTICAL_ACCURACY, v.verticalAccuracy)
+        putBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, v.useMeanSeaLevelAccuracy)
+        putFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, v.meanSeaLevelAccuracy)
+        putBoolean(KEY_USE_SPEED_ACCURACY, v.useSpeedAccuracy)
+        putFloat(KEY_SPEED_ACCURACY, v.speedAccuracy)
+        putBoolean(KEY_USE_RANDOMIZE, v.useRandomize)
+        putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(v.randomizeRadius.toDouble()))
+    }
+
+    /** Current quality fields as a plain snapshot, used to detect which preset is active. */
+    fun currentQualityValues(): QualityValues = QualityValues(
+        useAccuracy = getUseAccuracy(),
+        accuracy = getAccuracy().toFloat(),
+        useVerticalAccuracy = getUseVerticalAccuracy(),
+        verticalAccuracy = getVerticalAccuracy(),
+        useMeanSeaLevelAccuracy = getUseMeanSeaLevelAccuracy(),
+        meanSeaLevelAccuracy = getMeanSeaLevelAccuracy(),
+        useSpeedAccuracy = getUseSpeedAccuracy(),
+        speedAccuracy = getSpeedAccuracy(),
+        useRandomize = getUseRandomize(),
+        randomizeRadius = getRandomizeRadius().toFloat(),
+    )
     // endregion
 
     // region Enable System-Level Hooks (remote)

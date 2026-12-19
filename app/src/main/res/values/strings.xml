@@ -568,4 +568,33 @@
     <string name="tip_amap_body">To search Chinese communities/landmarks, add your own AMap web-service key in settings. Without it, Photon is used.</string>
     <string name="tip_all_good">No obvious issues found. If the target app still shows the real location, force-stop and reopen it.</string>
 
+    <!-- Location quality presets -->
+    <string name="setting_quality_preset_title">Location quality preset</string>
+    <string name="setting_quality_preset_description">One tap to tune the accuracy, altitude and motion metadata attached to each spoofed fix. Higher realism may reduce compatibility with strict apps.</string>
+    <string name="setting_quality_eco">Power saver</string>
+    <string name="setting_quality_balanced">Balanced</string>
+    <string name="setting_quality_realistic">Realistic</string>
+    <string name="setting_quality_custom">Custom</string>
+
+    <!-- Diagnostics: location quality self-check -->
+    <string name="diag_section_quality">Location quality self-check</string>
+    <string name="diag_quality_score">Realism score</string>
+    <string name="diag_quality_accuracy">Horizontal accuracy</string>
+    <string name="diag_quality_vertical">Vertical accuracy</string>
+    <string name="diag_quality_altitude">Altitude</string>
+    <string name="diag_quality_speed">Speed accuracy</string>
+    <string name="diag_quality_jitter">Natural jitter</string>
+    <string name="diag_quality_mask">Mock-flag masking</string>
+    <string name="diag_quality_gnss">GNSS/NMEA simulation</string>
+    <string name="diag_quality_set">Set</string>
+    <string name="diag_quality_unset">Not set</string>
+    <string name="diag_quality_on">On</string>
+    <string name="diag_quality_off">Off</string>
+    <string name="diag_quality_score_good">Good coverage — most metadata fields are reported</string>
+    <string name="diag_quality_score_mid">Basic — enough for most apps, some fields unset</string>
+    <string name="diag_quality_score_low">Minimal — only coordinates are injected</string>
+    <string name="diag_quality_note">These fields do not change your coordinates. Some apps detect mock locations by checking for altitude 0 / vertical accuracy -1, a missing mock flag, or a perfectly static fix.</string>
+    <string name="tip_quality_title">Improve location realism</string>
+    <string name="tip_quality_body">In Settings → Location, apply the Balanced or Realistic preset so the injected fix reports accuracy/altitude metadata instead of an all-zero signature.</string>
+
 </resources>

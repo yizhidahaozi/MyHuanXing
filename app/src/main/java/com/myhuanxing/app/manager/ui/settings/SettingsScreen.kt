@@ -101,6 +101,7 @@ import androidx.navigation.NavController
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.MPS_TO_KMH
+import com.myhuanxing.app.data.QualityPreset
 import com.myhuanxing.app.data.normalizeMapStyleUrl
 import com.myhuanxing.app.data.normalizeRoutingServerUrl
 import com.myhuanxing.app.data.normalizeServerUrl
@@ -248,6 +249,7 @@ fun SettingsScreen(
 
     val categories: List<Pair<SettingsCategory, List<SettingEntry>>> = listOf(
         SettingsCategory.LOCATION to listOf(
+            SettingEntry.QualityPresetChoice(uiState.qualityPreset, settingsViewModel::applyQualityPreset),
             SettingEntry.Numeric(NumericSetting.RANDOMIZE_RADIUS, uiState.useRandomize, settingsViewModel::setUseRandomize, uiState.randomizeRadius, onValueChange = { settingsViewModel.setRandomizeRadius(it.toDouble()) }, onReset = { settingsViewModel.resetNumeric(NumericSetting.RANDOMIZE_RADIUS) }),
             SettingEntry.Numeric(NumericSetting.HORIZONTAL_ACCURACY, uiState.useAccuracy, settingsViewModel::setUseAccuracy, uiState.accuracy, onValueChange = { settingsViewModel.setAccuracy(it.toDouble()) }, onReset = { settingsViewModel.resetNumeric(NumericSetting.HORIZONTAL_ACCURACY) }),
             SettingEntry.Numeric(NumericSetting.VERTICAL_ACCURACY, uiState.useVerticalAccuracy, settingsViewModel::setUseVerticalAccuracy, uiState.verticalAccuracy, settingsViewModel::setVerticalAccuracy, onReset = { settingsViewModel.resetNumeric(NumericSetting.VERTICAL_ACCURACY) })
@@ -968,6 +970,14 @@ private fun SettingEntryRow(entry: SettingEntry) {
             titleRes = entry.titleRes,
             descriptionRes = entry.descriptionRes,
             options = JoystickPreset.entries,
+            selected = entry.selected,
+            labelRes = { it.labelRes },
+            onSelected = entry.onSelected
+        )
+        is SettingEntry.QualityPresetChoice -> SingleChoiceSettingItem(
+            titleRes = entry.titleRes,
+            descriptionRes = entry.descriptionRes,
+            options = listOf(QualityPreset.ECO, QualityPreset.BALANCED, QualityPreset.REALISTIC),
             selected = entry.selected,
             labelRes = { it.labelRes },
             onSelected = entry.onSelected
