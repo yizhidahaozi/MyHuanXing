@@ -794,6 +794,8 @@ class PreferencesRepository(context: Context) {
     fun getRuntimeModeFlow(): Flow<String> = localFlow(KEY_RUNTIME_MODE) {
         it.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
     }
+    fun getRuntimeMode(): String =
+        localPrefs.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
     suspend fun saveRuntimeMode(mode: String) = editLocal { putString(KEY_RUNTIME_MODE, mode) }
     // endregion
 

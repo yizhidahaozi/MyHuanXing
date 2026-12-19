@@ -19,6 +19,7 @@ import com.myhuanxing.app.manager.geo.ConfiguredGeocodingClient
 import com.myhuanxing.app.manager.geo.photonLanguage
 import com.myhuanxing.app.manager.localization.LocaleController
 import com.myhuanxing.app.manager.ui.about.AboutScreen
+import com.myhuanxing.app.manager.ui.diagnostics.DiagnosticsScreen
 import com.myhuanxing.app.manager.ui.favorites.FavoritesScreen
 import com.myhuanxing.app.manager.ui.favorites.FavoritesTab
 import com.myhuanxing.app.manager.ui.map.MapScreen
@@ -78,6 +79,9 @@ fun AppNavGraph(
     ) {
         composable(route = Screen.About.route) {
             AboutScreen(navController = navController)
+        }
+        composable(route = Screen.Diagnostics.route) {
+            DiagnosticsScreen(navController = navController)
         }
         composable(route = Screen.Favorites.route) {
             val initialTab = remember {

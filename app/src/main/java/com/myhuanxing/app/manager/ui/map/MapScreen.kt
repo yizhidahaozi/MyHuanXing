@@ -225,8 +225,9 @@ fun MapScreen(
                             )
                         } else {
                             Text(
-                                text = stringResource(R.string.app_name_short),
+                                text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

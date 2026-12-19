@@ -2,6 +2,7 @@ package com.myhuanxing.app.manager.ui.navigation
 
 sealed class Screen(val route: String) {
     object About : Screen("about")
+    object Diagnostics : Screen("diagnostics")
     object Favorites : Screen("favorites")
     object Map : Screen("map")
     object Modes : Screen("modes")

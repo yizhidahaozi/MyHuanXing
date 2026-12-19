@@ -773,11 +773,23 @@ private fun SettingsContent(
                                     .padding(vertical = Dimensions.SPACING_EXTRA_SMALL),
                                 shape = RoundedCornerShape(Dimensions.CARD_CORNER_RADIUS),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ),
-                                elevation = CardDefaults.cardElevation(defaultElevation = Dimensions.CARD_ELEVATION)
+                                // Flat tonal card: the previous elevated surfaceVariant card rendered
+                                // as a heavy grey frame on some themes. A hairline outline reads cleanly
+                                // in both light and dark without the bulky shadow.
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
                             ) {
-                                Column(modifier = Modifier.padding(Dimensions.SPACING_SMALL)) {
+                                Column(
+                                    modifier = Modifier.padding(
+                                        horizontal = Dimensions.SPACING_SMALL,
+                                        vertical = Dimensions.SPACING_EXTRA_SMALL
+                                    )
+                                ) {
                                     entries.forEachIndexed { index, entry ->
                                         key(entry.key) {
                                             SettingEntryRow(entry)

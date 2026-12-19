@@ -1,5 +1,7 @@
 package com.myhuanxing.app.manager.ui.map
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -56,16 +58,20 @@ internal fun DraggableToggleFab(
     val minX = -screenWpx + 96f
     val minY = -screenHpx + 240f
 
-    val container = when {
+    // Smoothly cross-fade between the idle (amber) and running (teal) states so the state
+    // change reads as intentional rather than an abrupt colour snap.
+    val targetContainer = when {
         !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         isPlaying -> Signal
         else -> Beacon
     }
-    val onContainer = when {
+    val targetOnContainer = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         isPlaying -> Color(0xFF05231F)
         else -> Color(0xFF3A2A00)
     }
+    val container by animateColorAsState(targetContainer, tween(220))
+    val onContainer by animateColorAsState(targetOnContainer, tween(220))
 
     FloatingActionButton(
         onClick = onClick,

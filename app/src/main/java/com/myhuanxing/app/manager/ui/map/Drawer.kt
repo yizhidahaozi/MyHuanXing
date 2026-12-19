@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -161,6 +162,13 @@ fun DrawerContent(
                     label = stringResource(R.string.screen_modes),
                     onClick = { navigateTo(Screen.Modes.route) },
                     isSelected = currentRoute == Screen.Modes.route
+                )
+
+                DrawerItem(
+                    icon = Icons.Default.MonitorHeart,
+                    label = stringResource(R.string.screen_diagnostics),
+                    onClick = { navigateTo(Screen.Diagnostics.route) },
+                    isSelected = currentRoute == Screen.Diagnostics.route
                 )
 
                 DrawerItem(

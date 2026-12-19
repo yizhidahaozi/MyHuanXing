@@ -1,0 +1,188 @@
+package com.myhuanxing.app.manager.ui.diagnostics
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.myhuanxing.app.BuildConfig
+import com.myhuanxing.app.data.CoordinateAuto
+import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
+import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
+import com.myhuanxing.app.data.MODE_ROOT
+import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
+import com.myhuanxing.app.data.MODE_XPOSED_HOOK
+import com.myhuanxing.app.data.model.LastClickedLocation
+import com.myhuanxing.app.data.model.MapRenderer
+import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.App
+import com.myhuanxing.app.manager.mock.MockProviderEngine
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** A single status row shown in the diagnostics screen. */
+data class DiagnosticItem(
+    val label: String,
+    val value: String,
+    val status: Status
+) {
+    enum class Status { OK, WARN, OFF, INFO }
+}
+
+/**
+ * Immutable snapshot of everything the diagnostics screen reports.
+ *
+ * All values are read from on-device state only — preferences, Android permission APIs and the
+ * live Xposed service binding. Nothing is uploaded and no account/licence is consulted.
+ */
+data class DiagnosticsUiState(
+    val moduleActive: Boolean = false,
+    val running: Boolean = false,
+    val runtimeMode: String = DEFAULT_RUNTIME_MODE,
+    val coordinateTag: String = CoordinateSystem.AUTO.tag,
+    val mapSource: String = "AUTO",
+    val mapRenderer: MapRenderer = MapRenderer.MAPLIBRE,
+    val point: LastClickedLocation? = null,
+    val scopeCount: Int = 0,
+    val systemHooks: Boolean = false,
+    val wifiIdentity: Boolean = false,
+    val mockMask: Boolean = false,
+    val amapKeyConfigured: Boolean = false,
+    val locationGranted: Boolean = false,
+    val overlayGranted: Boolean = false,
+    val notificationGranted: Boolean = true,
+    val batteryUnrestricted: Boolean = false,
+    val mockAppSelected: Boolean = false,
+    val appVersion: String = BuildConfig.VERSION_NAME,
+    val device: String = "",
+    val androidVersion: String = "",
+    val sdk: Int = 0,
+) {
+    /** Datum of the tiles the picked coordinate was read from. */
+    val tileDatum: CoordinateSystem
+        get() = CoordinateAuto.datumOfMapSource(
+            mapSource,
+            java.util.Locale.getDefault().language.startsWith("zh")
+        )
+
+    /** Coordinate system actually written into injected Locations. */
+    val injectionTarget: CoordinateSystem
+        get() = CoordinateAuto.injectionTarget(coordinateTag)
+
+    /** Whether the current combination is likely to produce a visible offset. */
+    val datumHealthy: Boolean
+        get() = injectionTarget == CoordinateSystem.WGS84
+}
+
+/**
+ * Owns the diagnostics snapshot. Reads preferences once on [refresh] and observes the live
+ * Xposed service binding so the "module active" card updates without a manual reload.
+ */
+class DiagnosticsViewModel : ViewModel() {
+
+    private val _uiState = MutableStateFlow(DiagnosticsUiState())
+    val uiState: StateFlow<DiagnosticsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            App.serviceState.collect { service ->
+                _uiState.update { it.copy(moduleActive = service != null) }
+            }
+        }
+    }
+
+    /** Re-reads all on-device state. Safe to call any number of times. */
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        val repo = PreferencesRepository(app)
+
+        val fineGranted = ContextCompat.checkSelfPermission(
+            app, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                app, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+
+        val power = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val unrestricted = power?.isIgnoringBatteryOptimizations(app.packageName) ?: true
+
+        // Reading the secure setting requires no special permission; absence means the user has
+        // not selected any mock-location app in Developer options.
+        val mockApp = runCatching {
+            Settings.Secure.getString(
+                app.contentResolver,
+                "mock_location_app"
+            )
+        }.getOrNull()
+
+        viewModelScope.launch {
+            val mode = repo.getRuntimeMode()
+            val coordTag = repo.getCoordinateSystem()
+            val mapSource = repo.getMapSource()
+            val renderer = repo.getMapRenderer()
+            val point = repo.getLastClickedLocation()
+            val scope = repo.getTargetApps()
+            val sysHooks = repo.getEnableSystemHooks()
+            val wifi = repo.getEnableWifiIdentity()
+            val mask = repo.getEnableMockLocationMask()
+            val amapKey = repo.getAmapSearchKey().isNotBlank()
+            val playing = repo.getIsPlaying()
+
+            _uiState.update { state ->
+                state.copy(
+                    running = playing || MockProviderEngine.isRunning(),
+                    runtimeMode = mode,
+                    coordinateTag = coordTag,
+                    mapSource = mapSource,
+                    mapRenderer = renderer,
+                    point = point,
+                    scopeCount = scope.size,
+                    systemHooks = sysHooks,
+                    wifiIdentity = wifi,
+                    mockMask = mask,
+                    amapKeyConfigured = amapKey,
+                    locationGranted = fineGranted,
+                    overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        Settings.canDrawOverlays(app)
+                    } else {
+                        true
+                    },
+                    notificationGranted = notificationGranted,
+                    batteryUnrestricted = unrestricted,
+                    mockAppSelected = !mockApp.isNullOrBlank(),
+                    device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                    androidVersion = Build.VERSION.RELEASE,
+                    sdk = Build.VERSION.SDK_INT,
+                )
+            }
+        }
+    }
+}
+
+/** Human-readable label for a runtime-mode constant. Resolved outside Compose for testability. */
+fun runtimeModeLabel(mode: String): String = when (mode) {
+    MODE_XPOSED_HOOK -> "Xposed / LSPosed Hook"
+    MODE_SYSTEM_HOOK -> "System Hook"
+    MODE_MOCK_PROVIDER -> "Developer mock provider"
+    MODE_ROOT -> "ROOT"
+    else -> mode
+}
+
+/** Developer-options deep link used by the diagnostics screen. */
+fun developerOptionsIntent(): Intent =
+    Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
