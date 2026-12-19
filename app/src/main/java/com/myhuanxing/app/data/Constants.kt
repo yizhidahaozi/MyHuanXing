@@ -207,12 +207,12 @@ const val AMAP_RASTER_TILE_URL =
     "https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}"
 
 // Map source selection: AUTO picks the region-appropriate source (AMap in China, OpenFreeMap
-// elsewhere), OPENFREEMAP forces the global vector styles, AMAP forces the key-free Chinese tiles.
+// elsewhere) and is the default; the other two force a specific source.
 const val KEY_MAP_SOURCE = "map_source"
 const val MAP_SOURCE_AUTO = "AUTO"
 const val MAP_SOURCE_OPENFREEMAP = "OPENFREEMAP"
 const val MAP_SOURCE_AMAP = "AMAP"
-const val DEFAULT_MAP_SOURCE = MAP_SOURCE_OPENFREEMAP
+const val DEFAULT_MAP_SOURCE = MAP_SOURCE_AUTO
 const val OFFLINE_MAX_ZOOM = 16
 const val OFFLINE_MAX_TILES = 30_000L
 const val OFFLINE_AREA_NAME_MAX_LENGTH = 60

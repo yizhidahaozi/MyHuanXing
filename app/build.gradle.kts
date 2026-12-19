@@ -7,9 +7,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z or the
+// Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z.B or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "2.4.3"
+val fallbackVersionName = "2.5.0.1"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -17,14 +17,18 @@ fun resolveVersionName(): String {
     return provided?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() } ?: fallbackVersionName
 }
 
-// Maps a semver name (e.g. "1.2.3") to a monotonically increasing integer (10203).
+// Maps a version name to a monotonically increasing integer. Four-part names (e.g. "2.5.0.7")
+// use the 4th segment as a build counter so every release in the 2.5.0.1..2.5.0.100 train gets a
+// distinct, increasing versionCode. Layout: major*1_000_000 + minor*10_000 + patch*100 + build.
+// Three-part legacy names still work (build defaults to 0).
 fun resolveVersionCode(versionName: String): Int {
     val core = versionName.substringBefore("-")
-    val parts = core.split(".")
-    val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
-    val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    val patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
-    return major * 10000 + minor * 100 + patch
+    val parts = core.split(".").map { it.toIntOrNull() ?: 0 }
+    val major = parts.getOrNull(0) ?: 0
+    val minor = parts.getOrNull(1) ?: 0
+    val patch = parts.getOrNull(2) ?: 0
+    val build = parts.getOrNull(3) ?: 0
+    return major * 1_000_000 + minor * 10_000 + patch * 100 + build
 }
 
 val appVersionName = resolveVersionName()

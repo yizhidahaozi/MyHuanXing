@@ -601,8 +601,9 @@ private fun SettingsContent(
     var menuExpanded by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     // Accordion: only one category is expanded at a time so the long settings list stays tidy.
-    // The first category is open initially; searching expands everything via `query.isNotBlank()`.
-    var expandedCategory by remember { mutableStateOf<SettingsCategory?>(SettingsCategory.LOCATION) }
+    // All categories start collapsed; the user taps one to open it. Searching still expands
+    // every category with matches via `query.isNotBlank()`.
+    var expandedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
 
     BackHandler(enabled = searchActive) {
         searchActive = false
