@@ -473,12 +473,6 @@
     <string name="mode_mock_adb_hint">若启动失败，请先授权：adb shell appops set com.myhuanxing.app android:mock_location allow</string>
     <string name="mode_status_no_point">请先在地图上选点。</string>
     <string name="mode_note_restart">同一时间只启用一种模式，切换后建议重启目标应用或设备。</string>
-    <string name="mode_guide_title">模式速查</string>
-    <string name="mode_guide_hook">Hook：运行在勾选的目标应用进程内。逐应用作用域、Wi-Fi 身份、GNSS 模拟、隐藏模拟标记都要用这个模式。</string>
-    <string name="mode_guide_system">系统：额外 Hook system_server 与电话进程。仅在应用会用基站 / Wi-Fi / 融合定位交叉校验时才需要，改完要重启设备。</string>
-    <string name="mode_guide_developer">开发者：免 Root / LSPosed，走系统测试位置提供者，系统仍会标记为模拟位置。</string>
-    <string name="mode_guide_root">ROOT：通过 su 授权，不需要 LSPosed。系统仍会标记为模拟位置，无法隐藏该提示。</string>
-    <string name="mode_guide_toast">旧的 “Fake Location Is Active!” 激活提示已彻底删除。ROOT / 开发者模式看到的提示来自 Android 系统，与本应用无关。</string>
     <string name="mode_coordinate_auto">自动校准（推荐）</string>
     <string name="mode_coordinate_wgs84">WGS-84（国际通用）</string>
     <string name="mode_coordinate_gcj02">GCJ-02（国测局 / 火星）</string>
@@ -674,15 +668,10 @@
 
     <!-- 推荐配置、ROOT 能力检测与统一模拟引擎 -->
     <string name="target_apps_recommended">推荐</string>
-    <string name="target_apps_recommend_title">推荐勾选，开箱即用</string>
-    <string name="target_apps_recommend_body">勾选带标记的应用：系统定位链、常用地图与社交应用。随时可以改。</string>
     <string name="root_manager_open">打开 Root 管理器</string>
     <string name="root_manager_open_failed">未能打开 Root 管理器，请手动给 My幻行 授权 su。</string>
     <string name="mode_root_disabled">不可用：未检测到 su 权限。请先在 Root 管理器中给 My幻行 授权。</string>
     <string name="mode_root_detected">已检测到 Root</string>
-    <string name="mode_recommend_title">推荐配置</string>
-    <string name="mode_recommend_hook">模块已激活。推荐用 Hook 模式，并勾选推荐应用；微信请使用一键兼容入口。</string>
-    <string name="mode_recommend_developer">未检测到模块。可用开发者 / ROOT 模式，无需 LSPosed，但系统会标记为模拟位置。</string>
     <string name="spoof_started">模拟位置已启动</string>
     <string name="spoof_stopped">模拟位置已停止</string>
     <string name="spoof_pick_point">请先在地图上选择一个位置</string>

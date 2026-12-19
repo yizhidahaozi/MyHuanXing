@@ -66,8 +66,6 @@ import com.myhuanxing.app.manager.mock.MockProviderEngine
 import com.myhuanxing.app.manager.mock.RootModeHelper
 import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.ui.navigation.Screen
-import com.myhuanxing.app.manager.ui.theme.AppBulletLine
-import com.myhuanxing.app.manager.ui.theme.AppSectionCard
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 
 /**
@@ -176,13 +174,6 @@ fun ModeScreen(navController: NavController) {
             onOpenScope = { navController.navigate(Screen.TargetApps.route) },
         )
 
-        // Shown as soon as LSPosed reports the module as active: tell the user which mode and
-        // which target apps to pick instead of leaving them guessing.
-        RecommendCard(
-            moduleActive = moduleActive,
-            onOpenApps = { navController.navigate(Screen.TargetApps.route) },
-        )
-
         SectionTitle(stringResource(R.string.mode_section_mode))
         ModeOption(MODE_XPOSED_HOOK, R.string.mode_xposed_title, R.string.mode_xposed_desc,
             R.string.mode_badge_recommended, mode, enabled = true) {
@@ -200,19 +191,11 @@ fun ModeScreen(navController: NavController) {
             R.string.mode_badge_root, mode, enabled = hasRoot) {
             selectMode(it)
         }
-        if (!hasRoot) {
-            Hint(stringResource(R.string.mode_root_disabled))
-            TextButton(onClick = openRootManager) {
-                Text(stringResource(R.string.root_manager_open))
-            }
-        } else {
-            Hint(stringResource(R.string.mode_root_detected))
-            TextButton(onClick = openRootManager) {
-                Text(stringResource(R.string.root_manager_open))
-            }
+        Hint(stringResource(if (hasRoot) R.string.mode_root_detected else R.string.mode_root_disabled))
+        TextButton(onClick = openRootManager) {
+            Text(stringResource(R.string.root_manager_open))
         }
         Hint(stringResource(R.string.mode_note_restart))
-        ModeGuideCard()
 
         SectionTitle(stringResource(R.string.mode_section_coordinate))
         Hint(stringResource(R.string.mode_coordinate_desc))
@@ -292,55 +275,6 @@ fun ModeScreen(navController: NavController) {
             Text(text = status, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-/** Module-active recommendation: which mode and which apps to pick for an out-of-box setup. */
-@Composable
-private fun RecommendCard(moduleActive: Boolean, onOpenApps: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.mode_recommend_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(
-                    if (moduleActive) R.string.mode_recommend_hook else R.string.mode_recommend_developer
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            TextButton(onClick = onOpenApps) {
-                Text(stringResource(R.string.target_apps_recommend_title))
-            }
-        }
-    }
-}
-
-/** Plain-language guide: what each mode does, where it runs and when to pick it. */
-@Composable
-private fun ModeGuideCard() {
-    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.mode_guide_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        AppBulletLine(stringResource(R.string.mode_guide_hook))
-        AppBulletLine(stringResource(R.string.mode_guide_system))
-        AppBulletLine(stringResource(R.string.mode_guide_developer))
-        AppBulletLine(stringResource(R.string.mode_guide_root))
-        AppBulletLine(stringResource(R.string.mode_guide_toast))
     }
 }
 

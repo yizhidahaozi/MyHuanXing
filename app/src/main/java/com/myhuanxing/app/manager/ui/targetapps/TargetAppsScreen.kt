@@ -406,11 +406,6 @@ private fun TargetAppsContent(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                                item(key = "recommended_guide") {
-                                    RecommendedAppsCard(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                    )
-                                }
                                 item(key = "wechat_compat") {
                                     WechatCompatCard(
                                         uiState = uiState,
@@ -613,34 +608,6 @@ private fun AppIcon(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-/** Explains the "recommended" badge and why those apps are pinned to the top of the list. */
-@Composable
-private fun RecommendedAppsCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(
-                text = stringResource(R.string.target_apps_recommend_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.target_apps_recommend_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
         }
     }
 }

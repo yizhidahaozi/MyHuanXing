@@ -478,12 +478,6 @@
     <string name="mode_mock_adb_hint">If it fails, grant the app-op first: adb shell appops set com.myhuanxing.app android:mock_location allow</string>
     <string name="mode_status_no_point">Pick a location on the map first.</string>
     <string name="mode_note_restart">Only one mode should be active at a time. Restart the target app (or the device) after switching.</string>
-    <string name="mode_guide_title">Quick guide</string>
-    <string name="mode_guide_hook">Hook: runs inside the selected target apps. Use it for per-app scope, Wi-Fi identity, GNSS simulation and hiding the mock flag.</string>
-    <string name="mode_guide_system">System: also hooks system_server and the phone process. Use it only when an app cross-checks location with cell/Wi-Fi or fused location; needs a reboot.</string>
-    <string name="mode_guide_developer">Developer: no root/LSPosed, uses Android test provider. The system still marks the fix as mocked.</string>
-    <string name="mode_guide_root">ROOT: grants mock-location over su without LSPosed. System still marks the fix as mocked; cannot hide the warning.</string>
-    <string name="mode_guide_toast">The old "Fake Location Is Active!" toast has been removed entirely. Any ROOT / Developer warning comes from Android itself, not from this app.</string>
     <string name="mode_coordinate_auto">Auto (recommended)</string>
     <string name="mode_coordinate_wgs84">WGS-84 (global)</string>
     <string name="mode_coordinate_gcj02">GCJ-02 (Mars)</string>
@@ -679,15 +673,10 @@
 
     <!-- Recommended setup, ROOT capability and shared engine messages -->
     <string name="target_apps_recommended">Recommended</string>
-    <string name="target_apps_recommend_title">Recommended for a quick start</string>
-    <string name="target_apps_recommend_body">Tick the marked apps: the system location chain, maps and messaging. You can change the selection any time.</string>
     <string name="root_manager_open">Open root manager</string>
     <string name="root_manager_open_failed">Could not open a root manager. Grant su access to MyHuanXing manually.</string>
     <string name="mode_root_disabled">ROOT unavailable: no su access detected. Grant root to MyHuanXing in your root manager first.</string>
     <string name="mode_root_detected">Root detected</string>
-    <string name="mode_recommend_title">Recommended setup</string>
-    <string name="mode_recommend_hook">Module is active. Use Hook mode and add the recommended apps. WeChat needs the one-tap compatibility entry.</string>
-    <string name="mode_recommend_developer">No module detected. Use Developer or ROOT mode: no LSPosed needed, but Android marks the fix as mocked.</string>
     <string name="spoof_started">Location spoofing started</string>
     <string name="spoof_stopped">Location spoofing stopped</string>
     <string name="spoof_pick_point">Pick a location on the map first</string>
