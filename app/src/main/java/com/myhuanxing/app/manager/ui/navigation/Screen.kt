@@ -7,6 +7,7 @@ sealed class Screen(val route: String) {
     object Map : Screen("map")
     object Modes : Screen("modes")
     object Permissions : Screen("permissions")
+    object PermissionsCenter : Screen("permissions_center")
     object ScopeConfig : Screen("scope_config")
     object Scenes : Screen("scenes")
     object Settings : Screen("settings")

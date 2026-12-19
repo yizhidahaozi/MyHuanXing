@@ -679,4 +679,26 @@
     <string name="spoof_root_grant_failed">Root 授权失败：%1$s</string>
     <string name="tile_root_required">ROOT 模式需要 su 权限</string>
     <string name="route_mode_unavailable">请先激活模块，或切换到开发者 / ROOT 模式</string>
+
+    <!-- 权限中心：每个权限一张开关卡片，点击直达对应系统设置页 -->
+    <string name="screen_permissions">权限中心</string>
+    <string name="perm_location_title">精确定位</string>
+    <string name="perm_location_desc">选点和模拟设备位置必需</string>
+    <string name="perm_overlay_title">悬浮窗</string>
+    <string name="perm_overlay_desc">在其他应用上层显示悬浮摇杆和线路控制</string>
+    <string name="perm_notification_title">通知</string>
+    <string name="perm_notification_desc">保持模拟 / 摇杆运行通知可见</string>
+    <string name="perm_battery_title">忽略电池优化</string>
+    <string name="perm_battery_desc">防止后台模拟被系统杀掉</string>
+    <string name="perm_install_title">安装未知应用</string>
+    <string name="perm_install_desc">允许应用内更新安装新版本</string>
+    <string name="perm_root_title">ROOT 权限</string>
+    <string name="perm_root_desc_off">未授予。点击后在 Root 管理器中授权 su</string>
+    <string name="perm_root_desc_on">已授予。可使用 ROOT 模式</string>
+    <string name="perm_module_title">LSPosed 模块</string>
+    <string name="perm_module_desc_off">未激活。点击后在 LSPosed 中启用 My幻行</string>
+    <string name="perm_module_desc_on">已激活。可使用 Hook 模式</string>
+    <string name="perm_center_hint">点击卡片进入对应系统设置页，返回后开关状态自动更新</string>
+    <string name="perm_enter_app">进入应用</string>
+    <string name="perm_open_failed">无法打开该设置页：%1$s</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -156,6 +157,13 @@ fun DrawerContent(
                     label = stringResource(R.string.screen_scope_config),
                     onClick = { navigateTo(Screen.ScopeConfig.route) },
                     isSelected = currentRoute == Screen.ScopeConfig.route
+                )
+
+                DrawerItem(
+                    icon = Icons.Default.Security,
+                    label = stringResource(R.string.screen_permissions),
+                    onClick = { navigateTo(Screen.PermissionsCenter.route) },
+                    isSelected = currentRoute == Screen.PermissionsCenter.route
                 )
 
                 DrawerItem(

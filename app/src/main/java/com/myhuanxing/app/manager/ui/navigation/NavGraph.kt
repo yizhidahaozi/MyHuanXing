@@ -105,7 +105,10 @@ fun AppNavGraph(
             ModeScreen(navController = navController)
         }
         composable(route = Screen.Permissions.route) {
-            PermissionsScreen(navController = navController)
+            PermissionsScreen(navController = navController, gate = true)
+        }
+        composable(route = Screen.PermissionsCenter.route) {
+            PermissionsScreen(navController = navController, gate = false)
         }
         composable(route = Screen.ScopeConfig.route) {
             ScopeConfigScreen(navController = navController)

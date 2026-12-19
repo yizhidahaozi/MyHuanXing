@@ -5,26 +5,49 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BatterySaver
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +56,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -44,52 +71,48 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.R
+import com.myhuanxing.app.manager.mock.RootModeHelper
+import com.myhuanxing.app.manager.ui.diagnostics.appDetailsIntent
+import com.myhuanxing.app.manager.ui.diagnostics.batteryOptimizationIntent
+import com.myhuanxing.app.manager.ui.diagnostics.developerOptionsIntent
+import com.myhuanxing.app.manager.ui.diagnostics.notificationSettingsIntent
+import com.myhuanxing.app.manager.ui.diagnostics.overlaySettingsIntent
+import com.myhuanxing.app.manager.ui.diagnostics.xposedManagerIntent
 import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.brandGradient
-import com.myhuanxing.app.manager.ui.theme.glassSurface
 
 /**
- * Entry-point composable for the permissions gate.
+ * Permission center. Every permission is one tappable card with a status switch, mirroring the
+ * system settings style: tap a card and it opens the exact system screen for that permission.
  *
- * On every [Lifecycle.Event.ON_RESUME] (including the initial one, which Android replays
- * synchronously when the observer is registered) it re-checks whether
- * [Manifest.permission.ACCESS_FINE_LOCATION] is granted and reacts accordingly:
- *
- * - **Not yet checked** — shows a full-screen [CircularProgressIndicator].
- * - **Checked, granted** — navigates to [Screen.Map], clearing this screen from the back stack.
- * - **Checked, denied once** — shows [PermissionRequestScreen] with a rationale and a grant button.
- * - **Permanently denied** — shows [PermanentlyDeniedScreen] with a button to open app Settings.
- *   When the user grants the permission there and returns, [Lifecycle.Event.ON_RESUME] fires
- *   again, the check passes, and navigation happens automatically.
- *
- * @param navController Used to navigate forward to [Screen.Map] once permission is granted.
- * @param permissionsViewModel Injected automatically by [viewModel]; can be overridden in tests.
+ * When launched as the startup gate ([gate] = true) it navigates to the map once location is
+ * granted. When opened from the drawer ([gate] = false) it stays put so the user can review and
+ * change permissions at any time.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionsScreen(
     navController: NavController,
-    permissionsViewModel: PermissionsViewModel = viewModel()
+    gate: Boolean = true,
+    permissionsViewModel: PermissionsViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val activity = context as Activity
-
+    val activity = context as? Activity
     val uiState by permissionsViewModel.uiState.collectAsStateWithLifecycle()
 
-    val permissionLauncher = rememberLauncherForActivityResult(
+    val locationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             permissionsViewModel.updatePermissionsStatus(granted)
-            if (!granted) {
+            if (!granted && activity != null) {
                 permissionsViewModel.checkIfPermanentlyDenied(activity)
             }
-        }
+        },
     )
 
-    // Re-check permissions every time the screen resumes. addObserver replays ON_RESUME
-    // synchronously if the lifecycle is already in RESUMED state, so this also covers the
-    // initial load. When the user returns from the Settings app after granting the permission
-    // manually, the next ON_RESUME triggers a fresh check and the navigation effect below fires.
+    // Re-read real system state whenever the screen resumes (e.g. returning from a settings page).
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -101,57 +124,172 @@ fun PermissionsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Navigate as soon as permissions are confirmed granted. Keyed on both fields so the
-    // effect restarts with fresh values whenever either changes — avoiding the stale-capture
-    // bug that would occur if this logic were inlined in LaunchedEffect(Unit).
-    LaunchedEffect(uiState.permissionsChecked, uiState.hasPermissions) {
-        if (uiState.permissionsChecked && uiState.hasPermissions) {
-            navController.navigate(Screen.Map.route) {
-                popUpTo(Screen.Permissions.route) { inclusive = true }
-            }
+    val openPage: (Intent) -> Unit = { intent ->
+        val result = runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        result.exceptionOrNull()?.let { error ->
+            Toast.makeText(
+                context,
+                context.getString(R.string.perm_open_failed, error.message ?: error.toString()),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
-    if (!uiState.permissionsChecked) {
-        Box(
-            modifier = Modifier.fillMaxSize().brandGradient(),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandBadge()
-                Spacer(modifier = Modifier.height(24.dp))
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
-    } else if (!uiState.hasPermissions) {
-        Box(
-            modifier = Modifier.fillMaxSize().brandGradient(),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandBadge()
-                Spacer(modifier = Modifier.height(28.dp))
-                AnimatedVisibility(visible = true, enter = fadeIn()) {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 32.dp)
-                            .glassSurface(radius = 24.dp),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(24.dp),
-                        ) {
-                            if (uiState.permanentlyDenied) {
-                                PermanentlyDeniedScreen(context)
-                            } else {
-                                PermissionRequestScreen {
-                                    permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                                }
-                            }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                modifier = Modifier.brandGradient(),
+                title = { Text(stringResource(R.string.screen_permissions)) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                navigationIcon = {
+                    if (!gate) {
+                        IconButton(onClick = { navController.navigateUp() }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_navigate_back),
+                            )
                         }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { permissionsViewModel.checkPermissions(context) }) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.diag_refresh),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (!uiState.permissionsChecked) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppHeader()
+
+                // Location: runtime dialog when askable, app details when permanently denied.
+                PermissionToggleCard(
+                    icon = Icons.Default.LocationOn,
+                    title = stringResource(R.string.perm_location_title),
+                    description = stringResource(R.string.perm_location_desc),
+                    granted = uiState.hasPermissions,
+                    onClick = {
+                        if (uiState.permanentlyDenied || activity == null) {
+                            openPage(appDetailsIntent(context))
+                        } else {
+                            locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    },
+                )
+
+                PermissionToggleCard(
+                    icon = Icons.Default.Layers,
+                    title = stringResource(R.string.perm_overlay_title),
+                    description = stringResource(R.string.perm_overlay_desc),
+                    granted = uiState.overlayGranted,
+                    onClick = { openPage(overlaySettingsIntent(context)) },
+                )
+
+                PermissionToggleCard(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.perm_notification_title),
+                    description = stringResource(R.string.perm_notification_desc),
+                    granted = uiState.notificationGranted,
+                    onClick = { openPage(notificationSettingsIntent(context)) },
+                )
+
+                PermissionToggleCard(
+                    icon = Icons.Default.BatterySaver,
+                    title = stringResource(R.string.perm_battery_title),
+                    description = stringResource(R.string.perm_battery_desc),
+                    granted = uiState.batteryUnrestricted,
+                    onClick = { openPage(batteryOptimizationIntent(context)) },
+                )
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    PermissionToggleCard(
+                        icon = Icons.Default.Download,
+                        title = stringResource(R.string.perm_install_title),
+                        description = stringResource(R.string.perm_install_desc),
+                        granted = uiState.installUnknownAllowed,
+                        onClick = {
+                            openPage(
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        },
+                    )
+                }
+
+                PermissionToggleCard(
+                    icon = Icons.Default.Security,
+                    title = stringResource(R.string.perm_root_title),
+                    description = stringResource(
+                        if (uiState.hasRoot) R.string.perm_root_desc_on else R.string.perm_root_desc_off
+                    ),
+                    granted = uiState.hasRoot,
+                    onClick = { openPage(RootModeHelper.rootManagerIntent(context)) },
+                )
+
+                PermissionToggleCard(
+                    icon = Icons.Default.Extension,
+                    title = stringResource(R.string.perm_module_title),
+                    description = stringResource(
+                        if (uiState.moduleActive) R.string.perm_module_desc_on else R.string.perm_module_desc_off
+                    ),
+                    granted = uiState.moduleActive,
+                    onClick = {
+                        openPage(xposedManagerIntent(context) ?: developerOptionsIntent())
+                    },
+                )
+
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.perm_center_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                )
+
+                if (gate) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        onClick = {
+                            navController.navigate(Screen.Map.route) {
+                                popUpTo(Screen.Permissions.route) { inclusive = true }
+                            }
+                        },
+                    ) {
+                        Text(stringResource(R.string.perm_enter_app))
                     }
                 }
             }
@@ -159,86 +297,108 @@ fun PermissionsScreen(
     }
 }
 
-/** App icon + name shown on the branded permission gate. */
+/** App icon, name and version — the same header style as the system permission screen. */
 @Composable
-private fun BrandBadge() {
+private fun AppHeader() {
     val context = LocalContext.current
     val appIcon = remember(context.packageName) {
         context.packageManager.getApplicationIcon(context.packageName)
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         AsyncImage(
             model = appIcon,
             contentDescription = null,
             modifier = Modifier
-                .size(88.dp)
-                .clip(RoundedCornerShape(22.dp)),
+                .size(76.dp)
+                .clip(RoundedCornerShape(20.dp)),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            color = androidx.compose.ui.graphics.Color.White,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = BuildConfig.VERSION_NAME,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 /**
- * Shown when the user has permanently denied [Manifest.permission.ACCESS_FINE_LOCATION].
- *
- * Displays an explanation and a button that deep-links to the app's system Settings page so the
- * user can grant the permission manually. [PermissionsScreen] re-checks on the next
- * [Lifecycle.Event.ON_RESUME] and navigates forward automatically if the permission is granted.
- *
- * @param context Used to open the Settings intent and resolve the app's package name.
+ * One system-style permission row: icon, title, description and a read-only status switch.
+ * The whole card is clickable and jumps to that permission's system screen.
  */
 @Composable
-private fun PermanentlyDeniedScreen(context: Context) {
-    Text(
-        text = stringResource(R.string.permissions_permanently_denied),
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(16.dp))
-    Button(
-        onClick = {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
-            context.startActivity(intent)
-        },
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+private fun PermissionToggleCard(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    granted: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(stringResource(R.string.permissions_open_settings))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            // Status indicator only. Drawn manually (not a Switch) so it never consumes the
+            // card's touch events — tapping anywhere on the card must open the system screen.
+            StatusToggle(checked = granted)
+        }
     }
 }
 
-/**
- * Shown when [Manifest.permission.ACCESS_FINE_LOCATION] has been denied but not permanently.
- *
- * Displays a rationale and a button that triggers the system permission dialog.
- *
- * @param onGrantPermission Called when the user taps the grant button; should launch the
- *   [ActivityResultContracts.RequestPermission] launcher for [Manifest.permission.ACCESS_FINE_LOCATION].
- */
+/** Non-interactive switch drawn from boxes so it never swallows the parent card's click. */
 @Composable
-private fun PermissionRequestScreen(onGrantPermission: () -> Unit) {
-    Text(
-        text = stringResource(R.string.permissions_required),
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(16.dp))
-    Button(
-        onClick = onGrantPermission,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+private fun StatusToggle(checked: Boolean) {
+    val track = if (checked) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+    val thumb = if (checked) MaterialTheme.colorScheme.onPrimary
+    else MaterialTheme.colorScheme.surface
+    Box(
+        modifier = Modifier
+            .size(width = 52.dp, height = 30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(track),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Text(stringResource(R.string.permissions_grant))
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 3.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(thumb),
+        )
     }
 }
