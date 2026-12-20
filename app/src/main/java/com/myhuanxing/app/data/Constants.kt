@@ -55,6 +55,13 @@ const val KEY_HIDE_FAKE_LOCATION_TOAST = "hide_fake_location_toast"
 /** One-time local marker for preference migrations that need a bound remote preference group. */
 const val KEY_PREF_MIGRATION_VERSION = "pref_migration_version"
 
+/**
+ * One-time local marker: the startup permission page was shown and the user entered the app.
+ * Subsequent cold starts go straight to the map. The permission center stays reachable from
+ * the drawer at any time, so hiding the gate never removes access to the switches.
+ */
+const val KEY_PERMISSIONS_GATE_DONE = "permissions_gate_done"
+
 const val KEY_ENABLE_BROADCAST_CONTROL = "enable_broadcast_control"
 const val KEY_LANGUAGE_TAG = "language_tag"
 

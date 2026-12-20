@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.Immutable
 import androidx.core.app.NotificationManagerCompat
@@ -21,9 +20,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * State for the permission center. Every entry maps to one card on screen; [granted] values are
+ * State for the permission center. Every entry maps to one card on screen; the granted values are
  * re-read from the system on each ON_RESUME so returning from a system settings page updates the
- * switch immediately.
+ * status text immediately. Android forbids an app from granting/revoking its own system
+ * permissions, so the cards are status displays that jump to the matching system setting — never
+ * pretend to be interactive switches.
  */
 @Immutable
 data class PermissionsUiState(
@@ -33,8 +34,6 @@ data class PermissionsUiState(
     val permanentlyDenied: Boolean = false,
     val overlayGranted: Boolean = false,
     val notificationGranted: Boolean = false,
-    val batteryUnrestricted: Boolean = false,
-    val installUnknownAllowed: Boolean = false,
     val hasRoot: Boolean = false,
     val moduleActive: Boolean = false,
 )
@@ -51,7 +50,6 @@ class PermissionsViewModel : ViewModel() {
     fun checkPermissions(context: Context) {
         viewModelScope.launch {
             val app = context.applicationContext
-            val pkg = app.packageName
             val location = ContextCompat.checkSelfPermission(
                 app, Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
@@ -67,17 +65,6 @@ class PermissionsViewModel : ViewModel() {
             } else {
                 NotificationManagerCompat.from(app).areNotificationsEnabled()
             }
-            val battery = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val pm = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                pm?.isIgnoringBatteryOptimizations(pkg) ?: true
-            } else {
-                true
-            }
-            val install = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                app.packageManager.canRequestPackageInstalls()
-            } else {
-                true
-            }
             val root = RootModeHelper.hasRoot()
             val module = App.service != null
 
@@ -87,8 +74,6 @@ class PermissionsViewModel : ViewModel() {
                     hasPermissions = location,
                     overlayGranted = overlay,
                     notificationGranted = notification,
-                    batteryUnrestricted = battery,
-                    installUnknownAllowed = install,
                     hasRoot = root,
                     moduleActive = module,
                 )

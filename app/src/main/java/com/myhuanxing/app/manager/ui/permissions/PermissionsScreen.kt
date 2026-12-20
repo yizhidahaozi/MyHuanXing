@@ -4,12 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,13 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BatterySaver
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
@@ -73,9 +66,9 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.mock.RootModeHelper
 import com.myhuanxing.app.manager.ui.diagnostics.appDetailsIntent
-import com.myhuanxing.app.manager.ui.diagnostics.batteryOptimizationIntent
 import com.myhuanxing.app.manager.ui.diagnostics.developerOptionsIntent
 import com.myhuanxing.app.manager.ui.diagnostics.notificationSettingsIntent
 import com.myhuanxing.app.manager.ui.diagnostics.overlaySettingsIntent
@@ -84,12 +77,14 @@ import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 
 /**
- * Permission center. Every permission is one tappable card with a status switch, mirroring the
- * system settings style: tap a card and it opens the exact system screen for that permission.
+ * Permission center. Every permission is one tappable card showing a plain "set / not set" status,
+ * mirroring the system settings style: tap a card to open the exact system screen for that
+ * permission. There is no fake switch — Android does not let an app grant or revoke its own
+ * system permissions, so a switch could not actually change anything.
  *
- * When launched as the startup gate ([gate] = true) it navigates to the map once location is
- * granted. When opened from the drawer ([gate] = false) it stays put so the user can review and
- * change permissions at any time.
+ * When launched as the startup gate ([gate] = true) this is a one-time first-run step: tapping
+ * "Enter app" marks it done so later cold starts go straight to the map. When opened from the
+ * drawer ([gate] = false) it stays put so the user can review permissions at any time.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +96,7 @@ fun PermissionsScreen(
     val context = LocalContext.current
     val activity = context as? Activity
     val uiState by permissionsViewModel.uiState.collectAsStateWithLifecycle()
+    val repository = remember(context) { PreferencesRepository(context.applicationContext) }
 
     val locationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -219,31 +215,6 @@ fun PermissionsScreen(
                 )
 
                 PermissionToggleCard(
-                    icon = Icons.Default.BatterySaver,
-                    title = stringResource(R.string.perm_battery_title),
-                    description = stringResource(R.string.perm_battery_desc),
-                    granted = uiState.batteryUnrestricted,
-                    onClick = { openPage(batteryOptimizationIntent(context)) },
-                )
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    PermissionToggleCard(
-                        icon = Icons.Default.Download,
-                        title = stringResource(R.string.perm_install_title),
-                        description = stringResource(R.string.perm_install_desc),
-                        granted = uiState.installUnknownAllowed,
-                        onClick = {
-                            openPage(
-                                Intent(
-                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:${context.packageName}"),
-                                )
-                            )
-                        },
-                    )
-                }
-
-                PermissionToggleCard(
                     icon = Icons.Default.Security,
                     title = stringResource(R.string.perm_root_title),
                     description = stringResource(
@@ -284,6 +255,9 @@ fun PermissionsScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                         onClick = {
+                            // First-run onboarding is complete: remember it so later cold
+                            // starts skip this page and land on the map directly.
+                            repository.markPermissionsGateDone()
                             navController.navigate(Screen.Map.route) {
                                 popUpTo(Screen.Permissions.route) { inclusive = true }
                             }
@@ -372,33 +346,26 @@ private fun PermissionToggleCard(
                 )
             }
             Spacer(Modifier.width(10.dp))
-            // Status indicator only. Drawn manually (not a Switch) so it never consumes the
-            // card's touch events — tapping anywhere on the card must open the system screen.
-            StatusToggle(checked = granted)
+            // Plain status text, not a switch: Android forbids an app from toggling its own
+            // system permissions, so a switch would be a lie. The whole card is the click
+            // target and jumps to the system setting where the user can actually change it.
+            StatusLabel(granted = granted)
         }
     }
 }
 
-/** Non-interactive switch drawn from boxes so it never swallows the parent card's click. */
+/** Read-only "set / not set" tag. Never consumes the parent card's click. */
 @Composable
-private fun StatusToggle(checked: Boolean) {
-    val track = if (checked) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-    val thumb = if (checked) MaterialTheme.colorScheme.onPrimary
-    else MaterialTheme.colorScheme.surface
-    Box(
-        modifier = Modifier
-            .size(width = 52.dp, height = 30.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(track),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 3.dp)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(thumb),
-        )
+private fun StatusLabel(granted: Boolean) {
+    val (label, color) = if (granted) {
+        stringResource(R.string.perm_status_set) to MaterialTheme.colorScheme.primary
+    } else {
+        stringResource(R.string.perm_status_not_set) to MaterialTheme.colorScheme.onSurfaceVariant
     }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }

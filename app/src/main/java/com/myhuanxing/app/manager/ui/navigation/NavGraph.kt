@@ -1,7 +1,11 @@
 package com.myhuanxing.app.manager.ui.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -38,6 +42,24 @@ import org.osmdroid.util.GeoPoint
 fun AppNavGraph(
     navController: NavHostController,
 ) {
+    val context = LocalContext.current
+    val repository = remember { PreferencesRepository(context.applicationContext) }
+    // The permission gate is a first-run onboarding step, not a permanent wall. Once the user
+    // has completed it, every cold start goes straight to the map; the permission center stays
+    // reachable from the drawer. Remembered so recompositions don't re-read/re-pick a start route.
+    val startDestination = remember {
+        // Also skip for upgrades: an existing install already granted location but has no
+        // gate-done marker yet. Don't force those users through onboarding a second time.
+        val locationGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (repository.isPermissionsGateDone() || locationGranted) {
+            Screen.Map.route
+        } else {
+            Screen.Permissions.route
+        }
+    }
+
     val mapViewModel: MapViewModel = viewModel()
     val routeEditorViewModel: RouteEditorViewModel = viewModel()
     val addressSearchViewModel: AddressSearchViewModel = viewModel {
@@ -76,7 +98,7 @@ fun AppNavGraph(
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Permissions.route,
+        startDestination = startDestination,
     ) {
         composable(route = Screen.About.route) {
             AboutScreen(navController = navController)

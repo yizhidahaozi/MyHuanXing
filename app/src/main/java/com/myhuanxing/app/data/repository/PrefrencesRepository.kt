@@ -18,6 +18,7 @@ import com.myhuanxing.app.data.KEY_MAP_DATUM
 import com.myhuanxing.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.KEY_GPS_NOISE
 import com.myhuanxing.app.data.KEY_PREF_MIGRATION_VERSION
+import com.myhuanxing.app.data.KEY_PERMISSIONS_GATE_DONE
 import com.myhuanxing.app.data.KEY_RUNTIME_MODE
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.DEFAULT_ACCURACY
@@ -596,6 +597,16 @@ class PreferencesRepository(context: Context) {
         }
         editLocal { putInt(KEY_PREF_MIGRATION_VERSION, 1) }
     }
+
+    /**
+     * Whether the one-time startup permission gate has been completed. Purely local: it must be
+     * readable on the very first composition, before any Xposed service can bind.
+     */
+    fun isPermissionsGateDone(): Boolean =
+        localPrefs.getBoolean(KEY_PERMISSIONS_GATE_DONE, false)
+
+    /** Called when the user taps "Enter app" on the permission gate. */
+    fun markPermissionsGateDone() = editLocal { putBoolean(KEY_PERMISSIONS_GATE_DONE, true) }
     // endregion
 
     // region Wi-Fi identity (remote)

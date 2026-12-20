@@ -693,17 +693,15 @@
     <string name="perm_overlay_desc">Shows the floating joystick and route controls above other apps</string>
     <string name="perm_notification_title">Notifications</string>
     <string name="perm_notification_desc">Keeps the running spoof/joystick notification visible</string>
-    <string name="perm_battery_title">Ignore battery optimization</string>
-    <string name="perm_battery_desc">Keeps background spoofing from being killed</string>
-    <string name="perm_install_title">Install unknown apps</string>
-    <string name="perm_install_desc">Allows the in-app updater to install a new version</string>
     <string name="perm_root_title">ROOT access</string>
     <string name="perm_root_desc_off">Not granted. Tap to grant su in your root manager</string>
     <string name="perm_root_desc_on">Granted. ROOT mode is available</string>
     <string name="perm_module_title">LSPosed module</string>
     <string name="perm_module_desc_off">Not active. Tap to enable MyHuanXing in LSPosed</string>
     <string name="perm_module_desc_on">Active. Hook mode is available</string>
-    <string name="perm_center_hint">Tap a card to open its system setting. Switches update when you return.</string>
+    <string name="perm_status_set">Set</string>
+    <string name="perm_status_not_set">Not set</string>
+    <string name="perm_center_hint">Set / Not set is status only — Android does not allow an app to change its own system permissions here. Tap any card to change it in system settings; status updates when you return.</string>
     <string name="perm_enter_app">Enter app</string>
     <string name="perm_open_failed">Could not open this setting: %1$s</string>
 </resources>
