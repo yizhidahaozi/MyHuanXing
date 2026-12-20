@@ -66,6 +66,7 @@ import com.myhuanxing.app.data.normalizeServerUrl
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.control.ControlReceiver
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.localization.LocaleController
 import com.myhuanxing.app.manager.ui.theme.ThemeOption
 import io.github.libxposed.service.XposedService
@@ -112,6 +113,12 @@ sealed interface SystemHooksEvent {
      * @property message Human-readable failure reason returned by the Xposed service.
      */
     data class ScopeRequestFailed(val message: String) : SystemHooksEvent
+
+    /**
+     * The user toggled system hooks while ROOT/developer mode is active. Those modes inject via
+     * the system test-provider and need no LSPosed scope, so no request is sent.
+     */
+    data object NotNeededInTestMode : SystemHooksEvent
 }
 
 /**
@@ -808,6 +815,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * @param enabled `true` to add the system scope; `false` to remove it.
      */
     fun setEnableSystemHooks(enabled: Boolean) {
+        // ROOT / developer mode injects via the system test-provider and installs no LSPosed
+        // hooks, so adding system_server to the scope is pointless — and requestScope would pop
+        // an authorization dialog that looks like a bug. Inform instead of requesting.
+        if (SpoofEngine.usesTestProvider(preferencesRepository.getRuntimeMode())) {
+            _systemHooksEvents.trySend(SystemHooksEvent.NotNeededInTestMode)
+            return
+        }
+
         val service = App.service
         if (service == null) {
             _systemHooksEvents.trySend(SystemHooksEvent.ModuleNotActive)

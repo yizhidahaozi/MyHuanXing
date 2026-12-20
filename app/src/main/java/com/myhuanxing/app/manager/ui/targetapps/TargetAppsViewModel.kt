@@ -14,6 +14,7 @@ import com.myhuanxing.app.data.MANAGER_APP_PACKAGE_NAME
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.mock.RootModeHelper
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import io.github.libxposed.service.XposedService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -94,7 +95,9 @@ data class TargetAppsUiState(
     val showWorkApps: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val isModuleActive: Boolean = true
+    val isModuleActive: Boolean = true,
+    /** False in ROOT/developer mode, where injection uses the system test-provider, not LSPosed hooks. */
+    val isHookMode: Boolean = true
 )
 
 /** One-shot messages surfaced to the UI as snackbars. */
@@ -134,6 +137,12 @@ sealed interface TargetAppsEvent {
      * Spoofing still works after the next natural app restart; this is informational.
      */
     data class AutoForceStopSkipped(val appLabel: String, val reason: String) : TargetAppsEvent
+
+    /**
+     * Emitted when the user taps a row while in ROOT/developer mode. Those modes inject through
+     * the system test-provider and have no LSPosed scope, so no scope request is sent.
+     */
+    data object ScopeNotNeededInTestMode : TargetAppsEvent
 }
 
 /**
@@ -226,6 +235,22 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
     init {
         loadInstalledApps()
         observeService()
+        observeRuntimeMode()
+    }
+
+    /**
+     * Keeps [TargetAppsUiState.isHookMode] in sync with the selected runtime mode so the UI can
+     * hide LSPosed-scope controls while ROOT/developer mode is active. These modes inject through
+     * [SpoofEngine]'s test-provider and never need a scope, yet `requestScope` would still pop the
+     * LSPosed authorization dialog — which looked like a bug to the user.
+     */
+    private fun observeRuntimeMode() {
+        viewModelScope.launch {
+            preferencesRepository.getRuntimeModeFlow().collect { mode ->
+                val hookMode = !SpoofEngine.usesTestProvider(mode)
+                _uiState.update { it.copy(isHookMode = hookMode) }
+            }
+        }
     }
 
     /** Updates [TargetAppsUiState.searchQuery] and recomputes [TargetAppsUiState.filteredApps]. */
@@ -255,6 +280,14 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun toggleApp(packageName: String) {
         if (_uiState.value.pendingPackages.contains(packageName)) return
+
+        // ROOT / developer mode injects via the system test-provider and has no LSPosed scope.
+        // Never call requestScope here — it would trigger an authorization dialog for a scope
+        // that is not even used. Tell the user why instead.
+        if (!_uiState.value.isHookMode) {
+            _events.trySend(TargetAppsEvent.ScopeNotNeededInTestMode)
+            return
+        }
 
         val service = App.service
         if (service == null) {

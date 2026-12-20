@@ -257,6 +257,8 @@
     <string name="target_apps_root_required">重新启动目标应用需要 My幻行 拥有 Root 权限。请在您的 Root 管理器中授予该权限。</string>
     <string name="target_apps_auto_stopped">已强制停止 %1$s 一次，下次启动时将加载模块</string>
     <string name="target_apps_auto_stop_skipped">未能强制停止 %1$s（%2$s），下次自然重启后仍会生效</string>
+    <string name="target_apps_test_mode_hint">ROOT / 开发者模式无需勾选作用域。先开始模拟，再打开目标应用即可；若目标应用已打开，点右侧按钮重启它。</string>
+    <string name="hook_not_needed_test_mode">当前模式不使用 LSPosed 作用域，无需此设置。</string>
 
     <string name="permissions_activity_error">错误：无法访问 Activity。</string>
     <string name="permissions_required">使用此应用需要授予权限</string>

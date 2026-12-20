@@ -124,6 +124,8 @@ fun TargetAppsScreen(
                         context.getString(R.string.target_apps_auto_stopped, event.appLabel)
                     is TargetAppsEvent.AutoForceStopSkipped ->
                         context.getString(R.string.target_apps_auto_stop_skipped, event.appLabel, event.reason)
+                    is TargetAppsEvent.ScopeNotNeededInTestMode ->
+                        context.getString(R.string.hook_not_needed_test_mode)
                 }
                 snackbarHostState.showSnackbar(message)
             }
@@ -346,13 +348,21 @@ private fun TargetAppsContent(
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = stringResource(R.string.target_apps_selected_count, uiState.selectedPackages.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                if (uiState.isHookMode) {
+                    Text(
+                        text = stringResource(R.string.target_apps_selected_count, uiState.selectedPackages.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.target_apps_test_mode_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-                if (!uiState.isModuleActive) {
+                if (!uiState.isModuleActive && uiState.isHookMode) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.target_apps_module_inactive),
@@ -410,6 +420,7 @@ private fun TargetAppsContent(
                                     Column(modifier = Modifier.animateItem()) {
                                         TargetAppRow(
                                             app = app,
+                                            isHookMode = uiState.isHookMode,
                                             onToggle = { onToggle(app.packageName) },
                                             onRelaunch = { onRelaunch(app.packageName) }
                                         )
@@ -439,13 +450,14 @@ private fun TargetAppsContent(
 @Composable
 private fun TargetAppRow(
     app: TargetAppItem,
+    isHookMode: Boolean,
     onToggle: () -> Unit,
     onRelaunch: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !app.isPending, onClick = onToggle)
+            .clickable(enabled = !app.isPending && isHookMode, onClick = onToggle)
     ) {
         Row(
             modifier = Modifier
@@ -494,7 +506,7 @@ private fun TargetAppRow(
                 )
             }
 
-            if (app.isSelected && !app.isWorkProfile) {
+            if ((isHookMode && app.isSelected || !isHookMode) && !app.isWorkProfile) {
                 if (app.isRelaunching) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
@@ -511,30 +523,32 @@ private fun TargetAppRow(
                 Spacer(modifier = Modifier.width(4.dp))
             }
 
-            if (app.isPending) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (app.isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                        )
-                        .clickable(enabled = !app.isPending, onClick = onToggle),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (app.isSelected) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
+            if (isHookMode) {
+                if (app.isPending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (app.isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            )
+                            .clickable(enabled = !app.isPending, onClick = onToggle),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (app.isSelected) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

@@ -173,6 +173,8 @@ fun SettingsScreen(
                             snackbarHostState.showSnackbar(context.getString(R.string.system_hooks_module_inactive))
                         is SystemHooksEvent.ScopeRequestFailed ->
                             snackbarHostState.showSnackbar(context.getString(R.string.system_hooks_scope_failed, event.message))
+                        is SystemHooksEvent.NotNeededInTestMode ->
+                            snackbarHostState.showSnackbar(context.getString(R.string.hook_not_needed_test_mode))
                     }
                 }
             }

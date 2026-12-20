@@ -233,6 +233,8 @@
     <string name="target_apps_filter_no_results">Keine Apps entsprechen dem aktiven Filter</string>
     <string name="cd_filter_apps">Apps filtern</string>
     <string name="target_apps_selected_count">%1$d ausgewählt</string>
+    <string name="target_apps_test_mode_hint">ROOT / Entwicklermodus benötigt keinen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, tippe auf die Neustart-Schaltfläche.</string>
+    <string name="hook_not_needed_test_mode">Dieser Modus verwendet keinen LSPosed-Scope; diese Einstellung ist nicht erforderlich.</string>
     <string name="target_apps_module_inactive">Modul ist nicht aktiv. Aktiviere My幻行 in deinem Xposed-Manager, um Ziel-Apps auszuwählen.</string>
     <string name="target_apps_scope_request_failed">Bereich konnte nicht aktualisiert werden: %1$s</string>
     <string name="target_apps_relaunch_cd">%1$s neu starten</string>

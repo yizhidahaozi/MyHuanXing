@@ -261,6 +261,8 @@
     <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
     <string name="target_apps_auto_stopped">%1$s was force-stopped once; it will load the module on next launch</string>
     <string name="target_apps_auto_stop_skipped">Could not force-stop %1$s (%2$s). It will still be spoofed after its next restart</string>
+    <string name="target_apps_test_mode_hint">ROOT / developer mode needs no scope. Start spoofing first, then open the target app. If it is already open, tap the restart button.</string>
+    <string name="hook_not_needed_test_mode">This mode does not use the LSPosed scope; this setting is not needed.</string>
 
     <string name="permissions_activity_error">Error: Unable to access activity.</string>
     <string name="permissions_required">Permissions are required to use this app</string>
