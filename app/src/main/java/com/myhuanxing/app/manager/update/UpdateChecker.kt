@@ -85,13 +85,32 @@ object UpdateChecker {
         return ReleaseInfo(tag, htmlUrl, notes, downloadUrl)
     }
 
+    /**
+     * Maps a (possibly 4-part) version name to a monotonically increasing number.
+     * Must stay in sync with `resolveVersionCode()` in app/build.gradle.kts:
+     * major*1_000_000 + minor*10_000 + patch*100 + build.
+     *
+     * Legacy 3-part names simply get build = 0. Using four parts is essential now that the
+     * release train is v2.5.0.1..v2.5.0.100 — dropping the 4th segment made every 2.5.0.x
+     * compare equal, so the checker always reported "up to date".
+     */
     private fun versionCodeOf(version: String): Long {
-        val parts = version.split(".")
-        val major = parts.getOrNull(0)?.toLongOrNull() ?: 0L
-        val minor = parts.getOrNull(1)?.toLongOrNull() ?: 0L
-        val patch = parts.getOrNull(2)?.toLongOrNull() ?: 0L
-        return major * 10000 + minor * 100 + patch
+        val parts = version.substringBefore("-").split(".").map { it.toLongOrNull() ?: 0L }
+        val major = parts.getOrNull(0) ?: 0L
+        val minor = parts.getOrNull(1) ?: 0L
+        val patch = parts.getOrNull(2) ?: 0L
+        val build = parts.getOrNull(3) ?: 0L
+        return major * 1_000_000 + minor * 10_000 + patch * 100 + build
     }
+
+    /**
+     * The running build's authoritative version code, emitted by AGP from the same four-part
+     * formula used above. Prefer it over re-parsing VERSION_NAME so the two can never drift.
+     * Falls back to parsing the name for unusual setups where VERSION_CODE is 0.
+     */
+    private fun currentVersionCode(): Long =
+        if (BuildConfig.VERSION_CODE > 0) BuildConfig.VERSION_CODE.toLong()
+        else versionCodeOf(BuildConfig.VERSION_NAME)
 
     /** Fetches the latest release and compares it with the running build. */
     suspend fun checkForUpdate(): UpdateStatus = withContext(Dispatchers.IO) {
@@ -107,7 +126,7 @@ object UpdateChecker {
                 if (connection.responseCode !in 200..299) return@withContext UpdateStatus.CheckFailed
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 val release = parseRelease(body) ?: return@withContext UpdateStatus.CheckFailed
-                val current = versionCodeOf(BuildConfig.VERSION_NAME)
+                val current = currentVersionCode()
                 val latest = versionCodeOf(release.tagName)
                 if (latest > current) {
                     UpdateStatus.UpdateAvailable(release.tagName, release.body, release.downloadUrl)

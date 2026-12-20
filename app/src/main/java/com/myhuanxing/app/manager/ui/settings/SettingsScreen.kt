@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -368,6 +369,7 @@ fun SettingsScreen(
                 titleRes = R.string.update_check_title,
                 descriptionRes = R.string.update_check_description,
                 onClick = ::onCheckUpdate,
+                busy = updateChecking,
             )
         )
     )
@@ -415,12 +417,13 @@ fun SettingsScreen(
 
     // Status feedback for the update check (snackbar). Download/install progress and errors
     // are rendered inside the update dialog itself so the user always sees what is happening.
-    LaunchedEffect(updateResult, updateChecking) {
-        when {
-            updateChecking -> snackbarHostState.showSnackbar(context.getString(R.string.update_checking))
-            updateResult is UpdateChecker.UpdateStatus.UpToDate ->
+    // The in-progress state is shown by the button's spinner, so only react to a finished result:
+    // showing a "checking" snackbar here would suspend and delay the real result message.
+    LaunchedEffect(updateResult) {
+        when (updateResult) {
+            is UpdateChecker.UpdateStatus.UpToDate ->
                 snackbarHostState.showSnackbar(context.getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME))
-            updateResult is UpdateChecker.UpdateStatus.CheckFailed ->
+            is UpdateChecker.UpdateStatus.CheckFailed ->
                 snackbarHostState.showSnackbar(context.getString(R.string.update_check_failed))
             else -> Unit
         }
@@ -998,6 +1001,7 @@ private fun SettingEntryRow(entry: SettingEntry) {
         is SettingEntry.Action -> ActionSettingItem(
             title = stringResource(entry.titleRes),
             description = stringResource(entry.descriptionRes),
+            busy = entry.busy,
             onClick = entry.onClick
         )
     }
@@ -1357,7 +1361,12 @@ private fun ThemeSettingItem(
  * A row that runs [onClick] when tapped (e.g. opens a dialog), with a chevron instead of a value.
  */
 @Composable
-private fun ActionSettingItem(title: String, description: String, onClick: () -> Unit) {
+private fun ActionSettingItem(
+    title: String,
+    description: String,
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
     var showTooltip by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -1369,13 +1378,20 @@ private fun ActionSettingItem(title: String, description: String, onClick: () ->
             description = description,
             showTooltip = showTooltip,
             onToggleTooltip = { showTooltip = !showTooltip },
-            onClick = onClick,
+            onClick = if (busy) null else onClick,
             trailing = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         )
     }

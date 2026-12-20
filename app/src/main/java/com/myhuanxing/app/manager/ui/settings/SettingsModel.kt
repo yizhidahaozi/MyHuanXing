@@ -379,6 +379,8 @@ sealed interface SettingEntry {
         @StringRes override val titleRes: Int,
         @StringRes override val descriptionRes: Int,
         val onClick: () -> Unit,
+        /** When true, shows a progress spinner in the trailing slot (e.g. while checking updates). */
+        val busy: Boolean = false,
     ) : SettingEntry
 
     /**
