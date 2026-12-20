@@ -48,6 +48,10 @@
     <string name="screen_about">About</string>
 
     <string name="drawer_navigation">Navigation</string>
+    <string name="drawer_group_location">Location</string>
+    <string name="drawer_group_config">Configuration</string>
+    <string name="drawer_group_system">System</string>
+    <string name="drawer_group_more">More</string>
     <string name="drawer_community">Community</string>
     <string name="drawer_attribution">Open source attribution</string>
     <string name="drawer_app_info">App Info</string>

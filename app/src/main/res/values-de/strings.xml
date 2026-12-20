@@ -47,6 +47,10 @@
     <string name="screen_about">Über</string>
 
     <string name="drawer_navigation">Navigation</string>
+    <string name="drawer_group_location">Standort</string>
+    <string name="drawer_group_config">Konfiguration</string>
+    <string name="drawer_group_system">System</string>
+    <string name="drawer_group_more">Mehr</string>
     <string name="drawer_community">Community</string>
     <string name="drawer_app_info">App-Info</string>
     <string name="drawer_how_to_use">Verwendung</string>

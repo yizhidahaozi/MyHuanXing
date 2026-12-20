@@ -2,11 +2,13 @@ package com.myhuanxing.app.manager.ui.map
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -122,88 +124,89 @@ fun DrawerContent(
             ) {
                 DrawerHeader()
                 Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
-                DrawerSectionHeader(stringResource(R.string.drawer_navigation))
 
-                DrawerItem(
-                    icon = LineAwesomeIcons.MapSolid,
-                    label = stringResource(R.string.drawer_map),
-                    onClick = { navigateTo(Screen.Map.route) },
-                    isSelected = currentRoute == Screen.Map.route
-                )
+                // Navigation is grouped into cards so 11 flat rows gain a clear hierarchy.
+                // Every item keeps the exact same onClick / isSelected behaviour as before.
+                DrawerGroupCard(title = stringResource(R.string.drawer_group_location)) {
+                    DrawerItem(
+                        icon = LineAwesomeIcons.MapSolid,
+                        label = stringResource(R.string.drawer_map),
+                        onClick = { navigateTo(Screen.Map.route) },
+                        isSelected = currentRoute == Screen.Map.route
+                    )
+                    DrawerItem(
+                        icon = Icons.Default.AutoAwesome,
+                        label = stringResource(R.string.screen_scenes),
+                        onClick = { navigateTo(Screen.Scenes.route) },
+                        isSelected = currentRoute == Screen.Scenes.route
+                    )
+                    DrawerItem(
+                        icon = LineAwesomeIcons.HeartSolid,
+                        label = stringResource(R.string.screen_favorites),
+                        onClick = { navigateTo(Screen.Favorites.route) },
+                        isSelected = currentRoute == Screen.Favorites.route
+                    )
+                }
 
-                DrawerItem(
-                    icon = Icons.Default.AutoAwesome,
-                    label = stringResource(R.string.screen_scenes),
-                    onClick = { navigateTo(Screen.Scenes.route) },
-                    isSelected = currentRoute == Screen.Scenes.route
-                )
+                DrawerGroupCard(title = stringResource(R.string.drawer_group_config)) {
+                    DrawerItem(
+                        icon = Icons.Default.Apps,
+                        label = stringResource(R.string.screen_target_apps),
+                        onClick = { navigateTo(Screen.TargetApps.route) },
+                        isSelected = currentRoute == Screen.TargetApps.route
+                    )
+                    DrawerItem(
+                        icon = Icons.Default.AccountTree,
+                        label = stringResource(R.string.screen_scope_config),
+                        onClick = { navigateTo(Screen.ScopeConfig.route) },
+                        isSelected = currentRoute == Screen.ScopeConfig.route
+                    )
+                    DrawerItem(
+                        icon = Icons.Default.Tune,
+                        label = stringResource(R.string.screen_modes),
+                        onClick = { navigateTo(Screen.Modes.route) },
+                        isSelected = currentRoute == Screen.Modes.route
+                    )
+                    DrawerItem(
+                        icon = Icons.Default.Settings,
+                        label = stringResource(R.string.screen_settings),
+                        onClick = { navigateTo(Screen.Settings.route) },
+                        isSelected = currentRoute == Screen.Settings.route
+                    )
+                }
 
-                DrawerItem(
-                    icon = LineAwesomeIcons.HeartSolid,
-                    label = stringResource(R.string.screen_favorites),
-                    onClick = { navigateTo(Screen.Favorites.route) },
-                    isSelected = currentRoute == Screen.Favorites.route
-                )
+                DrawerGroupCard(title = stringResource(R.string.drawer_group_system)) {
+                    DrawerItem(
+                        icon = Icons.Default.Security,
+                        label = stringResource(R.string.screen_permissions),
+                        onClick = { navigateTo(Screen.PermissionsCenter.route) },
+                        isSelected = currentRoute == Screen.PermissionsCenter.route
+                    )
+                    DrawerItem(
+                        icon = Icons.Default.MonitorHeart,
+                        label = stringResource(R.string.screen_diagnostics),
+                        onClick = { navigateTo(Screen.Diagnostics.route) },
+                        isSelected = currentRoute == Screen.Diagnostics.route
+                    )
+                }
 
-                DrawerItem(
-                    icon = Icons.Default.Apps,
-                    label = stringResource(R.string.screen_target_apps),
-                    onClick = { navigateTo(Screen.TargetApps.route) },
-                    isSelected = currentRoute == Screen.TargetApps.route
-                )
-
-                DrawerItem(
-                    icon = Icons.Default.AccountTree,
-                    label = stringResource(R.string.screen_scope_config),
-                    onClick = { navigateTo(Screen.ScopeConfig.route) },
-                    isSelected = currentRoute == Screen.ScopeConfig.route
-                )
-
-                DrawerItem(
-                    icon = Icons.Default.Security,
-                    label = stringResource(R.string.screen_permissions),
-                    onClick = { navigateTo(Screen.PermissionsCenter.route) },
-                    isSelected = currentRoute == Screen.PermissionsCenter.route
-                )
-
-                DrawerItem(
-                    icon = Icons.Default.Settings,
-                    label = stringResource(R.string.screen_settings),
-                    onClick = { navigateTo(Screen.Settings.route) },
-                    isSelected = currentRoute == Screen.Settings.route
-                )
-
-                DrawerItem(
-                    icon = Icons.Default.Tune,
-                    label = stringResource(R.string.screen_modes),
-                    onClick = { navigateTo(Screen.Modes.route) },
-                    isSelected = currentRoute == Screen.Modes.route
-                )
-
-                DrawerItem(
-                    icon = Icons.Default.MonitorHeart,
-                    label = stringResource(R.string.screen_diagnostics),
-                    onClick = { navigateTo(Screen.Diagnostics.route) },
-                    isSelected = currentRoute == Screen.Diagnostics.route
-                )
-
-                DrawerItem(
-                    icon = LineAwesomeIcons.BookSolid,
-                    label = stringResource(R.string.drawer_how_to_use),
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/noobexon1/XposedFakeLocation#readme"))
-                        context.startActivity(intent)
-                        onCloseDrawer()
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
-                DrawerItem(
-                    icon = LineAwesomeIcons.InfoCircleSolid,
-                    label = stringResource(R.string.screen_about),
-                    onClick = { navigateTo(Screen.About.route) },
-                    isSelected = currentRoute == Screen.About.route
-                )
+                DrawerGroupCard(title = stringResource(R.string.drawer_group_more)) {
+                    DrawerItem(
+                        icon = LineAwesomeIcons.BookSolid,
+                        label = stringResource(R.string.drawer_how_to_use),
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/noobexon1/XposedFakeLocation#readme"))
+                            context.startActivity(intent)
+                            onCloseDrawer()
+                        }
+                    )
+                    DrawerItem(
+                        icon = LineAwesomeIcons.InfoCircleSolid,
+                        label = stringResource(R.string.screen_about),
+                        onClick = { navigateTo(Screen.About.route) },
+                        isSelected = currentRoute == Screen.About.route
+                    )
+                }
             }
 
             Text(
@@ -254,22 +257,33 @@ private fun DrawerHeader() {
 }
 
 /**
- * Small, coloured section heading rendered above a group of [DrawerItem]s.
- *
- * @param title The section label (e.g. "Navigation", "Community").
+ * A titled card that groups related [DrawerItem]s. The whole group sits on one subtle raised
+ * surface with a small caption, replacing the previous flat list so the 11 destinations read as
+ * four clear buckets instead of one long unbroken column. Items keep their own background when
+ * selected, so active state stays visible inside the card.
  */
 @Composable
-private fun DrawerSectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(
-            start = DrawerDimensions.SECTION_PADDING,
-            bottom = DrawerDimensions.SECTION_PADDING
+private fun DrawerGroupCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = DrawerDimensions.ITEM_SPACING)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = DrawerDimensions.SECTION_PADDING, top = 2.dp, bottom = 4.dp),
         )
-    )
+        Column(content = content)
+    }
 }
 
 /**

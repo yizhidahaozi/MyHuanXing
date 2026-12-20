@@ -44,6 +44,10 @@
     <string name="screen_about">关于</string>
 
     <string name="drawer_navigation">导航</string>
+    <string name="drawer_group_location">定位</string>
+    <string name="drawer_group_config">配置</string>
+    <string name="drawer_group_system">系统</string>
+    <string name="drawer_group_more">更多</string>
     <string name="drawer_community">社区</string>
     <string name="drawer_attribution">开源归属</string>
     <string name="drawer_app_info">应用信息</string>
