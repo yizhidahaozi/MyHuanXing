@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +53,6 @@ import kotlinx.coroutines.launch
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.data.DEFAULT_COORDINATE_SYSTEM
-import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
 import com.myhuanxing.app.data.MODE_ROOT
@@ -84,8 +82,6 @@ fun ModeScreen(navController: NavController) {
 
     val mode by repository.getRuntimeModeFlow().collectAsState(initial = DEFAULT_RUNTIME_MODE)
     val coordinateTag by repository.getCoordinateSystemFlow().collectAsState(initial = DEFAULT_COORDINATE_SYSTEM)
-    val maskEnabled by repository.getEnableMockLocationMaskFlow()
-        .collectAsState(initial = DEFAULT_ENABLE_MOCK_LOCATION_MASK)
     // Live status for the overview card — reads the same on-device sources as Diagnostics.
     val serviceState by App.serviceState.collectAsState()
     val scopeApps by repository.getTargetAppsFlow().collectAsState(initial = emptySet())
@@ -210,21 +206,6 @@ fun ModeScreen(navController: NavController) {
         }
         CoordinateOption(CoordinateSystem.BD09, R.string.mode_coordinate_bd09, coordinateTag) {
             scope.launch { repository.saveCoordinateSystem(it.tag) }
-        }
-
-        SectionTitle(stringResource(R.string.mode_mask_title))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.mode_mask_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = maskEnabled, onCheckedChange = { enabled ->
-                scope.launch { repository.saveEnableMockLocationMask(enabled) }
-            })
         }
 
         SectionTitle(stringResource(R.string.mode_section_start))

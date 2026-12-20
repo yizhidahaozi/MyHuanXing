@@ -241,12 +241,6 @@ fun DiagnosticsScreen(
                     action = { goTo(Screen.Settings.route) }
                 ),
                 DiagnosticItem(
-                    stringResource(R.string.diag_mock_mask),
-                    stringResource(if (state.mockMask) R.string.diag_on else R.string.diag_off),
-                    DiagnosticItem.Status.INFO,
-                    action = { goTo(Screen.Settings.route) }
-                ),
-                DiagnosticItem(
                     stringResource(R.string.diag_amap_key),
                     stringResource(if (state.amapKeyConfigured) R.string.diag_configured else R.string.diag_not_configured),
                     if (state.amapKeyConfigured) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
@@ -362,11 +356,6 @@ private fun QualityCard(state: DiagnosticsUiState, onOpenSettings: () -> Unit) {
         DiagnosticItem(
             stringResource(R.string.diag_quality_jitter), onLabel(state.useRandomize),
             if (state.useRandomize) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
-            action = onOpenSettings
-        ),
-        DiagnosticItem(
-            stringResource(R.string.diag_quality_mask), onLabel(state.mockMask),
-            if (state.mockMask) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
             action = onOpenSettings
         ),
         DiagnosticItem(

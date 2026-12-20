@@ -55,6 +55,17 @@ class ModuleEntry : XposedModule() {
     private var tencentHookInstalled = false
 
     /**
+     * Guards the mock-location flag mask separately from [hooksInstalled].
+     *
+     * Flag masking must also run in developer / ROOT (test-provider) modes: those inject the
+     * coordinate from the manager process, so scoped apps still receive Location objects whose
+     * mock flag is set by the system. Clearing that flag inside the target app does not change
+     * the coordinate and cannot conflict with the test-provider engine. Idempotent per process.
+     */
+    @Volatile
+    private var mockMaskInstalled = false
+
+    /**
      * Called once when the module is first loaded into a process.
      * Wires the module logger into [LocationUtil] and [PreferencesUtil] so hook-side
      * log calls are routed through the libxposed logging channel.
@@ -100,6 +111,11 @@ class ModuleEntry : XposedModule() {
         // but WeChat reads location through the private Tencent SDK, which the test-provider does
         // not reliably override. Fail-safe: the hook is a no-op unless spoofing is active.
         installTencentHook(param.classLoader, param.packageName)
+
+        // Mock-location flag masking is useful in every mode, including ROOT / Developer where
+        // the coordinate comes from the system test-provider but the Location still carries the
+        // mock flag. Installed before the mode guard for that reason.
+        installMockMaskHook(param.classLoader, param.packageName)
 
         if (!hooksAllowed()) return // Developer / ROOT modes inject from the manager process.
 
@@ -187,13 +203,31 @@ class ModuleEntry : XposedModule() {
         GnssStatusApiHooks(this, classLoader).init()
         GnssNmeaApiHooks(this, classLoader).init()
 
-        // WeChat / Tencent-SDK compatibility is installed independently via
-        // installTencentHook() so it also works in developer / ROOT modes.
+        // WeChat/Tencent compatibility and mock-flag masking are installed independently via
+        // installTencentHook() / installMockMaskHook() so they also work in developer / ROOT modes.
+    }
 
-        // MyHuanXing: opt-in mock-location flag masking, adapted from auag0/HideMockLocation.
-        // Never installed into system_server (see MockLocationMaskHooks for the reason).
-        if (PreferencesUtil.getEnableMockLocationMask()) {
+    /**
+     * Installs mock-location flag masking per process, driven automatically by the runtime mode.
+     * - ROOT / Developer (test-provider) modes: the coordinate comes from Android's system test
+     *   provider, so the Location object still carries the system mock flag. Clearing it inside
+     *   the target app process is required.
+     * - Hook modes: the fake Location is built in-process and already had its mock flag cleared
+     *   at creation time, so no extra mask hook is needed.
+     *
+     * No user-facing switch. Idempotent via [mockMaskInstalled]; never installed into system_server
+     * (see [MockLocationMaskHooks] for the soft-reboot reason).
+     */
+    private fun installMockMaskHook(classLoader: ClassLoader, packageName: String) {
+        if (mockMaskInstalled) return
+        if (packageName == "android") return
+        val mode = PreferencesUtil.getRuntimeMode()
+        if (mode != MODE_ROOT && mode != MODE_MOCK_PROVIDER) return
+        synchronized(this) {
+            if (mockMaskInstalled) return
+            log(Log.INFO, TAG, "Installing mock-location flag mask for $packageName")
             MockLocationMaskHooks(this, classLoader, packageName).init()
+            mockMaskInstalled = true
         }
     }
 

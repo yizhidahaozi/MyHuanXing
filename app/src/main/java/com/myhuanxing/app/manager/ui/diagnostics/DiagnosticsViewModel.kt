@@ -14,7 +14,6 @@ import androidx.lifecycle.viewModelScope
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.CoordinateSystem
-import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
 import com.myhuanxing.app.data.MODE_ROOT
@@ -63,7 +62,6 @@ data class DiagnosticsUiState(
     val scopeCount: Int = 0,
     val systemHooks: Boolean = false,
     val wifiIdentity: Boolean = false,
-    val mockMask: Boolean = false,
     val amapKeyConfigured: Boolean = false,
     // Location quality self-check fields
     val useAccuracy: Boolean = false,
@@ -105,8 +103,12 @@ data class DiagnosticsUiState(
     val realismSignals: Int
         get() = listOf(
             useAccuracy, useVerticalAccuracy, useAltitude, useSpeedAccuracy,
-            useRandomize, mockMask, gnssAvailable
+            useRandomize, mockFlagAutoHidden, gnssAvailable
         ).count { it }
+
+    /** Mock flag masking is now automatic in ROOT/Developer (test-provider) modes. */
+    private val mockFlagAutoHidden: Boolean
+        get() = runtimeMode == MODE_ROOT || runtimeMode == MODE_MOCK_PROVIDER
 
     /** Coarse tier derived from [realismSignals] for the summary line. */
     val realismTier: Int
@@ -164,7 +166,6 @@ class DiagnosticsViewModel : ViewModel() {
             val scope = repo.getTargetApps()
             val sysHooks = repo.getEnableSystemHooks()
             val wifi = repo.getEnableWifiIdentity()
-            val mask = repo.getEnableMockLocationMask()
             val amapKey = repo.getAmapSearchKey().isNotBlank()
             val playing = repo.getIsPlaying()
             val quality = repo.currentQualityValues()
@@ -180,7 +181,6 @@ class DiagnosticsViewModel : ViewModel() {
                     scopeCount = scope.size,
                     systemHooks = sysHooks,
                     wifiIdentity = wifi,
-                    mockMask = mask,
                     amapKeyConfigured = amapKey,
                     useAccuracy = quality.useAccuracy,
                     useVerticalAccuracy = quality.useVerticalAccuracy,
