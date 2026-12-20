@@ -1,7 +1,5 @@
 package com.myhuanxing.app.manager.ui.map
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -82,12 +80,12 @@ private object DrawerDimensions {
  *   the drawer-reopen intent (see [MapViewModel.requestReopenDrawer]).
  * - Uses `launchSingleTop = true` to prevent multiple copies of the same screen on the back stack.
  *
- * The "How to use" item opens an [Intent.ACTION_VIEW] external link and then closes the drawer;
- * it does not trigger [onNavigate].
+ * The "How to use" item navigates to the built-in, fully offline [Screen.Guide] screen via the
+ * same [navigateTo] helper as every other destination.
  *
  * @param navController Used to read the current destination and perform in-app navigation.
  * @param onCloseDrawer Callback that closes the [ModalNavigationDrawer]; called after every item
- *   tap (navigation or external link).
+ *   tap.
  * @param onNavigate Callback invoked before navigating to a *different* screen. Used by
  *   [MapScreen] to set the drawer-reopen flag so the drawer is restored when the user goes back.
  */
@@ -97,7 +95,6 @@ fun DrawerContent(
     onCloseDrawer: () -> Unit = {},
     onNavigate: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val navigateTo: (String) -> Unit = { route ->
@@ -194,11 +191,8 @@ fun DrawerContent(
                     DrawerItem(
                         icon = LineAwesomeIcons.BookSolid,
                         label = stringResource(R.string.drawer_how_to_use),
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/noobexon1/XposedFakeLocation#readme"))
-                            context.startActivity(intent)
-                            onCloseDrawer()
-                        }
+                        onClick = { navigateTo(Screen.Guide.route) },
+                        isSelected = currentRoute == Screen.Guide.route
                     )
                     DrawerItem(
                         icon = LineAwesomeIcons.InfoCircleSolid,

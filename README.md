@@ -45,7 +45,7 @@
 - **定位链路 Hook**（普通目标应用进程）：`Location`、`LocationManager` 的 API 与回调，GNSS API、`GnssStatus`、NMEA 监听；Wi-Fi 身份 Hook 可伪造 SSID / BSSID / RSSI 并隐藏真实扫描结果。
 - **系统级 Hook**（可选）：将 `system_server`（`system`）与电话进程（`com.android.phone`）加入作用域——前者拦截系统定位链路，后者伪造基站 / Wi-Fi 信息；需 Root + LSPosed 且重启生效。
 - **隐藏模拟位置标记**（可选，默认关闭）：改编自 HideMockLocation 思路的 Hook 集，隐藏 `isFromMockProvider` 等标记；**绝不注入 `system_server`**（会导致系统反复软重启）。
-- **微信 / 腾讯定位兼容**：默认启用 `TencentLocationHook`，Hook 腾讯私有定位 SDK 的 `requestLocationUpdates` 回调与 `TencentLocation.getLatitude/getLongitude`。微信发位置 / 朋友圈 / 附近走腾讯 SDK，必须在「目标应用」里把微信加入 LSPosed 作用域（可用一键兼容卡片）；Hook 模式之外不需要这项。
+- **微信 / 腾讯定位兼容**：默认启用 `TencentLocationHook`，Hook 腾讯私有定位 SDK 的 `requestLocationUpdates` 回调与 `TencentLocation.getLatitude/getLongitude`。微信发位置 / 朋友圈 / 附近走腾讯 SDK，需在「目标应用」里把微信加入 LSPosed 作用域（直接在列表中点击微信即可）；Hook 模式之外不需要这项。
 - **激活提示已移除**：`Fake Location Is Active!` 模块 Toast 已彻底删除，不再显示、也没有开关。ROOT / 开发者模式看到的模拟位置提示来自 Android 系统，与本应用无关。
 
 ### 地图
