@@ -91,6 +91,18 @@ private val GUIDE_GROUPS = listOf(
     GuideGroup(R.string.guide_g9_title, listOf(
         GuideItem(R.string.guide_g9_i1_t, R.string.guide_g9_i1_b),
     )),
+    GuideGroup(R.string.guide_g10_title, listOf(
+        GuideItem(R.string.guide_g10_i1_t, R.string.guide_g10_i1_b),
+        GuideItem(R.string.guide_g10_i2_t, R.string.guide_g10_i2_b),
+        GuideItem(R.string.guide_g10_i3_t, R.string.guide_g10_i3_b),
+        GuideItem(R.string.guide_g10_i4_t, R.string.guide_g10_i4_b),
+        GuideItem(R.string.guide_g10_i5_t, R.string.guide_g10_i5_b),
+        GuideItem(R.string.guide_g10_i6_t, R.string.guide_g10_i6_b),
+        GuideItem(R.string.guide_g10_i7_t, R.string.guide_g10_i7_b),
+        GuideItem(R.string.guide_g10_i8_t, R.string.guide_g10_i8_b),
+        GuideItem(R.string.guide_g10_i9_t, R.string.guide_g10_i9_b),
+        GuideItem(R.string.guide_g10_i10_t, R.string.guide_g10_i10_b),
+    )),
 )
 
 /**

@@ -55,6 +55,7 @@ data class TargetAppItem(
     val isPending: Boolean = false,
     val isRelaunching: Boolean = false,
     val isRecommended: Boolean = false,
+    val isStarred: Boolean = false,
 )
 
 /**
@@ -86,6 +87,8 @@ data class TargetAppItem(
 data class TargetAppsUiState(
     val apps: List<TargetAppItem> = emptyList(),
     val selectedPackages: Set<String> = emptySet(),
+    /** Packages starred for best-effort auto-relaunch in ROOT/developer mode (local, not LSPosed). */
+    val starredPackages: Set<String> = emptySet(),
     val pendingPackages: Set<String> = emptySet(),
     val relaunchingPackages: Set<String> = emptySet(),
     val filteredApps: List<TargetAppItem> = emptyList(),
@@ -237,7 +240,8 @@ internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
                 isSelected = selectedPackages.contains(app.packageName),
                 isPending = pendingPackages.contains(app.packageName),
                 isRelaunching = relaunchingPackages.contains(app.packageName),
-                isRecommended = recommended.contains(app.packageName)
+                isRecommended = recommended.contains(app.packageName),
+                isStarred = starredPackages.contains(app.packageName)
             )
         }
     )
@@ -265,6 +269,25 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         loadInstalledApps()
         observeService()
         observeRuntimeMode()
+        observeStarred()
+    }
+
+    /** Keeps the local auto-relaunch star set in sync with the repository. */
+    private fun observeStarred() {
+        viewModelScope.launch {
+            preferencesRepository.getAutoRelaunchPackagesFlow().collect { starred ->
+                _uiState.update { it.copy(starredPackages = starred).recompute() }
+            }
+        }
+    }
+
+    /** Stars/unstars [packageName] for best-effort auto-relaunch (no LSPosed scope involved). */
+    fun toggleStarred(packageName: String) {
+        viewModelScope.launch {
+            val current = preferencesRepository.getAutoRelaunchPackages().toMutableSet()
+            if (!current.add(packageName)) current.remove(packageName)
+            preferencesRepository.saveAutoRelaunchPackages(current)
+        }
     }
 
     /**

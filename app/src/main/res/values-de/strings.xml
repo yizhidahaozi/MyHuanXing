@@ -48,6 +48,19 @@
 
     <string name="drawer_navigation">Navigation</string>
     <string name="drawer_group_location">Standort</string>
+    <string name="drawer_status_running">Aktiv</string>
+    <string name="drawer_status_idle">Gestoppt</string>
+    <string name="drawer_status_stop">Stopp</string>
+    <string name="drawer_status_no_point">Kein Punkt gewählt</string>
+    <string name="drawer_update_badge">Update</string>
+    <string name="mode_short_xposed">Hook-Modus</string>
+    <string name="mode_short_system">Systemmodus</string>
+    <string name="mode_short_developer">Entwicklermodus</string>
+    <string name="mode_short_root">ROOT-Modus</string>
+    <string name="setting_auto_relaunch_title">Ziel-Apps beim Start neu starten</string>
+    <string name="setting_auto_relaunch_desc">Im ROOT-/Entwicklermodus werden markierte, laufende Apps beim Start geschlossen und neu geöffnet, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet.</string>
+    <string name="target_apps_star_cd">Markieren für automatischen Neustart</string>
+    <string name="target_apps_starred_hint">★ = beim Start neu starten (nur laufende Apps)</string>
     <string name="drawer_group_config">Konfiguration</string>
     <string name="drawer_group_system">System</string>
     <string name="drawer_group_more">Mehr</string>
@@ -492,4 +505,25 @@
     <string name="diag_log_empty">Noch keine Einträge. Aktivieren und das Problem erneut auslösen.</string>
     <string name="diag_log_privacy">Nur lokal gespeichert, nie hochgeladen. Kann die Zielkoordinate enthalten — nicht öffentlich teilen.</string>
     <string name="diag_log_cleared">Protokoll gelöscht</string>
+    <string name="guide_g10_title">Einstellungen erklärt</string>
+    <string name="guide_g10_i1_t">Genauigkeit und Radius</string>
+    <string name="guide_g10_i1_b">Zufallsradius bewegt den Fix leicht um den gewählten Punkt, damit er nicht statisch wirkt. Horizontale/vertikale Genauigkeit sagt Apps, wie vertrauenswürdig der Fix ist; kleinere Werte wirken glaubwürdiger. Für Realismus aktivieren und wenige Meter nutzen, für Stabilität deaktivieren.</string>
+    <string name="guide_g10_i2_t">Höhe und Meeresspiegel</string>
+    <string name="guide_g10_i2_b">Höhe ist die simulierte Höhe, die manche Karten-Apps lesen. Mittlerer Meeresspiegel und dessen Genauigkeit liefern Apps mit Druck-/Höhendaten ein vollständigeres Bild. Die meisten können die Standardwerte behalten.</string>
+    <string name="guide_g10_i3_t">Geschwindigkeit und GPS-Rauschen</string>
+    <string name="guide_g10_i3_b">Geschwindigkeit sagt Apps, wie schnell du dich bewegst — hilft bei Routen-/Joystick-Wiedergabe. GPS-Rauschen fügt natürliches Zittern hinzu; aus bedeutet exakte Koordinaten. Fürs Gehen eine Gehgeschwindigkeit wählen.</string>
+    <string name="guide_g10_i4_t">Qualitätsprofil</string>
+    <string name="guide_g10_i4_b">Sparmodus / Ausgewogen / Realistisch übernimmt Genauigkeit, Rauschen und Geschwindigkeit auf einmal. Realistisch wirkt am echten Gerät am ähnlichsten, verbraucht aber mehr Energie; Sparmodus ist am stabilsten. Eine manuelle Änderung wird zu „Benutzerdefiniert“.</string>
+    <string name="guide_g10_i5_t">Joystick und Geschwindigkeitsprofile</string>
+    <string name="guide_g10_i5_b">Der Joystick-Modus ist Dynamisch (Richtung folgt dem Ziehen) oder Konstant (feste Richtung/Geschwindigkeit). Gehen/Laufen/Fahrrad/Auto sind Geschwindigkeitsprofile, die Höchstgeschwindigkeit ist das Limit. Damit lässt sich der Standort in Echtzeit verschieben.</string>
+    <string name="guide_g10_i6_t">System-Hooks und WLAN-Identität</string>
+    <string name="guide_g10_i6_b">Diese beiden wirken nur im Hook-Modus. System-Hooks erweitern die Injektion auf die Systemortung; WLAN-Identität fälscht SSID/BSSID/Signalstärke. Im ROOT-Modus haben sie keine Wirkung und können ignoriert werden.</string>
+    <string name="guide_g10_i7_t">Externe Broadcast-Steuerung</string>
+    <string name="guide_g10_i7_b">Wenn aktiv, können andere Apps die Simulation per System-Broadcast starten/stoppen. Standardmäßig aus — nur aktivieren, wenn du sie bewusst aus einer anderen Automatisierung steuern willst. Es wird nur ein Empfänger registriert; nichts wird hochgeladen.</string>
+    <string name="guide_g10_i8_t">Suche und Kartenquelle</string>
+    <string name="guide_g10_i8_b">Der Suchserver treibt die Adresssuche; ein AMap-Key verbessert Ergebnisse in China. Die Kartenquelle steht auf Automatisch: AMap in China, OpenFreeMap anderswo. Der Standard-Renderer reicht; Offline-Gebiete erlauben das Vorab-Downloaden von Karten.</string>
+    <string name="guide_g10_i9_t">Sprache und Design</string>
+    <string name="guide_g10_i9_b">Chinesisch, Englisch und Deutsch werden unterstützt und sofort übernommen. Das Design folgt dem System oder bleibt hell/dunkel. Die Oberfläche bleibt aufgeräumt, Einstellungen sind standardmäßig eingeklappt.</string>
+    <string name="guide_g10_i10_t">Ziel-Apps automatisch neu starten (ROOT)</string>
+    <string name="guide_g10_i10_b">Im ROOT-/Entwicklermodus markiere zuerst die gewünschten Apps auf dem Ziel-Apps-Bildschirm mit einem Stern, dann aktiviere diesen Schalter. Ab dann schließt und öffnet „Start“ die markierten, gerade laufenden Apps, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet. Benötigt Root, läuft vollständig lokal und ohne LSPosed-Scope.</string>
 </resources>

@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,10 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.manager.log.RunLog
 import com.myhuanxing.app.manager.ui.navigation.Screen
+import com.myhuanxing.app.manager.ui.theme.WarningContainerDark
+import com.myhuanxing.app.manager.ui.theme.WarningContainerLight
+import com.myhuanxing.app.manager.ui.theme.WarningDark
+import com.myhuanxing.app.manager.ui.theme.WarningLight
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 import java.util.Locale
 
@@ -280,14 +285,15 @@ fun DiagnosticsScreen(
  */
 @Composable
 private fun QualityCard(state: DiagnosticsUiState, onOpenSettings: () -> Unit) {
+    val dark = isSystemInDarkTheme()
     val scoreContainer = when (state.realismTier) {
         2 -> MaterialTheme.colorScheme.primaryContainer
-        1 -> Color(0xFFFFF3D6)
+        1 -> if (dark) WarningContainerDark else WarningContainerLight
         else -> MaterialTheme.colorScheme.errorContainer
     }
     val scoreContent = when (state.realismTier) {
         2 -> MaterialTheme.colorScheme.onPrimaryContainer
-        1 -> Color(0xFF6B4E00)
+        1 -> if (dark) WarningDark else WarningLight
         else -> MaterialTheme.colorScheme.onErrorContainer
     }
     val scoreText = stringResource(
@@ -459,7 +465,7 @@ private fun StatusCard(items: List<DiagnosticItem>) {
 private fun StatusRow(item: DiagnosticItem) {
     val (tint, icon) = when (item.status) {
         DiagnosticItem.Status.OK -> MaterialTheme.colorScheme.primary to Icons.Default.CheckCircle
-        DiagnosticItem.Status.WARN -> Color(0xFFE69500) to Icons.Default.WarningAmber
+        DiagnosticItem.Status.WARN -> (if (isSystemInDarkTheme()) WarningDark else WarningLight) to Icons.Default.WarningAmber
         DiagnosticItem.Status.OFF -> MaterialTheme.colorScheme.error to Icons.Default.ErrorOutline
         DiagnosticItem.Status.INFO -> MaterialTheme.colorScheme.onSurfaceVariant to Icons.Default.Info
     }

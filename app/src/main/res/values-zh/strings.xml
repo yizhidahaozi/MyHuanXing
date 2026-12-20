@@ -45,6 +45,19 @@
 
     <string name="drawer_navigation">导航</string>
     <string name="drawer_group_location">定位</string>
+    <string name="drawer_status_running">模拟中</string>
+    <string name="drawer_status_idle">未启动</string>
+    <string name="drawer_status_stop">停止</string>
+    <string name="drawer_status_no_point">尚未选点</string>
+    <string name="drawer_update_badge">有更新</string>
+    <string name="mode_short_xposed">Hook 模式</string>
+    <string name="mode_short_system">系统模式</string>
+    <string name="mode_short_developer">开发者模式</string>
+    <string name="mode_short_root">ROOT 模式</string>
+    <string name="setting_auto_relaunch_title">开始时自动重启目标应用</string>
+    <string name="setting_auto_relaunch_desc">ROOT / 开发者模式下，点「开始」后自动关闭并重新打开你标星且正在运行的应用，让它们立刻读取新位置。不影响没打开的应用。</string>
+    <string name="target_apps_star_cd">标星以在开始时自动重启</string>
+    <string name="target_apps_starred_hint">★ = 开始模拟时自动重启（仅对正在运行的应用生效）</string>
     <string name="drawer_group_config">配置</string>
     <string name="drawer_group_system">系统</string>
     <string name="drawer_group_more">更多</string>
@@ -771,4 +784,25 @@
     <string name="diag_log_empty">暂无日志。启用日志后复现一次问题即可看到记录。</string>
     <string name="diag_log_privacy">仅存本机，绝不上报。可能包含目标坐标，请勿公开分享。</string>
     <string name="diag_log_cleared">日志已清空</string>
+    <string name="guide_g10_title">设置项逐条说明</string>
+    <string name="guide_g10_i1_t">位置精度与范围</string>
+    <string name="guide_g10_i1_b">随机范围：在选定点周围随机小幅偏移，避免坐标死板固定。水平/垂直精度：告诉 App 这个位置有多准，数值越小越可信。想更真实就开随机并把精度调到几米；想稳定就关掉随机。</string>
+    <string name="guide_g10_i2_t">海拔与海平面</string>
+    <string name="guide_g10_i2_b">海拔：模拟的高度，地图类 App 可能用到。平均海平面与它的精度：给需要气压/高度数据的 App 更完整的信息。多数场景不用改，保持默认即可。</string>
+    <string name="guide_g10_i3_t">速度与 GPS 噪声</string>
+    <string name="guide_g10_i3_b">速度：告诉 App 你正在移动的快慢，模拟线路/摇杆时更有说服力。GPS 噪声：给坐标加一点自然抖动，关掉则坐标完全精确。模拟步行时把速度调到步行范围更自然。</string>
+    <string name="guide_g10_i4_t">画质预设</string>
+    <string name="guide_g10_i4_b">省电 / 均衡 / 真实：一键套用一组精度、噪声、速度参数。真实档最像真机但更耗电；省电档最稳。手动改任一项会变成「自定义」，之后仍可再点预设恢复。</string>
+    <string name="guide_g10_i5_t">摇杆与速度预设</string>
+    <string name="guide_g10_i5_b">摇杆模式分动态（方向随你拖动）和恒定（按固定方向速度走）。走/跑/骑/驾四个预设是不同速度档，摇杆最大速度是上限。用它可以在地图上实时推动位置，配合线路使用。</string>
+    <string name="guide_g10_i6_t">系统级 Hook 与 WiFi 身份</string>
+    <string name="guide_g10_i6_b">这两项只在 Hook 模式生效。系统级 Hook 把注入覆盖到系统定位链路；WiFi 身份伪装 SSID/BSSID/信号强度。你用 ROOT 模式时它们不起作用，界面会自动隐藏或不生效，不用管。</string>
+    <string name="guide_g10_i7_t">外部广播控制</string>
+    <string name="guide_g10_i7_b">开启后，其他 App 可以通过系统广播控制开始/停止模拟。默认关闭——除非你明确需要用别的自动化工具联动，否则不要开。开启会注册一个接收器，仅此而已，不会自动上传任何数据。</string>
+    <string name="guide_g10_i8_t">搜索与地图源</string>
+    <string name="guide_g10_i8_b">搜索服务器用于地址搜索，高德 Key 可提升国内搜索结果。地图源默认自动：国内自动用高德，其他地区用 OpenFreeMap。地图渲染器默认即可；离线区域可提前下载地图，没网也能选点。</string>
+    <string name="guide_g10_i9_t">语言与主题</string>
+    <string name="guide_g10_i9_b">支持中文、英文、德文，切换后立即生效。主题可选跟随系统或固定明暗。界面默认简洁，设置项默认折叠，避免一屏堆满开关。</string>
+    <string name="guide_g10_i10_t">自动重启目标应用 (ROOT)</string>
+    <string name="guide_g10_i10_b">ROOT / 开发者模式下，先在目标应用页给需要的应用点星标，再打开这个开关。之后每次点「开始」，会自动关闭并重新打开那些你标了星、且当前正在运行的应用，让它们立刻读到新位置。没打开的应用不会被启动。此功能需要 root，且完全在本机进行，不涉及 LSPosed 作用域。</string>
 </resources>

@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -138,6 +140,7 @@ fun TargetAppsScreen(
         onNavigateUp = { navController.navigateUp() },
         onSearchQueryChange = viewModel::updateSearchQuery,
         onToggle = viewModel::toggleApp,
+        onToggleStar = viewModel::toggleStarred,
         onRelaunch = viewModel::relaunchApp,
         onRefresh = viewModel::refresh,
         onSetShowUserApps = viewModel::setShowUserApps,
@@ -173,6 +176,7 @@ private fun TargetAppsContent(
     onNavigateUp: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggle: (String) -> Unit,
+    onToggleStar: (String) -> Unit,
     onRelaunch: (String) -> Unit,
     onRefresh: () -> Unit,
     onSetShowUserApps: (Boolean) -> Unit,
@@ -360,6 +364,12 @@ private fun TargetAppsContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.target_apps_starred_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 if (!uiState.isModuleActive && uiState.isHookMode) {
@@ -422,6 +432,7 @@ private fun TargetAppsContent(
                                             app = app,
                                             isHookMode = uiState.isHookMode,
                                             onToggle = { onToggle(app.packageName) },
+                                            onToggleStar = { onToggleStar(app.packageName) },
                                             onRelaunch = { onRelaunch(app.packageName) }
                                         )
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -452,6 +463,7 @@ private fun TargetAppRow(
     app: TargetAppItem,
     isHookMode: Boolean,
     onToggle: () -> Unit,
+    onToggleStar: () -> Unit,
     onRelaunch: () -> Unit
 ) {
     Surface(
@@ -504,6 +516,20 @@ private fun TargetAppRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            // In ROOT/developer mode the checkbox is replaced by a star: starred apps that are
+            // running get force-stopped + cold-started on the next spoofing start. This is local
+            // manager behaviour and never requests an LSPosed scope.
+            if (!isHookMode && !app.isWorkProfile) {
+                IconButton(onClick = onToggleStar) {
+                    Icon(
+                        imageVector = if (app.isStarred) Icons.Default.Star else Icons.Outlined.StarBorder,
+                        contentDescription = stringResource(R.string.target_apps_star_cd, app.label),
+                        tint = if (app.isStarred) MaterialTheme.colorScheme.primary
+                               else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             if ((isHookMode && app.isSelected || !isHookMode) && !app.isWorkProfile) {

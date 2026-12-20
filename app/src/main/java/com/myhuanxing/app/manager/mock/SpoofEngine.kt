@@ -82,6 +82,16 @@ object SpoofEngine {
             "start mode=$mode point=$latitude,$longitude " +
                 if (error == null) "ok" else "FAILED: $error"
         )
+
+        // After the engine is live, restart any starred apps that were open so cache-happy apps
+        // immediately re-read the new coordinate. Best-effort: failures here never fail the start.
+        val app = context.applicationContext as? android.app.Application
+        if (error == null && app != null) {
+            val summary = AutoRelauncher.relaunchStarredRunning(app, repo)
+            if (summary.relaunched > 0) {
+                RunLog.i("Spoof", "auto-relaunched ${summary.relaunched}/${summary.attempted} starred apps")
+            }
+        }
         Result(error)
     }
 

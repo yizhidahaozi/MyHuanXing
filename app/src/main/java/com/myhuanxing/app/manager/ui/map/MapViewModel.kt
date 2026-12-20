@@ -61,6 +61,10 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     val runtimeMode: StateFlow<String> = preferencesRepository.getRuntimeModeFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, preferencesRepository.getRuntimeMode())
 
+    /** Cached available-update tag (blank = none), used by the drawer's update badge. */
+    val updateAvailableTag: StateFlow<String> = preferencesRepository.getUpdateAvailableTagFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferencesRepository.getUpdateAvailableTag())
+
     /** One-shot message for mock-provider / root authorization failures. */
     private val _mockEngineMessage = Channel<String>(Channel.BUFFERED)
     val mockEngineMessage: Flow<String> = _mockEngineMessage.receiveAsFlow()

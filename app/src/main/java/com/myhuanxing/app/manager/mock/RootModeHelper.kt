@@ -156,4 +156,13 @@ object RootModeHelper {
         val result = su("am force-stop $packageName")
         if (result.code == 0) null else result.output.ifBlank { "exit ${result.code}" }
     }
+
+    /**
+     * True when [packageName] currently has a live process (checked via `pidof` under su).
+     * Used by auto-relaunch to only restart apps the user actually had open, so starting
+     * spoofing never launches apps that were closed.
+     */
+    suspend fun isRunning(packageName: String): Boolean = withContext(Dispatchers.IO) {
+        su("pidof $packageName").let { it.code == 0 && it.output.isNotBlank() }
+    }
 }

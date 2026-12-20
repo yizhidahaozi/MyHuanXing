@@ -342,6 +342,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferencesRepository::saveEnableBroadcastControl
     )
 
+    // ---- ROOT auto-relaunch (local, manager-only) -------------------------------------------
+
+    private val _autoRelaunchTargets = Preference(
+        com.myhuanxing.app.data.DEFAULT_AUTO_RELAUNCH_TARGETS,
+        preferencesRepository.getAutoRelaunchTargetsFlow(),
+        preferencesRepository::saveAutoRelaunchTargets
+    )
+
+    /** Runtime mode as a flow, used to show the auto-relaunch switch only in test-provider modes. */
+    private val runtimeMode = preferencesRepository.getRuntimeModeFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferencesRepository.getRuntimeMode())
+
     // ---- Address search and routing (local) -------------------------------------------------
 
     private val _geocodingServerUrl = Preference(
@@ -473,6 +485,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .combine(_speedAccuracy.state)           { s, v -> s.copy(speedAccuracy = v) }
         .combine(_hideFakeLocationToast.state)   { s, v -> s.copy(hideFakeLocationToast = v) }
         .combine(_enableBroadcastControl.state)  { s, v -> s.copy(enableBroadcastControl = v) }
+        .combine(_autoRelaunchTargets.state)     { s, v -> s.copy(autoRelaunchTargets = v) }
+        .combine(runtimeMode)                    { s, v -> s.copy(runtimeMode = v) }
         .combine(enableSystemHooks)              { s, v -> s.copy(systemHooksEnabled = v) }
         .combine(_enableWifiIdentity.state)      { s, v -> s.copy(wifiIdentityEnabled = v) }
         .combine(_wifiSsid.state)                { s, v -> s.copy(wifiSsid = v) }
@@ -681,6 +695,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             newState,
             PackageManager.DONT_KILL_APP
         )
+    }
+
+    /** Enables/disables best-effort auto-relaunch of starred target apps on spoofing start. */
+    fun setAutoRelaunchTargets(value: Boolean) {
+        _autoRelaunchTargets.set(value)
     }
 
     // ---- Per-setting reset -------------------------------------------------------------------

@@ -130,6 +130,8 @@ fun MapScreen(
     val mapRenderer by mapViewModel.mapRenderer.collectAsStateWithLifecycle()
     val mapStyleUrl by mapViewModel.mapStyleUrl.collectAsStateWithLifecycle()
     val mapSource by mapViewModel.mapSource.collectAsStateWithLifecycle()
+    val runtimeMode by mapViewModel.runtimeMode.collectAsStateWithLifecycle()
+    val updateTag by mapViewModel.updateAvailableTag.collectAsStateWithLifecycle("")
     val darkMap = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val offlineViewModel: OfflineAreasViewModel = activityOfflineAreasViewModel()
     val offline by offlineViewModel.state.collectAsStateWithLifecycle()
@@ -206,7 +208,19 @@ fun MapScreen(
             DrawerContent(
                 onCloseDrawer = { scope.launch { drawerState.close() } },
                 onNavigate = { mapViewModel.requestReopenDrawer() },
-                navController = navController
+                navController = navController,
+                isPlaying = isPlaying,
+                modeLabel = stringResource(when (runtimeMode) {
+                    com.myhuanxing.app.data.MODE_ROOT -> R.string.mode_short_root
+                    com.myhuanxing.app.data.MODE_MOCK_PROVIDER -> R.string.mode_short_developer
+                    com.myhuanxing.app.data.MODE_SYSTEM_HOOK -> R.string.mode_short_system
+                    else -> R.string.mode_short_xposed
+                }),
+                coordinateText = uiState.lastClickedLocation?.let {
+                    String.format(Locale.US, "%.5f, %.5f", it.latitude, it.longitude)
+                },
+                onStop = { mapViewModel.togglePlaying() },
+                updateTag = updateTag
             )
         },
         scrimColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),

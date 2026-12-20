@@ -20,6 +20,10 @@ import com.myhuanxing.app.data.KEY_GPS_NOISE
 import com.myhuanxing.app.data.KEY_PREF_MIGRATION_VERSION
 import com.myhuanxing.app.data.KEY_PERMISSIONS_GATE_DONE
 import com.myhuanxing.app.data.KEY_RUNTIME_MODE
+import com.myhuanxing.app.data.KEY_AUTO_RELAUNCH_TARGETS
+import com.myhuanxing.app.data.KEY_AUTO_RELAUNCH_PACKAGES
+import com.myhuanxing.app.data.KEY_UPDATE_AVAILABLE_TAG
+import com.myhuanxing.app.data.DEFAULT_AUTO_RELAUNCH_TARGETS
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.DEFAULT_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_ALTITUDE
@@ -1023,6 +1027,35 @@ class PreferencesRepository(context: Context) {
         // Mirror to the module side so it can skip location hooks in Developer / ROOT mode.
         editRemote { putString(KEY_RUNTIME_MODE, mode) }
     }
+    // endregion
+
+    // region Auto relaunch targets (local: manager-only behaviour, never a scope request)
+    fun getAutoRelaunchTargetsFlow(): Flow<Boolean> = localFlow(KEY_AUTO_RELAUNCH_TARGETS) {
+        it.getBoolean(KEY_AUTO_RELAUNCH_TARGETS, DEFAULT_AUTO_RELAUNCH_TARGETS)
+    }
+    fun getAutoRelaunchTargets(): Boolean =
+        localPrefs.getBoolean(KEY_AUTO_RELAUNCH_TARGETS, DEFAULT_AUTO_RELAUNCH_TARGETS)
+    suspend fun saveAutoRelaunchTargets(enabled: Boolean) =
+        editLocal { putBoolean(KEY_AUTO_RELAUNCH_TARGETS, enabled) }
+
+    fun getAutoRelaunchPackagesFlow(): Flow<Set<String>> =
+        localFlow(KEY_AUTO_RELAUNCH_PACKAGES) { parseTargetApps(it.getString(KEY_AUTO_RELAUNCH_PACKAGES, null)) }
+    fun getAutoRelaunchPackages(): Set<String> =
+        parseTargetApps(localPrefs.getString(KEY_AUTO_RELAUNCH_PACKAGES, null))
+    suspend fun saveAutoRelaunchPackages(packageNames: Set<String>) {
+        val json = gson.toJson(packageNames.filter { it.isNotBlank() }.distinct().sorted())
+        editLocal { putString(KEY_AUTO_RELAUNCH_PACKAGES, json) }
+    }
+    // endregion
+
+    // region Cached update-available tag (local: drawer badge without a network call)
+    fun getUpdateAvailableTagFlow(): Flow<String> = localFlow(KEY_UPDATE_AVAILABLE_TAG) {
+        it.getString(KEY_UPDATE_AVAILABLE_TAG, "") ?: ""
+    }
+    fun getUpdateAvailableTag(): String =
+        localPrefs.getString(KEY_UPDATE_AVAILABLE_TAG, "") ?: ""
+    suspend fun saveUpdateAvailableTag(tag: String) =
+        editLocal { putString(KEY_UPDATE_AVAILABLE_TAG, tag) }
     // endregion
 
     // region Per-app scope profiles (remote: read by the hook side)

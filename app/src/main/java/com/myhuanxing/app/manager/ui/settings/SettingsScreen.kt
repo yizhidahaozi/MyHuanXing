@@ -73,6 +73,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -154,6 +155,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val updateCacheRepo = remember { PreferencesRepository(context) }
 
     /**
      * Drives the system-hooks restart dialog. `null` = dialog hidden; `true` = hooks were just
@@ -248,6 +250,10 @@ fun SettingsScreen(
             updateChecking = false
             if (result is UpdateChecker.UpdateStatus.UpdateAvailable) {
                 showUpdateDialog = true
+                updateCacheRepo.saveUpdateAvailableTag(result.version)
+            } else if (result is UpdateChecker.UpdateStatus.UpToDate) {
+                // Clear a stale badge once the user confirms they are on the latest version.
+                updateCacheRepo.saveUpdateAvailableTag("")
             }
         }
     }
@@ -296,9 +302,14 @@ fun SettingsScreen(
                 add(SettingEntry.Text(SettingKeys.WIFI_RSSI, R.string.setting_wifi_rssi_title, R.string.setting_wifi_rssi_description, R.string.setting_wifi_rssi_label, uiState.wifiRssi.toString(), TextInputKind.SIGNED_NUMBER, settingsViewModel::setWifiRssi, onReset = settingsViewModel::resetWifiRssi))
             }
         },
-        SettingsCategory.EXTERNAL_CONTROL to listOf(
-            SettingEntry.Switch(SettingKeys.BROADCAST, R.string.setting_external_broadcast_title, R.string.setting_external_broadcast_description, uiState.enableBroadcastControl, settingsViewModel::setEnableBroadcastControl)
-        ),
+        SettingsCategory.EXTERNAL_CONTROL to buildList {
+            add(SettingEntry.Switch(SettingKeys.BROADCAST, R.string.setting_external_broadcast_title, R.string.setting_external_broadcast_description, uiState.enableBroadcastControl, settingsViewModel::setEnableBroadcastControl))
+            // Auto-relaunch only makes sense for test-provider modes (ROOT / developer). Hiding it
+            // in hook modes avoids a dead switch that would do nothing.
+            if (com.myhuanxing.app.manager.mock.SpoofEngine.usesTestProvider(uiState.runtimeMode)) {
+                add(SettingEntry.Switch(SettingKeys.AUTO_RELAUNCH, R.string.setting_auto_relaunch_title, R.string.setting_auto_relaunch_desc, uiState.autoRelaunchTargets, settingsViewModel::setAutoRelaunchTargets))
+            }
+        },
         SettingsCategory.SEARCH to listOf(
             SettingEntry.Text(
                 key = SettingKeys.SEARCH_SERVER,

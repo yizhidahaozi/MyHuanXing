@@ -49,6 +49,19 @@
 
     <string name="drawer_navigation">Navigation</string>
     <string name="drawer_group_location">Location</string>
+    <string name="drawer_status_running">Spoofing</string>
+    <string name="drawer_status_idle">Stopped</string>
+    <string name="drawer_status_stop">Stop</string>
+    <string name="drawer_status_no_point">No point selected</string>
+    <string name="drawer_update_badge">Update</string>
+    <string name="mode_short_xposed">Hook mode</string>
+    <string name="mode_short_system">System mode</string>
+    <string name="mode_short_developer">Developer mode</string>
+    <string name="mode_short_root">ROOT mode</string>
+    <string name="setting_auto_relaunch_title">Relaunch target apps on start</string>
+    <string name="setting_auto_relaunch_desc">In ROOT / developer mode, starting spoofing closes and reopens your starred apps that are running, so they read the new location immediately. Apps that are closed are not launched.</string>
+    <string name="target_apps_star_cd">Star to auto-relaunch on start</string>
+    <string name="target_apps_starred_hint">★ = relaunch on start (only apps that are running)</string>
     <string name="drawer_group_config">Configuration</string>
     <string name="drawer_group_system">System</string>
     <string name="drawer_group_more">More</string>
@@ -776,4 +789,25 @@
     <string name="diag_log_empty">No log entries yet. Enable logging, then reproduce the problem.</string>
     <string name="diag_log_privacy">Stored only on this device, never uploaded. May contain the target coordinate — do not share publicly.</string>
     <string name="diag_log_cleared">Log cleared</string>
+    <string name="guide_g10_title">Settings explained</string>
+    <string name="guide_g10_i1_t">Accuracy and radius</string>
+    <string name="guide_g10_i1_b">Random radius jitters the fix slightly around the chosen point so it is not perfectly static. Horizontal/vertical accuracy tells apps how trustworthy the fix is; smaller looks more believable. For realism enable jitter and use a few metres; for stability disable it.</string>
+    <string name="guide_g10_i2_t">Altitude and sea level</string>
+    <string name="guide_g10_i2_b">Altitude is the simulated height some map apps read. Mean sea level and its accuracy give apps that use pressure/altitude data a fuller picture. Most users can leave these at defaults.</string>
+    <string name="guide_g10_i3_t">Speed and GPS noise</string>
+    <string name="guide_g10_i3_b">Speed tells apps how fast you are moving, which helps during route/joystick playback. GPS noise adds natural jitter; off means perfectly exact coordinates. For walking, set a walking-range speed for a more natural trace.</string>
+    <string name="guide_g10_i4_t">Quality preset</string>
+    <string name="guide_g10_i4_b">Eco / Balanced / Realistic applies a bundle of accuracy, noise and speed values at once. Realistic looks most like a real device but uses more power; Eco is the most stable. Editing any field switches to Custom; you can reapply a preset anytime.</string>
+    <string name="guide_g10_i5_t">Joystick and speed presets</string>
+    <string name="guide_g10_i5_b">Joystick mode is Dynamic (direction follows your drag) or Constant (moves at a fixed direction/speed). Walk/Run/Bike/Drive are speed presets and max speed is the ceiling. Use it to push the location around the map in real time, alone or with a route.</string>
+    <string name="guide_g10_i6_t">System hooks and Wi-Fi identity</string>
+    <string name="guide_g10_i6_b">These two only work in Hook mode. System hooks extend injection into the system location chain; Wi-Fi identity spoofs SSID/BSSID/signal strength. They have no effect in ROOT mode, so you can ignore them there.</string>
+    <string name="guide_g10_i7_t">External broadcast control</string>
+    <string name="guide_g10_i7_b">When on, other apps can start/stop spoofing through a system broadcast. Off by default — leave it off unless you deliberately want to drive it from another automation tool. Enabling only registers a receiver; nothing is uploaded.</string>
+    <string name="guide_g10_i8_t">Search and map source</string>
+    <string name="guide_g10_i8_b">The search server powers address search; an AMap key improves results in China. Map source defaults to Auto: AMap in China, OpenFreeMap elsewhere. The default renderer is fine; offline areas let you download maps ahead of time and pick points without a connection.</string>
+    <string name="guide_g10_i9_t">Language and theme</string>
+    <string name="guide_g10_i9_b">Chinese, English and German are supported and apply immediately. The theme can follow the system or stay light/dark. The UI stays clean and settings are collapsed by default so it never floods one screen with switches.</string>
+    <string name="guide_g10_i10_t">Auto-relaunch target apps (ROOT)</string>
+    <string name="guide_g10_i10_b">In ROOT / developer mode, first star the apps you care about on the Target Apps screen, then enable this switch. From then on, tapping Start closes and reopens the starred apps that are currently running so they read the new location immediately. Closed apps are not launched. Needs root and runs entirely on-device; no LSPosed scope involved.</string>
 </resources>

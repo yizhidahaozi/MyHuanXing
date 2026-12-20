@@ -188,6 +188,18 @@ const val ROUTE_POINT_LABEL_MAX_LENGTH = 200
 // Optional local-only diagnostic run log. Off by default; never uploaded.
 const val KEY_RUN_LOG_ENABLED = "run_log_enabled"
 
+// When enabled, starting spoofing in ROOT / developer modes force-stops and cold-starts every
+// app in the local target list so cache-happy apps re-read the injected location immediately.
+// Local-only: does not touch the LSPosed scope and never requests authorization.
+const val KEY_AUTO_RELAUNCH_TARGETS = "auto_relaunch_targets"
+const val DEFAULT_AUTO_RELAUNCH_TARGETS = false
+// Local set of packages starred for auto-relaunch (JSON array), independent of LSPosed scope.
+const val KEY_AUTO_RELAUNCH_PACKAGES = "auto_relaunch_packages"
+
+// Cached "an update is available" result so the drawer can show a badge without a network call.
+// Stored as the available version tag (blank = none / unknown).
+const val KEY_UPDATE_AVAILABLE_TAG = "update_available_tag"
+
 // ADDRESS SEARCH
 const val KEY_GEOCODING_SERVER_URL = "geocoding_server_url"
 const val DEFAULT_GEOCODING_SERVER_URL = "https://photon.komoot.io"

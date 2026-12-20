@@ -216,6 +216,7 @@ object SettingKeys {
     const val WIFI_BSSID = "wifi_bssid"
     const val WIFI_RSSI = "wifi_rssi"
     const val BROADCAST = "broadcast"
+    const val AUTO_RELAUNCH = "auto_relaunch"
     const val SEARCH_SERVER = "search_server"
     const val AMAP_SEARCH_KEY = "amap_search_key"
     const val ROUTING_SERVER = "routing_server"
@@ -491,6 +492,8 @@ data class SettingsUiState(
     // Behaviour
     val hideFakeLocationToast: Boolean = DEFAULT_HIDE_FAKE_LOCATION_TOAST,
     val enableBroadcastControl: Boolean = DEFAULT_ENABLE_BROADCAST_CONTROL,
+    val autoRelaunchTargets: Boolean = com.myhuanxing.app.data.DEFAULT_AUTO_RELAUNCH_TARGETS,
+    val runtimeMode: String = com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE,
     val systemHooksEnabled: Boolean = DEFAULT_ENABLE_SYSTEM_HOOKS,
     // Wi-Fi identity
     val wifiIdentityEnabled: Boolean = DEFAULT_ENABLE_WIFI_IDENTITY,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
@@ -53,6 +55,7 @@ import compose.icons.lineawesomeicons.HeartSolid
 import compose.icons.lineawesomeicons.BookSolid
 import compose.icons.lineawesomeicons.InfoCircleSolid
 import compose.icons.lineawesomeicons.MapSolid
+import java.util.Locale
 
 /** Centralised spacing and size constants for the navigation drawer layout. */
 private object DrawerDimensions {
@@ -64,14 +67,17 @@ private object DrawerDimensions {
     val DRAWER_PADDING = 16.dp
     val ITEM_PADDING = 12.dp
     val ITEM_CORNER_RADIUS = 12.dp
+    val ACTIVE_BAR_WIDTH = 3.dp
+    val ACTIVE_BAR_HEIGHT = 22.dp
 }
 
 /**
  * Content of the [ModalNavigationDrawer] used throughout the app.
  *
- * Renders a single, tidy Navigation section plus an About entry and a sticky version footer at
- * the bottom. Navigation items highlight the currently active destination reactively via
- * [currentBackStackEntryAsState].
+ * Navigation items highlight the currently active destination reactively via
+ * [currentBackStackEntryAsState]. A compact status card under the header shows whether spoofing
+ * is running, the active mode and the current coordinate, with a one-tap Stop action so the user
+ * does not have to return to the map just to switch it off.
  *
  * **Navigation behaviour**: tapping a navigation item calls the internal `navigateTo` helper which:
  * - Skips [NavController.navigate] if the destination is already active (avoids duplicate back-
@@ -80,20 +86,28 @@ private object DrawerDimensions {
  *   the drawer-reopen intent (see [MapViewModel.requestReopenDrawer]).
  * - Uses `launchSingleTop = true` to prevent multiple copies of the same screen on the back stack.
  *
- * The "How to use" item navigates to the built-in, fully offline [Screen.Guide] screen via the
- * same [navigateTo] helper as every other destination.
- *
  * @param navController Used to read the current destination and perform in-app navigation.
  * @param onCloseDrawer Callback that closes the [ModalNavigationDrawer]; called after every item
- *   tap.
+ *   tap or status action.
  * @param onNavigate Callback invoked before navigating to a *different* screen. Used by
  *   [MapScreen] to set the drawer-reopen flag so the drawer is restored when the user goes back.
+ * @param isPlaying Whether spoofing is currently active (drives the status card).
+ * @param modeLabel Human-readable active runtime mode shown in the status card.
+ * @param coordinateText Current target coordinate formatted for display, or null when no point
+ *   has been selected.
+ * @param onStop Callback for the status card's Stop button; only invoked while [isPlaying].
+ * @param updateTag Non-blank when an update is available; shown as a badge by the version footer.
  */
 @Composable
 fun DrawerContent(
     navController: NavController,
     onCloseDrawer: () -> Unit = {},
-    onNavigate: () -> Unit = {}
+    onNavigate: () -> Unit = {},
+    isPlaying: Boolean = false,
+    modeLabel: String = "",
+    coordinateText: String? = null,
+    onStop: () -> Unit = {},
+    updateTag: String = "",
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -120,11 +134,16 @@ fun DrawerContent(
                     .verticalScroll(rememberScrollState())
             ) {
                 DrawerHeader()
+                Spacer(modifier = Modifier.height(DrawerDimensions.ITEM_SPACING + 4.dp))
+                DrawerStatusCard(isPlaying, modeLabel, coordinateText, onStop, onCloseDrawer)
                 Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
 
-                // Navigation is grouped into cards so 11 flat rows gain a clear hierarchy.
+                // Navigation is grouped into cards so 11 destinations gain a clear hierarchy.
                 // Every item keeps the exact same onClick / isSelected behaviour as before.
-                DrawerGroupCard(title = stringResource(R.string.drawer_group_location)) {
+                DrawerGroupCard(
+                    title = stringResource(R.string.drawer_group_location),
+                    icon = LineAwesomeIcons.MapSolid
+                ) {
                     DrawerItem(
                         icon = LineAwesomeIcons.MapSolid,
                         label = stringResource(R.string.drawer_map),
@@ -145,7 +164,10 @@ fun DrawerContent(
                     )
                 }
 
-                DrawerGroupCard(title = stringResource(R.string.drawer_group_config)) {
+                DrawerGroupCard(
+                    title = stringResource(R.string.drawer_group_config),
+                    icon = Icons.Default.Tune
+                ) {
                     DrawerItem(
                         icon = Icons.Default.Apps,
                         label = stringResource(R.string.screen_target_apps),
@@ -172,7 +194,10 @@ fun DrawerContent(
                     )
                 }
 
-                DrawerGroupCard(title = stringResource(R.string.drawer_group_system)) {
+                DrawerGroupCard(
+                    title = stringResource(R.string.drawer_group_system),
+                    icon = Icons.Default.Security
+                ) {
                     DrawerItem(
                         icon = Icons.Default.Security,
                         label = stringResource(R.string.screen_permissions),
@@ -187,7 +212,10 @@ fun DrawerContent(
                     )
                 }
 
-                DrawerGroupCard(title = stringResource(R.string.drawer_group_more)) {
+                DrawerGroupCard(
+                    title = stringResource(R.string.drawer_group_more),
+                    icon = LineAwesomeIcons.BookSolid
+                ) {
                     DrawerItem(
                         icon = LineAwesomeIcons.BookSolid,
                         label = stringResource(R.string.drawer_how_to_use),
@@ -203,14 +231,85 @@ fun DrawerContent(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.drawer_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            DrawerFooter(updateTag = updateTag, onOpenSettings = { navigateTo(Screen.Settings.route) })
+        }
+    }
+}
+
+/**
+ * Compact live-status card: whether spoofing is active, the mode, the current coordinate and a
+ * one-tap Stop button (only while running). Tapping the card body returns to the map.
+ */
+@Composable
+private fun DrawerStatusCard(
+    isPlaying: Boolean,
+    modeLabel: String,
+    coordinateText: String?,
+    onStop: () -> Unit,
+    onOpenMap: () -> Unit,
+) {
+    val statusText = if (isPlaying) stringResource(R.string.drawer_status_running)
+                     else stringResource(R.string.drawer_status_idle)
+    val detailText = when {
+        !coordinateText.isNullOrBlank() -> coordinateText
+        else -> stringResource(R.string.drawer_status_no_point)
+    }
+    val dotColor = if (isPlaying) MaterialTheme.colorScheme.primary
+                   else MaterialTheme.colorScheme.outline
+    val cardColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onOpenMap),
+        color = cardColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
                 modifier = Modifier
-                    .padding(DrawerDimensions.SECTION_PADDING)
-                    .align(Alignment.CenterHorizontally)
+                    .size(9.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(dotColor)
             )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (modeLabel.isNotBlank()) "$statusText · $modeLabel" else statusText,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = detailText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isPlaying) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { onStop() },
+                ) {
+                    Text(
+                        text = stringResource(R.string.drawer_status_stop),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -240,25 +339,63 @@ private fun DrawerHeader() {
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = androidx.compose.ui.graphics.Color.White
+            color = Color.White
         )
         Text(
             text = stringResource(R.string.drawer_subtitle),
             style = MaterialTheme.typography.bodyMedium,
-            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f)
+            color = Color.White.copy(alpha = 0.82f)
         )
     }
 }
 
 /**
+ * Version footer with an optional "update available" badge. Tapping the badge opens Settings at
+ * the update entry so the user can check/install without hunting for it.
+ */
+@Composable
+private fun DrawerFooter(updateTag: String, onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.drawer_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+        )
+        if (updateTag.isNotBlank()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.clickable(onClick = onOpenSettings),
+            ) {
+                Text(
+                    text = stringResource(R.string.drawer_update_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
  * A titled card that groups related [DrawerItem]s. The whole group sits on one subtle raised
- * surface with a small caption, replacing the previous flat list so the 11 destinations read as
- * four clear buckets instead of one long unbroken column. Items keep their own background when
- * selected, so active state stays visible inside the card.
+ * surface with a small caption and a leading group icon, replacing the previous flat list so the
+ * 11 destinations read as four clear buckets instead of one long unbroken column. Items keep their
+ * own background when selected, so active state stays visible inside the card.
  */
 @Composable
 private fun DrawerGroupCard(
     title: String,
+    icon: ImageVector,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -269,13 +406,24 @@ private fun DrawerGroupCard(
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = DrawerDimensions.SECTION_PADDING, top = 2.dp, bottom = 4.dp),
-        )
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.width(7.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Column(content = content)
     }
 }
@@ -283,15 +431,14 @@ private fun DrawerGroupCard(
 /**
  * A single tappable row in the navigation drawer.
  *
- * When [isSelected] is `true`, the row is rendered with a filled `primaryContainer` background and
- * `onPrimaryContainer` tint to provide active-destination feedback. Otherwise it renders on a
- * transparent background with the default `onSurface` tint.
+ * When [isSelected] is `true`, the row is rendered with a filled `primaryContainer` background,
+ * `onPrimaryContainer` tint and a short leading accent bar, providing clear active-destination
+ * feedback. Otherwise it renders on a transparent background with the default `onSurface` tint.
  *
  * @param icon Leading icon for the item.
  * @param label Display label text.
  * @param onClick Action invoked when the row is tapped.
  * @param isSelected Whether this item represents the currently active destination.
- * @param trailingIcon Optional composable placed at the end of the row (e.g. a badge or arrow).
  */
 @Composable
 private fun DrawerItem(
@@ -299,7 +446,6 @@ private fun DrawerItem(
     label: String,
     onClick: () -> Unit,
     isSelected: Boolean = false,
-    trailingIcon: @Composable (() -> Unit)? = null
 ) {
     val backgroundColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer
@@ -328,6 +474,16 @@ private fun DrawerItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .size(width = DrawerDimensions.ACTIVE_BAR_WIDTH, height = DrawerDimensions.ACTIVE_BAR_HEIGHT)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            } else {
+                Spacer(modifier = Modifier.width(DrawerDimensions.ACTIVE_BAR_WIDTH))
+            }
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -342,8 +498,6 @@ private fun DrawerItem(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-
-            trailingIcon?.invoke()
         }
     }
 }
