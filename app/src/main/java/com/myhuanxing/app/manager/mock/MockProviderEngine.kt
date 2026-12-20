@@ -65,6 +65,10 @@ object MockProviderEngine {
         mapDatumTag = CoordinateAuto.datumOfMapSource(prefs.getMapSource()).tag
         coordinateTag = prefs.getCoordinateSystem()
         val manager = context.getSystemService(LocationManager::class.java) ?: return "LocationManager unavailable"
+        // If a previous session left the provider behind (process killed before stop(), or a
+        // stale provider from another app build), addTestProvider throws and the user is wrongly
+        // told they lack the app-op. Remove any leftover first; absence is fine.
+        runCatching { manager.removeTestProvider(PROVIDER) }
         runCatching {
             manager.addTestProvider(
                 PROVIDER,

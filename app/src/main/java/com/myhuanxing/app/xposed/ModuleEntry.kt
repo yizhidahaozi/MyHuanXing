@@ -43,6 +43,18 @@ class ModuleEntry : XposedModule() {
     private var hooksInstalled = false
 
     /**
+     * Guards the Tencent/WeChat compatibility hook separately from [hooksInstalled].
+     *
+     * Unlike the Android location hooks, the Tencent SDK hook must also be installed in
+     * developer / ROOT (test-provider) modes: WeChat reads its location through the private
+     * Tencent SDK, which does not necessarily mirror the system test provider. Installing it
+     * is harmless there because the hook reads the same shared spoof coordinate and is a no-op
+     * when spoofing is not active.
+     */
+    @Volatile
+    private var tencentHookInstalled = false
+
+    /**
      * Called once when the module is first loaded into a process.
      * Wires the module logger into [LocationUtil] and [PreferencesUtil] so hook-side
      * log calls are routed through the libxposed logging channel.
@@ -82,6 +94,12 @@ class ModuleEntry : XposedModule() {
 
         // Scope profiles are resolved from the package name of this process.
         LocationUtil.currentPackageName = param.packageName
+
+        // WeChat/Tencent compatibility hook is installed regardless of runtime mode. Developer
+        // and ROOT modes skip the Android location hooks below (they inject via test-provider),
+        // but WeChat reads location through the private Tencent SDK, which the test-provider does
+        // not reliably override. Fail-safe: the hook is a no-op unless spoofing is active.
+        installTencentHook(param.classLoader, param.packageName)
 
         if (!hooksAllowed()) return // Developer / ROOT modes inject from the manager process.
 
@@ -169,15 +187,29 @@ class ModuleEntry : XposedModule() {
         GnssStatusApiHooks(this, classLoader).init()
         GnssNmeaApiHooks(this, classLoader).init()
 
-        // WeChat / Tencent-SDK compatibility: hook the TencentLocation object that
-        // WeChat uses for Moments / location sharing / nearby. No-op in apps without
-        // the SDK, no configuration required.
-        TencentLocationHook(this, classLoader, TAG).init()
+        // WeChat / Tencent-SDK compatibility is installed independently via
+        // installTencentHook() so it also works in developer / ROOT modes.
 
         // MyHuanXing: opt-in mock-location flag masking, adapted from auag0/HideMockLocation.
         // Never installed into system_server (see MockLocationMaskHooks for the reason).
         if (PreferencesUtil.getEnableMockLocationMask()) {
             MockLocationMaskHooks(this, classLoader, packageName).init()
+        }
+    }
+
+    /**
+     * Installs the WeChat/Tencent-SDK compatibility hook once per process, independent of the
+     * runtime mode. Called from onPackageReady where the full class loader is available (the
+     * Tencent SDK classes are not guaranteed to be visible earlier); [tencentHookInstalled]
+     * keeps it idempotent. No-op in processes without the SDK, at any runtime mode.
+     */
+    private fun installTencentHook(classLoader: ClassLoader, packageName: String) {
+        if (tencentHookInstalled) return
+        synchronized(this) {
+            if (tencentHookInstalled) return
+            log(Log.INFO, TAG, "Installing Tencent location compat hook for $packageName")
+            TencentLocationHook(this, classLoader, TAG).init()
+            tencentHookInstalled = true
         }
     }
 

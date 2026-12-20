@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.util.concurrent.TimeUnit
 
 /**
  * Root-only helpers for ROOT mode.
@@ -20,12 +21,27 @@ import java.io.InputStreamReader
 object RootModeHelper {
     private data class ShellResult(val code: Int, val output: String)
 
+    private const val SU_TIMEOUT_SECONDS = 8L
+
     private fun su(command: String): ShellResult = runCatching {
         val process = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
-        val output = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
-        val code = process.waitFor()
-        process.destroy()
-        ShellResult(code, output.trim())
+        // Drain stdout on a separate thread so a chatty command cannot fill the pipe buffer and
+        // deadlock waitFor(). All current commands emit little, but this keeps it safe.
+        val outputRef = java.util.concurrent.atomic.AtomicReference("")
+        val reader = Thread {
+            outputRef.set(
+                runCatching {
+                    BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+                }.getOrDefault("")
+            )
+        }.apply { isDaemon = true; start() }
+
+        // A prompt the user never answers (or a stuck shell) must not block forever.
+        val finished = process.waitFor(SU_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (!finished) process.destroyForcibly()
+        reader.join(1000)
+        val code = if (finished) process.exitValue() else -2
+        ShellResult(code, outputRef.get().trim())
     }.getOrElse { ShellResult(-1, it.message ?: "su unavailable") }
 
     /** True when `su` is present and reports uid 0. */
