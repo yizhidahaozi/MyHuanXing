@@ -179,6 +179,10 @@ const val KEY_ROUTE_OVERLAY_Y = "route_overlay_y"
 // survives rotation and different display sizes (unlike raw pixel coordinates).
 const val KEY_FAB_POSITION_X = "fab_position_x"
 const val KEY_FAB_POSITION_Y = "fab_position_y"
+// Draggable route panel position, stored as 0..1 fractions like the FAB so the whole card
+// stays on screen across rotation / display-size changes.
+const val KEY_ROUTE_PANEL_POSITION_X = "route_panel_position_x"
+const val KEY_ROUTE_PANEL_POSITION_Y = "route_panel_position_y"
 const val ROUTE_POINT_LABEL_MAX_LENGTH = 200
 
 // ADDRESS SEARCH

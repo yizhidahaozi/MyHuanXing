@@ -71,6 +71,8 @@ import com.myhuanxing.app.data.KEY_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.KEY_FAVORITES
 import com.myhuanxing.app.data.KEY_FAB_POSITION_X
 import com.myhuanxing.app.data.KEY_FAB_POSITION_Y
+import com.myhuanxing.app.data.KEY_ROUTE_PANEL_POSITION_X
+import com.myhuanxing.app.data.KEY_ROUTE_PANEL_POSITION_Y
 import com.myhuanxing.app.data.KEY_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.KEY_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS
@@ -872,6 +874,32 @@ class PreferencesRepository(context: Context) {
     fun saveFabPosition(nx: Float, ny: Float) = editLocal {
         putFloat(KEY_FAB_POSITION_X, nx.coerceIn(0f, 1f))
         putFloat(KEY_FAB_POSITION_Y, ny.coerceIn(0f, 1f))
+    }
+
+    /**
+     * Draggable route panel position as 0..1 fractions of the usable screen area. Same scheme as
+     * the FAB so the whole card stays reachable after rotation / display-size changes. Both keys
+     * must exist for a stored position to be valid.
+     */
+    fun getRoutePanelPositionX(): Float? =
+        if (localPrefs.contains(KEY_ROUTE_PANEL_POSITION_X) && localPrefs.contains(KEY_ROUTE_PANEL_POSITION_Y)) {
+            val x = localPrefs.getFloat(KEY_ROUTE_PANEL_POSITION_X, -1f)
+            if (x in 0f..1f) x else null
+        } else {
+            null
+        }
+
+    fun getRoutePanelPositionY(): Float? =
+        if (localPrefs.contains(KEY_ROUTE_PANEL_POSITION_X) && localPrefs.contains(KEY_ROUTE_PANEL_POSITION_Y)) {
+            val y = localPrefs.getFloat(KEY_ROUTE_PANEL_POSITION_Y, -1f)
+            if (y in 0f..1f) y else null
+        } else {
+            null
+        }
+
+    fun saveRoutePanelPosition(nx: Float, ny: Float) = editLocal {
+        putFloat(KEY_ROUTE_PANEL_POSITION_X, nx.coerceIn(0f, 1f))
+        putFloat(KEY_ROUTE_PANEL_POSITION_Y, ny.coerceIn(0f, 1f))
     }
     // endregion
     // region Geocoding server (local)

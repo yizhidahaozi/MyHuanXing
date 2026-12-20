@@ -58,7 +58,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.ROUTE_MIN_POINTS
 import com.myhuanxing.app.data.model.Route
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.route.RoutePlaybackStatus
 import com.myhuanxing.app.manager.route.RouteSummary
 import com.myhuanxing.app.manager.ui.theme.BrandTopBarColors
@@ -108,18 +112,49 @@ fun RoutePanel(
     var pointsExpanded by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
 
-    val density = LocalDensity.current
-    val config = LocalConfiguration.current
+    val context = LocalContext.current
+    val preferencesRepository = remember { PreferencesRepository(context) }
     var drift by remember { mutableStateOf(Offset.Zero) }
-    val screenWpx = with(density) { config.screenWidthDp.dp.toPx() }
-    val screenHpx = with(density) { config.screenHeightDp.dp.toPx() }
-    val minX = -screenWpx / 2f + 80f
-    val maxX = screenWpx / 2f - 80f
-    val minY = -screenHpx + 220f
-    val maxY = 0f
+
+    // Un-dragged top-left of the card in root coordinates, plus the card size and root size.
+    // All are measured on wrappers that are NOT offset, so the anchor stays constant while drift
+    // changes. Deriving the clamp from real geometry (instead of assuming a bottom-center dock
+    // with hard-coded maxY = 0) makes all four edges reachable symmetrically AND guarantees the
+    // drag grip can never be pushed off-screen — fixing both "can't move back from an edge" and
+    // "downward movement blocked".
+    var anchor by remember { mutableStateOf(Offset.Zero) }
+    var cardWidthPx by remember { mutableStateOf(0f) }
+    var cardHeightPx by remember { mutableStateOf(0f) }
+    var rootWidthPx by remember { mutableStateOf(0f) }
+    var rootHeightPx by remember { mutableStateOf(0f) }
+    var measured by remember { mutableStateOf(false) }
+
+    // Keep the whole card inside the screen, with a small margin so the grip stays tappable.
+    // Before the first measurement use a generous range so the card is never stuck waiting.
+    val edgeMarginPx = with(LocalDensity.current) { 12.dp.toPx() }
+    val minX = if (measured) -anchor.x + edgeMarginPx else -rootWidthPx
+    val maxX = if (measured) rootWidthPx - cardWidthPx - anchor.x - edgeMarginPx else rootWidthPx
+    val minY = if (measured) -anchor.y + edgeMarginPx else -rootHeightPx
+    val maxY = if (measured) rootHeightPx - cardHeightPx - anchor.y - edgeMarginPx else rootHeightPx
 
     val dragModifier = Modifier.pointerInput(Unit) {
-        detectDragGestures { change, amount ->
+        detectDragGestures(
+            onDragEnd = {
+                // Persist only on release, as 0..1 fractions so it survives rotation / displays.
+                val lx = drift.x.coerceIn(minX, maxX)
+                val ly = drift.y.coerceIn(minY, maxY)
+                val finalLeft = anchor.x + lx
+                val finalTop = anchor.y + ly
+                val denomX = rootWidthPx - cardWidthPx
+                val denomY = rootHeightPx - cardHeightPx
+                if (denomX > 0f && denomY > 0f) {
+                    preferencesRepository.saveRoutePanelPosition(
+                        (finalLeft / denomX).coerceIn(0f, 1f),
+                        (finalTop / denomY).coerceIn(0f, 1f),
+                    )
+                }
+            },
+        ) { change, amount ->
             change.consume()
             drift = Offset(
                 (drift.x + amount.x).coerceIn(minX, maxX),
@@ -128,13 +163,48 @@ fun RoutePanel(
         }
     }
 
+    // Outer box carries the caller's modifier (dock alignment / nav inset / padding) and measures
+    // the un-dragged anchor in root coordinates. It is NOT offset, so the anchor stays constant
+    // while the inner Surface moves — that is what makes the four-edge clamp correct.
+    Box(modifier = modifier.onGloballyPositioned { coords ->
+        val p = coords.positionInRoot()
+        val root = coords.findRootCoordinates()
+        val newAnchor = Offset(p.x, p.y)
+        val newRootW = root.size.width.toFloat()
+        val newRootH = root.size.height.toFloat()
+        val newCardW = coords.size.width.toFloat()
+        val newCardH = coords.size.height.toFloat()
+        val firstMeasure = !measured && newRootW > 0f && newRootH > 0f && newCardW > 0f && newCardH > 0f
+        anchor = newAnchor
+        rootWidthPx = newRootW
+        rootHeightPx = newRootH
+        cardWidthPx = newCardW
+        cardHeightPx = newCardH
+        if (firstMeasure) {
+            // Restore remembered position once, after real geometry is known. Stored as 0..1
+            // fractions so it survives rotation / display-size changes.
+            val nx = preferencesRepository.getRoutePanelPositionX()
+            val ny = preferencesRepository.getRoutePanelPositionY()
+            if (nx != null && ny != null) {
+                val denomX = newRootW - newCardW
+                val denomY = newRootH - newCardH
+                if (denomX > 0f && denomY > 0f) {
+                    drift = Offset(nx * denomX - newAnchor.x, ny * denomY - newAnchor.y)
+                }
+            }
+            measured = true
+        }
+    }) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         shadowElevation = 8.dp,
-        modifier = modifier
+        modifier = Modifier
             .offset {
-                IntOffset(drift.x.roundToInt(), drift.y.roundToInt())
+                IntOffset(
+                    drift.x.coerceIn(minX, maxX).roundToInt(),
+                    drift.y.coerceIn(minY, maxY).roundToInt(),
+                )
             },
     ) {
         Column {
@@ -150,12 +220,21 @@ fun RoutePanel(
                         .padding(horizontal = 6.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Default.DragHandle,
-                        contentDescription = stringResource(R.string.cd_route_drag),
-                        tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(22.dp).then(dragModifier),
-                    )
+                    // Large (48dp) drag target: the old 22dp grip was hard to grab once the card
+                    // sat near an edge. The whole strip is the handle; the icon is just visual.
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .then(dragModifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.DragHandle,
+                            contentDescription = stringResource(R.string.cd_route_drag),
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                     Spacer(Modifier.width(2.dp))
                     Box(
                         modifier = Modifier
@@ -362,6 +441,7 @@ fun RoutePanel(
                 }
             }
         }
+    }
     }
 }
 
