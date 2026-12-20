@@ -417,4 +417,14 @@
     <string name="location_history_clear">Verlauf löschen</string>
     <string name="about_author_label">Über den Ersteller</string>
     <string name="about_author_intro">Erstellt und gepflegt von yizhidahaozi. Basierend auf dem MIT-Projekt XposedFakeLocation.</string>
+
+    <!-- Optional local diagnostic run log -->
+    <string name="diag_log_title">Diagnose-Laufprotokoll</string>
+    <string name="diag_log_subtitle">Protokolliert Start/Stopp, Root/appops-Ergebnisse und Fehler auf diesem Gerät</string>
+    <string name="diag_log_enable">Protokollierung aktivieren</string>
+    <string name="diag_log_view">Protokoll ansehen</string>
+    <string name="diag_log_clear">Protokoll löschen</string>
+    <string name="diag_log_empty">Noch keine Einträge. Aktivieren und das Problem erneut auslösen.</string>
+    <string name="diag_log_privacy">Nur lokal gespeichert, nie hochgeladen. Kann die Zielkoordinate enthalten — nicht öffentlich teilen.</string>
+    <string name="diag_log_cleared">Protokoll gelöscht</string>
 </resources>

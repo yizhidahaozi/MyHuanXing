@@ -3,6 +3,7 @@ package com.myhuanxing.app.manager.ui.diagnostics
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +42,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -63,6 +67,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.manager.log.RunLog
 import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 import java.util.Locale
@@ -259,6 +264,9 @@ fun DiagnosticsScreen(
             TipsCard(state, context)
 
             CompatibilityCard(goTo = goTo)
+
+            SectionLabel(stringResource(R.string.diag_log_title))
+            RunLogCard(context)
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -707,6 +715,112 @@ private fun CompatibilityCard(goTo: (String) -> Unit) {
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.clickable { goTo(Screen.Settings.route) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Optional local run log. Toggle controls whether new events are written; the log itself is
+ * plain on-device text that can be inspected and cleared here. Nothing leaves the device.
+ */
+@Composable
+private fun RunLogCard(context: android.content.Context) {
+    var enabled by remember { mutableStateOf(RunLog.isEnabled()) }
+    var expanded by remember { mutableStateOf(false) }
+    var logText by remember { mutableStateOf("") }
+
+    fun refreshText() { logText = RunLog.readAll() }
+    LaunchedEffect(Unit) { refreshText() }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.diag_log_enable),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(R.string.diag_log_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { value ->
+                        enabled = value
+                        RunLog.setEnabled(value)
+                        refreshText()
+                    },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    stringResource(R.string.diag_log_view),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable {
+                        refreshText()
+                        expanded = !expanded
+                    },
+                )
+                Text(
+                    stringResource(R.string.diag_log_clear),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable {
+                        RunLog.clear()
+                        refreshText()
+                        Toast.makeText(context, R.string.diag_log_cleared, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    Text(
+                        stringResource(R.string.diag_log_privacy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Text(
+                            text = logText.ifBlank { stringResource(R.string.diag_log_empty) },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(10.dp),
                         )
                     }
                 }

@@ -76,7 +76,6 @@ data class DiagnosticsUiState(
     val overlayGranted: Boolean = false,
     val notificationGranted: Boolean = true,
     val batteryUnrestricted: Boolean = false,
-    val mockAppSelected: Boolean = false,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val device: String = "",
     val androidVersion: String = "",
@@ -155,15 +154,7 @@ class DiagnosticsViewModel : ViewModel() {
         val power = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val unrestricted = power?.isIgnoringBatteryOptimizations(app.packageName) ?: true
 
-        // Reading the secure setting requires no special permission; absence means the user has
-        // not selected any mock-location app in Developer options.
-        val mockApp = runCatching {
-            Settings.Secure.getString(
-                app.contentResolver,
-                "mock_location_app"
-            )
-        }.getOrNull()
-
+        val moduleActive = _uiState.value.moduleActive || App.service != null
         viewModelScope.launch {
             val mode = repo.getRuntimeMode()
             val coordTag = repo.getCoordinateSystem()
@@ -196,7 +187,10 @@ class DiagnosticsViewModel : ViewModel() {
                     useAltitude = repo.getUseAltitude(),
                     useSpeedAccuracy = quality.useSpeedAccuracy,
                     useRandomize = quality.useRandomize,
-                    gnssAvailable = true, // GNSS/NMEA hooks are always installed with the module
+                    // GNSS/NMEA simulation lives in the Xposed module. Without an active module
+                    // binding (pure ROOT / developer mode) the hooks are not loaded, so claiming
+                    // the signal here would inflate the realism score with a false positive.
+                    gnssAvailable = moduleActive,
                     locationGranted = fineGranted,
                     overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         Settings.canDrawOverlays(app)
@@ -205,7 +199,6 @@ class DiagnosticsViewModel : ViewModel() {
                     },
                     notificationGranted = notificationGranted,
                     batteryUnrestricted = unrestricted,
-                    mockAppSelected = !mockApp.isNullOrBlank(),
                     device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
                     androidVersion = Build.VERSION.RELEASE,
                     sdk = Build.VERSION.SDK_INT,

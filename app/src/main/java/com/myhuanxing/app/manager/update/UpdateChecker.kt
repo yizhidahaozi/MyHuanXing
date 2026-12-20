@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.myhuanxing.app.BuildConfig
+import com.myhuanxing.app.manager.log.RunLog
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -114,7 +115,7 @@ object UpdateChecker {
 
     /** Fetches the latest release and compares it with the running build. */
     suspend fun checkForUpdate(): UpdateStatus = withContext(Dispatchers.IO) {
-        runCatching {
+        val result = runCatching {
             val connection = (URL(latestReleaseUrl()).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10_000
@@ -123,11 +124,20 @@ object UpdateChecker {
                 setRequestProperty("User-Agent", "MyHuanXing/${BuildConfig.VERSION_NAME}")
             }
             try {
-                if (connection.responseCode !in 200..299) return@withContext UpdateStatus.CheckFailed
+                val code = connection.responseCode
+                if (code !in 200..299) {
+                    RunLog.w("Update", "check HTTP $code")
+                    return@withContext UpdateStatus.CheckFailed
+                }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
-                val release = parseRelease(body) ?: return@withContext UpdateStatus.CheckFailed
+                val release = parseRelease(body)
+                if (release == null) {
+                    RunLog.w("Update", "check parse failed (no tag/apk in response)")
+                    return@withContext UpdateStatus.CheckFailed
+                }
                 val current = currentVersionCode()
                 val latest = versionCodeOf(release.tagName)
+                RunLog.i("Update", "check ok current=$current latest=$latest tag=${release.tagName}")
                 if (latest > current) {
                     UpdateStatus.UpdateAvailable(release.tagName, release.body, release.downloadUrl)
                 } else {
@@ -136,7 +146,11 @@ object UpdateChecker {
             } finally {
                 connection.disconnect()
             }
-        }.getOrDefault(UpdateStatus.CheckFailed)
+        }.getOrElse {
+            RunLog.e("Update", "check exception: ${it.message ?: it.javaClass.simpleName}")
+            UpdateStatus.CheckFailed
+        }
+        result
     }
 
     /** Sentinel error returned when the user cancels an in-flight download. */
@@ -187,6 +201,7 @@ object UpdateChecker {
 
         val candidates = MIRROR_PREFIXES.map { it + downloadUrl } + downloadUrl
         var lastError: String = "download failed"
+        RunLog.i("Update", "download start, ${candidates.size} mirror candidates")
 
         for ((index, url) in candidates.withIndex()) {
             if (cancelled) return@withContext DOWNLOAD_CANCELLED
@@ -208,12 +223,15 @@ object UpdateChecker {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 withContext(Dispatchers.Main) { context.startActivity(intent) }
+                RunLog.i("Update", "download ok via mirror $index")
                 return@withContext null
             }
 
             lastError = error ?: "invalid APK from mirror"
+            RunLog.w("Update", "mirror $index failed: $lastError")
             if (file.exists()) file.delete()
         }
+        RunLog.e("Update", "download FAILED: $lastError")
         lastError
     }
 

@@ -7,6 +7,7 @@ import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.log.RunLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,18 +46,26 @@ object SpoofEngine {
     ): Result = withContext(Dispatchers.IO) {
         if (!isTestProviderMode(mode)) {
             // Hook modes: the module reads isPlaying from remote prefs; nothing to run here.
+            RunLog.i("Spoof", "start mode=$mode (hook path, no in-process engine)")
             return@withContext Result(null)
         }
 
         if (mode == MODE_ROOT) {
-            // Never pretend ROOT mode works on a non-rooted device. The UI also disables the
-            // option, but tile / broadcast / restore paths must stay safe on their own.
-            if (!RootModeHelper.hasRoot()) {
-                return@withContext Result(context.getString(R.string.spoof_root_required))
-            }
-            val grantError = RootModeHelper.grantMockLocationAppOp(context.packageName)
-            if (grantError != null) {
-                return@withContext Result(context.getString(R.string.spoof_root_grant_failed, grantError))
+            // One su call verifies root and grants the app-op, so a first-time start triggers a
+            // single authorisation prompt. UI, tile, broadcast and restore paths all go through
+            // here, so a non-rooted device can never be made to look like it is spoofing.
+            when (val prepared = RootModeHelper.prepareRootMode(context.packageName)) {
+                RootModeHelper.PrepareResult.Ok -> RunLog.i("Spoof", "root prepare ok (su+appops)")
+                RootModeHelper.PrepareResult.NoRoot -> {
+                    RunLog.e("Spoof", "root prepare FAILED: no usable su")
+                    return@withContext Result(context.getString(R.string.spoof_root_required))
+                }
+                is RootModeHelper.PrepareResult.Failed -> {
+                    RunLog.e("Spoof", "root prepare FAILED: appops ${prepared.detail}")
+                    return@withContext Result(
+                        context.getString(R.string.spoof_root_grant_failed, prepared.detail)
+                    )
+                }
             }
         }
 
@@ -68,11 +77,17 @@ object SpoofEngine {
             speed = repo.getSpeed(),
         )
         val error = MockProviderEngine.start(context, config)
+        RunLog.i(
+            "Spoof",
+            "start mode=$mode point=$latitude,$longitude " +
+                if (error == null) "ok" else "FAILED: $error"
+        )
         Result(error)
     }
 
     /** Stops any running test-provider engine. Safe to call in all modes. */
     fun stop(context: Context) {
+        RunLog.i("Spoof", "stop")
         MockProviderEngine.stop(context)
     }
 

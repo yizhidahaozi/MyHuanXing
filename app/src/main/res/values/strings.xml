@@ -665,13 +665,6 @@
     <string name="scene_detail_motion">Motion</string>
     <string name="scene_detail_coordinate">Coordinates</string>
 
-    <string name="wechat_compat_title">One-tap WeChat compatibility</string>
-    <string name="wechat_compat_desc">WeChat uses a private location SDK. Add it to the Hook scope once for compatibility.</string>
-    <string name="wechat_compat_action">Add to scope</string>
-    <string name="wechat_compat_done">Compatible, no action needed</string>
-    <string name="wechat_compat_pending">Awaiting approval</string>
-    <string name="wechat_compat_not_installed">WeChat not detected</string>
-    <string name="wechat_compat_need_hook_mode">Select Hook mode in Runtime mode first</string>
 
     <string name="mode_selected_hint">Mode switched</string>
 
@@ -708,4 +701,14 @@
     <string name="perm_center_hint">Set / Not set is status only — Android does not allow an app to change its own system permissions here. Tap any card to change it in system settings; status updates when you return.</string>
     <string name="perm_enter_app">Enter app</string>
     <string name="perm_open_failed">Could not open this setting: %1$s</string>
+
+    <!-- Optional local diagnostic run log -->
+    <string name="diag_log_title">Diagnostic run log</string>
+    <string name="diag_log_subtitle">Records start/stop, root/appops results and errors on this device</string>
+    <string name="diag_log_enable">Enable logging</string>
+    <string name="diag_log_view">View log</string>
+    <string name="diag_log_clear">Clear log</string>
+    <string name="diag_log_empty">No log entries yet. Enable logging, then reproduce the problem.</string>
+    <string name="diag_log_privacy">Stored only on this device, never uploaded. May contain the target coordinate — do not share publicly.</string>
+    <string name="diag_log_cleared">Log cleared</string>
 </resources>

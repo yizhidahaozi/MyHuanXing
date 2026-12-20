@@ -660,13 +660,6 @@
     <string name="scene_detail_motion">摇杆手感</string>
     <string name="scene_detail_coordinate">坐标系</string>
 
-    <string name="wechat_compat_title">微信一键兼容</string>
-    <string name="wechat_compat_desc">微信发位置走腾讯私有定位，加入 Hook 作用域才能读到模拟坐标。</string>
-    <string name="wechat_compat_action">加入作用域</string>
-    <string name="wechat_compat_done">已兼容，无需操作</string>
-    <string name="wechat_compat_pending">授权中</string>
-    <string name="wechat_compat_not_installed">未检测到微信</string>
-    <string name="wechat_compat_need_hook_mode">请先在运行时模式中选择 Hook 模式</string>
 
     <string name="mode_selected_hint">已切换模式</string>
 
@@ -703,4 +696,14 @@
     <string name="perm_center_hint">"已设置 / 未设置"仅为状态显示，系统权限无法在本页直接开关；点任意卡片进入对应系统设置页修改，返回后状态自动更新</string>
     <string name="perm_enter_app">进入应用</string>
     <string name="perm_open_failed">无法打开该设置页：%1$s</string>
+
+    <!-- 可选的本地诊断运行日志 -->
+    <string name="diag_log_title">诊断运行日志</string>
+    <string name="diag_log_subtitle">在本机记录启动/停止、Root/appops 结果与错误</string>
+    <string name="diag_log_enable">启用日志</string>
+    <string name="diag_log_view">查看日志</string>
+    <string name="diag_log_clear">清空日志</string>
+    <string name="diag_log_empty">暂无日志。启用日志后复现一次问题即可看到记录。</string>
+    <string name="diag_log_privacy">仅存本机，绝不上报。可能包含目标坐标，请勿公开分享。</string>
+    <string name="diag_log_cleared">日志已清空</string>
 </resources>

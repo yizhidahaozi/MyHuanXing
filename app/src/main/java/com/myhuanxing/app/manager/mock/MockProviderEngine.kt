@@ -11,6 +11,7 @@ import android.util.Log
 import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.data.CoordinateTransform
+import com.myhuanxing.app.manager.log.RunLog
 
 /**
  * Root-free location injection using Android's public test-provider API.
@@ -83,6 +84,7 @@ object MockProviderEngine {
         PROVIDERS.forEach { runCatching { manager.removeTestProvider(it) } }
 
         var gpsAdded = false
+        val providerResults = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
             val added = runCatching {
                 manager.addTestProvider(
@@ -99,8 +101,10 @@ object MockProviderEngine {
                 )
                 manager.setTestProviderEnabled(provider, true)
             }.isSuccess
+            providerResults += "$provider=${if (added) "ok" else "FAIL"}"
             if (provider == LocationManager.GPS_PROVIDER) gpsAdded = added
         }
+        RunLog.i("Provider", "addTestProvider ${providerResults.joinToString(", ")}")
         if (!gpsAdded) {
             return "Cannot create GPS test provider. " +
                 "Grant the mock-location app-op: adb shell appops set com.myhuanxing.app android:mock_location allow"

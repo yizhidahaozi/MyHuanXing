@@ -4,6 +4,7 @@ import android.app.Application
 import com.myhuanxing.app.data.model.LastClickedLocation
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.gnss.GnssOrbitRepository
+import com.myhuanxing.app.manager.log.RunLog
 import com.myhuanxing.app.manager.mock.SpoofEngine
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
@@ -30,6 +31,7 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
 
     override fun onCreate() {
         super.onCreate()
+        RunLog.init(this)
         XposedServiceHelper.registerListener(this)   // exactly once
         restoreTestProviderEngine()
     }
@@ -46,7 +48,12 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
             val mode = repo.getRuntimeMode()
             if (!SpoofEngine.usesTestProvider(mode)) return@launch // hook modes run in LSPosed
             val point: LastClickedLocation = repo.getLastClickedLocation() ?: return@launch
-            SpoofEngine.start(this@App, mode, point.latitude, point.longitude, repo)
+            val error = SpoofEngine.start(this@App, mode, point.latitude, point.longitude, repo).error
+            RunLog.i(
+                "App",
+                "restore engine mode=$mode point=${point.latitude},${point.longitude} " +
+                    if (error == null) "ok" else "FAILED: $error"
+            )
         }
     }
 

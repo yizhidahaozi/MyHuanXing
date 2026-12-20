@@ -23,8 +23,27 @@ object RootModeHelper {
 
     private const val SU_TIMEOUT_SECONDS = 8L
 
-    private fun su(command: String): ShellResult = runCatching {
-        val process = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
+    /**
+     * Candidate `su` locations across common root solutions. Bare `su` relies on PATH (works for
+     * most Magisk/KernelSU/APatch setups); the absolute paths cover environments where PATH does
+     * not include the manager's bin directory. The first candidate that actually executes root
+     * commands is cached for the lifetime of the process.
+     */
+    private val SU_CANDIDATES = listOf(
+        "su",
+        "/system/xbin/su",
+        "/system/bin/su",
+        "/sbin/su",
+        "/data/adb/magisk/su",
+        "/data/adb/ksu/bin/su",
+        "/data/adb/ap/bin/su",
+    )
+
+    @Volatile
+    private var suBinary: String? = null
+
+    private fun execSu(binary: String, command: String): ShellResult = runCatching {
+        val process = Runtime.getRuntime().exec(arrayOf(binary, "-c", command))
         // Drain stdout on a separate thread so a chatty command cannot fill the pipe buffer and
         // deadlock waitFor(). All current commands emit little, but this keeps it safe.
         val outputRef = java.util.concurrent.atomic.AtomicReference("")
@@ -43,6 +62,31 @@ object RootModeHelper {
         val code = if (finished) process.exitValue() else -2
         ShellResult(code, outputRef.get().trim())
     }.getOrElse { ShellResult(-1, it.message ?: "su unavailable") }
+
+    /**
+     * Runs [command] as root, trying each known `su` location until one actually grants root.
+     * A binary that merely exists but returns a non-root prompt is not cached — we keep looking.
+     * The first binary that executes a command as uid 0 is remembered for later calls.
+     */
+    private fun su(command: String): ShellResult {
+        suBinary?.let { cached ->
+            val result = execSu(cached, command)
+            if (result.code == 0) return result
+            // Cached binary stopped working (manager updated / permission revoked) — forget it.
+            suBinary = null
+        }
+        var lastError = "su unavailable"
+        for (binary in SU_CANDIDATES) {
+            // Probe with a real root-only command: `id -u` prints 0 only when su succeeded.
+            val probe = execSu(binary, "id -u")
+            if (probe.code == 0 && probe.output == "0") {
+                suBinary = binary
+                return execSu(binary, command)
+            }
+            if (probe.output.isNotBlank()) lastError = probe.output
+        }
+        return ShellResult(-1, lastError)
+    }
 
     /** True when `su` is present and reports uid 0. */
     suspend fun hasRoot(): Boolean = withContext(Dispatchers.IO) {
@@ -74,6 +118,31 @@ object RootModeHelper {
     suspend fun grantMockLocationAppOp(packageName: String): String? = withContext(Dispatchers.IO) {
         val result = su("appops set $packageName android:mock_location allow")
         if (result.code == 0) null else result.output.ifBlank { "exit ${result.code}" }
+    }
+
+    /**
+     * Single command that verifies root and grants the mock-location app-op in one `su` call, so
+     * a first-time start triggers only one authorisation prompt instead of two. Report codes let
+     * the caller distinguish "no root" from "appops failed" with a precise message.
+     */
+    suspend fun prepareRootMode(packageName: String): PrepareResult = withContext(Dispatchers.IO) {
+        // su() already probed each candidate with `id -u` and only runs this command through a
+        // binary that returned uid 0, so a non-zero result here means no usable root at all.
+        val marker = "__MHX_APPOP__"
+        val command = "appops set $packageName android:mock_location allow >/dev/null 2>&1; echo $marker$?"
+        val result = su(command)
+        if (result.code != 0) return@withContext PrepareResult.NoRoot
+        val appOpCode = result.output.substringAfterLast(marker).take(1).toIntOrNull()
+        when (appOpCode) {
+            0 -> PrepareResult.Ok
+            else -> PrepareResult.Failed(result.output.substringAfterLast(marker).ifBlank { "appops failed" })
+        }
+    }
+
+    sealed class PrepareResult {
+        data object Ok : PrepareResult()
+        data object NoRoot : PrepareResult()
+        data class Failed(val detail: String) : PrepareResult()
     }
 
     /**

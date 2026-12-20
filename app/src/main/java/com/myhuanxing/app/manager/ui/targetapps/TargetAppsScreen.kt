@@ -406,13 +406,6 @@ private fun TargetAppsContent(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                                item(key = "wechat_compat") {
-                                    WechatCompatCard(
-                                        uiState = uiState,
-                                        onToggle = onToggle,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                    )
-                                }
                                 items(uiState.filteredApps, key = { "${it.packageName}@${it.userId}" }) { app ->
                                     Column(modifier = Modifier.animateItem()) {
                                         TargetAppRow(
@@ -612,81 +605,3 @@ private fun AppIcon(
     }
 }
 
-/**
- * One-tap WeChat compatibility entry. WeChat's location sharing / Moments use Tencent's
- * private location SDK, so it must be inside the Hook scope for spoofing to be visible there.
- * Tapping the card issues the same LSPosed scope request used by the app rows; the user only
- * needs to approve the LSPosed dialog once.
- */
-@Composable
-private fun WechatCompatCard(
-    uiState: TargetAppsUiState,
-    onToggle: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val wechat = "com.tencent.mm"
-    val installed = uiState.apps.any { it.packageName == wechat }
-    val selected = uiState.selectedPackages.contains(wechat)
-    val pending = uiState.pendingPackages.contains(wechat)
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .then(if (installed && !selected && !pending) Modifier.clickable { onToggle(wechat) } else Modifier)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .brandGradient()
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.wechat_compat_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = when {
-                        !installed -> stringResource(R.string.wechat_compat_not_installed)
-                        pending -> stringResource(R.string.wechat_compat_pending)
-                        selected -> stringResource(R.string.wechat_compat_done)
-                        else -> stringResource(R.string.wechat_compat_desc)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            when {
-                pending -> CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                selected -> Text(
-                    text = stringResource(R.string.wechat_compat_done),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                installed -> Text(
-                    text = stringResource(R.string.wechat_compat_action),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
