@@ -57,6 +57,7 @@ import com.myhuanxing.app.manager.ui.theme.brandGradient
 import com.myhuanxing.app.manager.geo.LatLon
 import com.myhuanxing.app.manager.geo.Place
 import com.myhuanxing.app.manager.joystick.JoystickButton
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.ui.map.maplibre.OfflineAreaNameDialog
 import com.myhuanxing.app.manager.ui.map.maplibre.OfflineAreasEvent
 import com.myhuanxing.app.manager.ui.map.maplibre.OfflineAreasViewModel
@@ -131,6 +132,9 @@ fun MapScreen(
     val mapStyleUrl by mapViewModel.mapStyleUrl.collectAsStateWithLifecycle()
     val mapSource by mapViewModel.mapSource.collectAsStateWithLifecycle()
     val runtimeMode by mapViewModel.runtimeMode.collectAsStateWithLifecycle()
+    // Scope config only affects LSPosed hook modes. ROOT / Developer use the in-process
+    // test-provider engine and never read these preferences, so hide the entry there.
+    val showScopeConfig = !SpoofEngine.usesTestProvider(runtimeMode)
     val updateTag by mapViewModel.updateAvailableTag.collectAsStateWithLifecycle("")
     val darkMap = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val offlineViewModel: OfflineAreasViewModel = activityOfflineAreasViewModel()
@@ -209,17 +213,7 @@ fun MapScreen(
                 onCloseDrawer = { scope.launch { drawerState.close() } },
                 onNavigate = { mapViewModel.requestReopenDrawer() },
                 navController = navController,
-                isPlaying = isPlaying,
-                modeLabel = stringResource(when (runtimeMode) {
-                    com.myhuanxing.app.data.MODE_ROOT -> R.string.mode_short_root
-                    com.myhuanxing.app.data.MODE_MOCK_PROVIDER -> R.string.mode_short_developer
-                    com.myhuanxing.app.data.MODE_SYSTEM_HOOK -> R.string.mode_short_system
-                    else -> R.string.mode_short_xposed
-                }),
-                coordinateText = uiState.lastClickedLocation?.let {
-                    String.format(Locale.US, "%.5f, %.5f", it.latitude, it.longitude)
-                },
-                onStop = { mapViewModel.togglePlaying() },
+                showScopeConfig = showScopeConfig,
                 updateTag = updateTag
             )
         },

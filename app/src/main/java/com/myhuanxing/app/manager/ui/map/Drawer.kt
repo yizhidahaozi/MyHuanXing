@@ -75,9 +75,8 @@ private object DrawerDimensions {
  * Content of the [ModalNavigationDrawer] used throughout the app.
  *
  * Navigation items highlight the currently active destination reactively via
- * [currentBackStackEntryAsState]. A compact status card under the header shows whether spoofing
- * is running, the active mode and the current coordinate, with a one-tap Stop action so the user
- * does not have to return to the map just to switch it off.
+ * [currentBackStackEntryAsState]. The drawer intentionally stays focused on navigation: live
+ * spoofing status and the start/stop control live on the map screen, not here.
  *
  * **Navigation behaviour**: tapping a navigation item calls the internal `navigateTo` helper which:
  * - Skips [NavController.navigate] if the destination is already active (avoids duplicate back-
@@ -88,14 +87,11 @@ private object DrawerDimensions {
  *
  * @param navController Used to read the current destination and perform in-app navigation.
  * @param onCloseDrawer Callback that closes the [ModalNavigationDrawer]; called after every item
- *   tap or status action.
+ *   tap.
  * @param onNavigate Callback invoked before navigating to a *different* screen. Used by
  *   [MapScreen] to set the drawer-reopen flag so the drawer is restored when the user goes back.
- * @param isPlaying Whether spoofing is currently active (drives the status card).
- * @param modeLabel Human-readable active runtime mode shown in the status card.
- * @param coordinateText Current target coordinate formatted for display, or null when no point
- *   has been selected.
- * @param onStop Callback for the status card's Stop button; only invoked while [isPlaying].
+ * @param showScopeConfig Whether to expose the LSPosed-only scope-config screen. It is hidden in
+ *   ROOT / Developer modes where the page has no effect.
  * @param updateTag Non-blank when an update is available; shown as a badge by the version footer.
  */
 @Composable
@@ -103,10 +99,7 @@ fun DrawerContent(
     navController: NavController,
     onCloseDrawer: () -> Unit = {},
     onNavigate: () -> Unit = {},
-    isPlaying: Boolean = false,
-    modeLabel: String = "",
-    coordinateText: String? = null,
-    onStop: () -> Unit = {},
+    showScopeConfig: Boolean = true,
     updateTag: String = "",
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -134,8 +127,6 @@ fun DrawerContent(
                     .verticalScroll(rememberScrollState())
             ) {
                 DrawerHeader()
-                Spacer(modifier = Modifier.height(DrawerDimensions.ITEM_SPACING + 4.dp))
-                DrawerStatusCard(isPlaying, modeLabel, coordinateText, onStop, onCloseDrawer)
                 Spacer(modifier = Modifier.height(DrawerDimensions.SECTION_SPACING))
 
                 // Navigation is grouped into cards so 11 destinations gain a clear hierarchy.
@@ -174,12 +165,14 @@ fun DrawerContent(
                         onClick = { navigateTo(Screen.TargetApps.route) },
                         isSelected = currentRoute == Screen.TargetApps.route
                     )
-                    DrawerItem(
-                        icon = Icons.Default.AccountTree,
-                        label = stringResource(R.string.screen_scope_config),
-                        onClick = { navigateTo(Screen.ScopeConfig.route) },
-                        isSelected = currentRoute == Screen.ScopeConfig.route
-                    )
+                    if (showScopeConfig) {
+                        DrawerItem(
+                            icon = Icons.Default.AccountTree,
+                            label = stringResource(R.string.screen_scope_config),
+                            onClick = { navigateTo(Screen.ScopeConfig.route) },
+                            isSelected = currentRoute == Screen.ScopeConfig.route
+                        )
+                    }
                     DrawerItem(
                         icon = Icons.Default.Tune,
                         label = stringResource(R.string.screen_modes),
@@ -232,84 +225,6 @@ fun DrawerContent(
             }
 
             DrawerFooter(updateTag = updateTag, onOpenSettings = { navigateTo(Screen.Settings.route) })
-        }
-    }
-}
-
-/**
- * Compact live-status card: whether spoofing is active, the mode, the current coordinate and a
- * one-tap Stop button (only while running). Tapping the card body returns to the map.
- */
-@Composable
-private fun DrawerStatusCard(
-    isPlaying: Boolean,
-    modeLabel: String,
-    coordinateText: String?,
-    onStop: () -> Unit,
-    onOpenMap: () -> Unit,
-) {
-    val statusText = if (isPlaying) stringResource(R.string.drawer_status_running)
-                     else stringResource(R.string.drawer_status_idle)
-    val detailText = when {
-        !coordinateText.isNullOrBlank() -> coordinateText
-        else -> stringResource(R.string.drawer_status_no_point)
-    }
-    val dotColor = if (isPlaying) MaterialTheme.colorScheme.primary
-                   else MaterialTheme.colorScheme.outline
-    val cardColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpenMap),
-        color = cardColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(9.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(dotColor)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (modeLabel.isNotBlank()) "$statusText · $modeLabel" else statusText,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = detailText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (isPlaying) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onStop() },
-                ) {
-                    Text(
-                        text = stringResource(R.string.drawer_status_stop),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
-            }
         }
     }
 }
