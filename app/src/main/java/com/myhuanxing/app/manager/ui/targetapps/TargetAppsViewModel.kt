@@ -146,39 +146,67 @@ sealed interface TargetAppsEvent {
 }
 
 /**
- * Apps that benefit most from location spoofing, shown with a "recommended" badge and pinned
- * to the top. System framework packages come first because enabling them covers apps that use
- * fused / cell / Wi-Fi location; the rest are mainstream map and social apps.
+ * Framework packages that only matter in hook mode: hooking system_server / phone covers apps
+ * that use fused / cell / Wi-Fi location. In ROOT / developer mode no scope is used at all, so
+ * showing these as "recommended" is meaningless noise — they are excluded there.
  */
-private val RECOMMENDED_PACKAGES = listOf(
+private val RECOMMENDED_SYSTEM_PACKAGES = listOf(
     "system",
     "com.android.phone",
     "android",
+)
+
+/**
+ * Mainstream apps that benefit from location spoofing, shown with a "recommended" badge.
+ * Only apps that actively read GPS for "where am I" features belong here (social near-me,
+ * same-city feeds, local life, delivery). Banking / shopping / utility apps do not use GPS
+ * for anything a spoofed location would change, so they are deliberately left out.
+ */
+private val RECOMMENDED_APP_PACKAGES = listOf(
     "com.autonavi.minimap",            // 高德地图
     "com.baidu.BaiduMap",              // 百度地图
     "com.tencent.map",                 // 腾讯地图
     "com.tencent.mm",                  // 微信
+    "com.tencent.mobileqq",            // QQ（附近的人 / 发定位）
+    "com.sina.weibo",                  // 微博（发定位）
+    "com.xingin.xhs",                  // 小红书（同城）
+    "com.sankuai.meituan",             // 美团（外卖 / 同城）
+    "com.taobao.idlefish",             // 闲鱼（同城交易）
+    "com.ss.android.ugc.aweme",        // 抖音（同城）
     "com.alibaba.android.rimet",       // 钉钉
+    "com.mi.health",                   // 小米运动健康
 )
+
+/** Recommended packages for the active mode. Test-provider modes drop the framework entries. */
+private fun recommendedPackages(isHookMode: Boolean): List<String> =
+    if (isHookMode) RECOMMENDED_SYSTEM_PACKAGES + RECOMMENDED_APP_PACKAGES
+    else RECOMMENDED_APP_PACKAGES
 
 /** Fallback for LSPosed scope requests whose callback never arrives. */
 private const val SCOPE_REQUEST_TIMEOUT_MS = 20_000L
 
 /** Rank of a recommended package; lower means shown earlier. Non-recommended = large value. */
-private fun recommendedRank(packageName: String): Int =
-    RECOMMENDED_PACKAGES.indexOf(packageName).let { if (it < 0) RECOMMENDED_PACKAGES.size else it }
+private fun recommendedRank(packageName: String, isHookMode: Boolean): Int {
+    val list = recommendedPackages(isHookMode)
+    return list.indexOf(packageName).let { if (it < 0) list.size else it }
+}
 
 /**
  * Returns a copy of this list sorted so that recommended packages come first, then selected
  * packages, both grouped alphabetically. The [isRecommended] flag is stamped for the UI badge.
  */
-private fun List<TargetAppItem>.sortedBySelection(selected: Set<String>): List<TargetAppItem> =
-    map { it.copy(isRecommended = RECOMMENDED_PACKAGES.contains(it.packageName)) }
+private fun List<TargetAppItem>.sortedBySelection(
+    selected: Set<String>,
+    isHookMode: Boolean
+): List<TargetAppItem> {
+    val recommended = recommendedPackages(isHookMode)
+    return map { it.copy(isRecommended = recommended.contains(it.packageName)) }
         .sortedWith(
-            compareBy<TargetAppItem> { recommendedRank(it.packageName) }
+            compareBy<TargetAppItem> { recommendedRank(it.packageName, isHookMode) }
                 .thenByDescending { selected.contains(it.packageName) }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
         )
+}
 
 /**
  * Derives [TargetAppsUiState.filteredApps] from the current [TargetAppsUiState.apps],
@@ -191,6 +219,7 @@ private fun List<TargetAppItem>.sortedBySelection(selected: Set<String>): List<T
  */
 internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
     val query = searchQuery.trim()
+    val recommended = recommendedPackages(isHookMode)
     val typeFiltered = apps.filter {
         when {
             it.isWorkProfile -> showWorkApps
@@ -208,7 +237,7 @@ internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
                 isSelected = selectedPackages.contains(app.packageName),
                 isPending = pendingPackages.contains(app.packageName),
                 isRelaunching = relaunchingPackages.contains(app.packageName),
-                isRecommended = RECOMMENDED_PACKAGES.contains(app.packageName)
+                isRecommended = recommended.contains(app.packageName)
             )
         }
     )
@@ -248,7 +277,16 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             preferencesRepository.getRuntimeModeFlow().collect { mode ->
                 val hookMode = !SpoofEngine.usesTestProvider(mode)
-                _uiState.update { it.copy(isHookMode = hookMode) }
+                _uiState.update { state ->
+                    val next = state.copy(isHookMode = hookMode)
+                    // Re-rank so the recommended set (and its badge) matches the new mode:
+                    // ROOT/developer modes drop the framework entries, hook mode keeps them.
+                    next.copy(
+                        apps = if (next.apps.isNotEmpty())
+                            next.apps.sortedBySelection(next.selectedPackages, hookMode)
+                        else next.apps
+                    ).recompute()
+                }
             }
         }
     }
@@ -469,8 +507,9 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         _uiState.update { state ->
-            val nextApps = if (sortApps && state.apps.isNotEmpty()) state.apps.sortedBySelection(scope)
-                           else state.apps
+            val nextApps = if (sortApps && state.apps.isNotEmpty())
+                state.apps.sortedBySelection(scope, state.isHookMode)
+            else state.apps
             state.copy(selectedPackages = scope, apps = nextApps).recompute()
         }
 
@@ -578,7 +617,10 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update { state ->
                 // Sort by whatever selected packages are already known (may be empty if scope
                 // hasn't arrived yet; refreshScope with sortApps=true will re-sort once it does).
-                state.copy(apps = fetched.sortedBySelection(state.selectedPackages), isLoading = false).recompute()
+                state.copy(
+                    apps = fetched.sortedBySelection(state.selectedPackages, state.isHookMode),
+                    isLoading = false
+                ).recompute()
             }
         }
     }
