@@ -24,12 +24,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.myhuanxing.app.R
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.ui.theme.Beacon
 import com.myhuanxing.app.manager.ui.theme.Signal
 import kotlin.math.roundToInt
@@ -51,17 +55,30 @@ internal fun DraggableToggleFab(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val config = LocalConfiguration.current
-    // Drift from the Scaffold's docked bottom-end position, in px. Remembered across recomposition.
+    val context = LocalContext.current
+    val preferencesRepository = remember { PreferencesRepository(context) }
+    // Drift from the Scaffold's docked position, in px. Remembered across recomposition.
     var drift by remember { mutableStateOf(Offset.Zero) }
 
-    // Keep the circle fully on screen. The Scaffold docks it 16.dp from the end and above the
-    // nav bar, so we only clamp horizontal drift to [-screenWidth, 0] and vertical to
-    // [-screenHeight, 0] — enough to reach any corner without pushing it off-screen.
-    val screenWpx = with(density) { config.screenWidthDp.dp.toPx() }
-    val screenHpx = with(density) { config.screenHeightDp.dp.toPx() }
-    val minX = -screenWpx + 96f
-    val minY = -screenHpx + 240f
+    // The un-dragged top-left of the circle in root coordinates, plus the root size. These are
+    // measured on a wrapper that is itself NOT offset, so they stay constant while drift changes.
+    // Deriving the clamp from the real anchor (instead of assuming a bottom-end dock and capping
+    // drift at 0) makes all four edges reachable symmetrically and adapts to any dock position,
+    // screen size, nav-bar inset or orientation.
+    var anchor by remember { mutableStateOf(Offset.Zero) }
+    var rootWidthPx by remember { mutableStateOf(0f) }
+    var rootHeightPx by remember { mutableStateOf(0f) }
+    var measured by remember { mutableStateOf(false) }
+
+    val fabSizePx = with(density) { 68.dp.toPx() }
+
+    // Keep the whole 68dp circle inside the screen: top-left must land in
+    // [0, root - size]. Before the first measurement, use a generous range so the button is
+    // never stuck waiting for layout.
+    val minX = if (measured) -anchor.x else -rootWidthPx
+    val maxX = if (measured) rootWidthPx - fabSizePx - anchor.x else rootWidthPx
+    val minY = if (measured) -anchor.y else -rootHeightPx
+    val maxY = if (measured) rootHeightPx - fabSizePx - anchor.y else rootHeightPx
 
     // Smoothly cross-fade between the idle (amber) and running (teal) states so the state
     // change reads as intentional rather than an abrupt colour snap.
@@ -87,38 +104,80 @@ internal fun DraggableToggleFab(
         else -> listOf(Beacon, Color(0xFFF59E0B))
     }
 
-    Box(
-        modifier = modifier
-            .offset {
-                IntOffset(
-                    drift.x.coerceIn(minX, 0f).roundToInt(),
-                    drift.y.coerceIn(minY, 0f).roundToInt(),
-                )
+    // Outer box carries the caller's modifier (padding / nav-bar inset) and measures the
+    // un-dragged anchor in root coordinates. It is NOT offset, so the anchor stays constant.
+    Box(modifier = modifier.onGloballyPositioned { coords ->
+        val p = coords.positionInRoot()
+        val root = coords.findRootCoordinates()
+        val newAnchor = Offset(p.x, p.y)
+        val newRootW = root.size.width.toFloat()
+        val newRootH = root.size.height.toFloat()
+        val firstMeasure = !measured && newRootW > 0f && newRootH > 0f
+        anchor = newAnchor
+        rootWidthPx = newRootW
+        rootHeightPx = newRootH
+        if (firstMeasure) {
+            // Restore the remembered position once, after we know the real screen geometry.
+            // Stored as a 0..1 fraction so it survives rotation / different screen sizes.
+            val nx = preferencesRepository.getFabPositionX()
+            val ny = preferencesRepository.getFabPositionY()
+            if (nx != null && ny != null) {
+                val targetLeft = nx * (newRootW - fabSizePx)
+                val targetTop = ny * (newRootH - fabSizePx)
+                drift = Offset(targetLeft - newAnchor.x, targetTop - newAnchor.y)
             }
-            .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    if (enabled) {
-                        change.consume()
-                        drift += dragAmount
+            measured = true
+        }
+    }) {
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        drift.x.coerceIn(minX, maxX).roundToInt(),
+                        drift.y.coerceIn(minY, maxY).roundToInt(),
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragEnd = {
+                            // Persist only on release, not on every drag frame.
+                            val lx = drift.x.coerceIn(minX, maxX)
+                            val ly = drift.y.coerceIn(minY, maxY)
+                            val finalLeft = anchor.x + lx
+                            val finalTop = anchor.y + ly
+                            val denomX = rootWidthPx - fabSizePx
+                            val denomY = rootHeightPx - fabSizePx
+                            if (denomX > 0f && denomY > 0f) {
+                                preferencesRepository.saveFabPosition(
+                                    (finalLeft / denomX).coerceIn(0f, 1f),
+                                    (finalTop / denomY).coerceIn(0f, 1f),
+                                )
+                            }
+                        },
+                    ) { change, dragAmount ->
+                        if (enabled) {
+                            change.consume()
+                            drift += dragAmount
+                        }
                     }
                 }
-            }
-            .size(68.dp)
-            .shadow(
-                elevation = if (enabled) 14.dp else 0.dp,
-                shape = CircleShape,
-                ambientColor = gradient.first().copy(alpha = 0.5f),
+                .size(68.dp)
+                .shadow(
+                    elevation = if (enabled) 14.dp else 0.dp,
+                    shape = CircleShape,
+                    ambientColor = gradient.first().copy(alpha = 0.5f),
+                )
+                .border(2.dp, ringColor, CircleShape)
+                .background(Brush.linearGradient(gradient), CircleShape)
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(if (isPlaying) R.string.route_stop else R.string.route_play),
+                style = MaterialTheme.typography.labelLarge,
+                color = onContainer,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             )
-            .border(2.dp, ringColor, CircleShape)
-            .background(Brush.linearGradient(gradient), CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(if (isPlaying) R.string.route_stop else R.string.route_play),
-            style = MaterialTheme.typography.labelLarge,
-            color = onContainer,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-        )
+        }
     }
 }

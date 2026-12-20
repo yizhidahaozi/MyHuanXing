@@ -175,6 +175,10 @@ const val KEY_ROUTE_DRAFT = "route_draft"
 const val KEY_MAP_MODE = "map_mode"
 const val KEY_ROUTE_OVERLAY_X = "route_overlay_x"
 const val KEY_ROUTE_OVERLAY_Y = "route_overlay_y"
+// Draggable start/stop FAB position, stored as 0..1 fractions of the usable screen area so it
+// survives rotation and different display sizes (unlike raw pixel coordinates).
+const val KEY_FAB_POSITION_X = "fab_position_x"
+const val KEY_FAB_POSITION_Y = "fab_position_y"
 const val ROUTE_POINT_LABEL_MAX_LENGTH = 200
 
 // ADDRESS SEARCH

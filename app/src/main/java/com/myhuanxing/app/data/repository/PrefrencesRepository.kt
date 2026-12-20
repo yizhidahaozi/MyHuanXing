@@ -69,6 +69,8 @@ import com.myhuanxing.app.data.KEY_ENABLE_BROADCAST_CONTROL
 import com.myhuanxing.app.data.KEY_ENABLE_SYSTEM_HOOKS
 import com.myhuanxing.app.data.KEY_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.KEY_FAVORITES
+import com.myhuanxing.app.data.KEY_FAB_POSITION_X
+import com.myhuanxing.app.data.KEY_FAB_POSITION_Y
 import com.myhuanxing.app.data.KEY_AMAP_SEARCH_KEY
 import com.myhuanxing.app.data.KEY_GEOCODING_SERVER_URL
 import com.myhuanxing.app.data.KEY_GNSS_ORBITS
@@ -844,6 +846,32 @@ class PreferencesRepository(context: Context) {
     fun saveRouteOverlayPosition(x: Int, y: Int) = editLocal {
         putInt(KEY_ROUTE_OVERLAY_X, x)
         putInt(KEY_ROUTE_OVERLAY_Y, y)
+    }
+
+    /**
+     * Draggable start/stop FAB position as 0..1 fractions of the usable screen area.
+     * Fractions (instead of raw pixels) keep it in place across rotation / screen changes.
+     * Both keys must exist for a stored position to be considered valid.
+     */
+    fun getFabPositionX(): Float? =
+        if (localPrefs.contains(KEY_FAB_POSITION_X) && localPrefs.contains(KEY_FAB_POSITION_Y)) {
+            val x = localPrefs.getFloat(KEY_FAB_POSITION_X, -1f)
+            if (x in 0f..1f) x else null
+        } else {
+            null
+        }
+
+    fun getFabPositionY(): Float? =
+        if (localPrefs.contains(KEY_FAB_POSITION_X) && localPrefs.contains(KEY_FAB_POSITION_Y)) {
+            val y = localPrefs.getFloat(KEY_FAB_POSITION_Y, -1f)
+            if (y in 0f..1f) y else null
+        } else {
+            null
+        }
+
+    fun saveFabPosition(nx: Float, ny: Float) = editLocal {
+        putFloat(KEY_FAB_POSITION_X, nx.coerceIn(0f, 1f))
+        putFloat(KEY_FAB_POSITION_Y, ny.coerceIn(0f, 1f))
     }
     // endregion
     // region Geocoding server (local)
