@@ -7,8 +7,10 @@ import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Root-only helpers for ROOT mode.
@@ -42,11 +44,23 @@ object RootModeHelper {
     @Volatile
     private var suBinary: String? = null
 
+    /**
+     * APatch can relocate its su binary via `/data/adb/ap/su_path`. Include that path so
+     * hardened APatch setups are still detected without hardcoding a custom filename.
+     */
+    private fun extraSuCandidates(): List<String> = runCatching {
+        val path = File("/data/adb/ap/su_path").readText().trim()
+        if (path.startsWith("/")) listOf(path) else emptyList()
+    }.getOrDefault(emptyList())
+
     private fun execSu(binary: String, command: String): ShellResult = runCatching {
-        val process = Runtime.getRuntime().exec(arrayOf(binary, "-c", command))
-        // Drain stdout on a separate thread so a chatty command cannot fill the pipe buffer and
-        // deadlock waitFor(). All current commands emit little, but this keeps it safe.
-        val outputRef = java.util.concurrent.atomic.AtomicReference("")
+        // Merge stderr into stdout: root managers (especially APatch's BusyBox ash shell) report
+        // `appops: not found` and SELinux denials on stderr. Reading only stdout can also fill the
+        // stderr pipe buffer and deadlock waitFor().
+        val process = ProcessBuilder(binary, "-c", command)
+            .redirectErrorStream(true)
+            .start()
+        val outputRef = AtomicReference("")
         val reader = Thread {
             outputRef.set(
                 runCatching {
@@ -76,10 +90,11 @@ object RootModeHelper {
             suBinary = null
         }
         var lastError = "su unavailable"
-        for (binary in SU_CANDIDATES) {
+        for (binary in SU_CANDIDATES + extraSuCandidates()) {
             // Probe with a real root-only command: `id -u` prints 0 only when su succeeded.
+            // Take the last line so su implementations that print a banner still pass.
             val probe = execSu(binary, "id -u")
-            if (probe.code == 0 && probe.output == "0") {
+            if (probe.code == 0 && probe.output.lineSequence().lastOrNull()?.trim() == "0") {
                 suBinary = binary
                 return execSu(binary, command)
             }
@@ -90,7 +105,7 @@ object RootModeHelper {
 
     /** True when `su` is present and reports uid 0. */
     suspend fun hasRoot(): Boolean = withContext(Dispatchers.IO) {
-        su("id -u").let { it.code == 0 && it.output == "0" }
+        su("id -u").let { it.code == 0 && it.output.lineSequence().lastOrNull()?.trim() == "0" }
     }
 
     /**
@@ -116,27 +131,77 @@ object RootModeHelper {
 
     /** @return `null` on success, otherwise a short error description. */
     suspend fun grantMockLocationAppOp(packageName: String): String? = withContext(Dispatchers.IO) {
-        val result = su("appops set $packageName android:mock_location allow")
-        if (result.code == 0) null else result.output.ifBlank { "exit ${result.code}" }
+        when (val result = prepareRootMode(packageName)) {
+            PrepareResult.Ok -> null
+            PrepareResult.NoRoot -> "su unavailable"
+            is PrepareResult.Failed -> result.detail
+        }
     }
 
     /**
-     * Single command that verifies root and grants the mock-location app-op in one `su` call, so
-     * a first-time start triggers only one authorisation prompt instead of two. Report codes let
-     * the caller distinguish "no root" from "appops failed" with a precise message.
+     * Verifies root and grants the mock-location app-op in one `su` session, so a first-time start
+     * triggers only one authorisation prompt instead of two.
+     *
+     * APatch compatibility notes:
+     * - Its su shell may run in BusyBox standalone ash where non-applets like `appops` are not on
+     *   PATH, so every command uses absolute `/system/bin/...` paths and stderr is preserved.
+     * - AppOps UID mode overrides package mode; if a ROM/security app has set UID mode to
+     *   `ignore`, a plain `appops set <pkg> ... allow` is silently ineffective. We try `--uid`
+     *   first and verify the effective mode with `appops get` before reporting success.
      */
     suspend fun prepareRootMode(packageName: String): PrepareResult = withContext(Dispatchers.IO) {
-        // su() already probed each candidate with `id -u` and only runs this command through a
-        // binary that returned uid 0, so a non-zero result here means no usable root at all.
+        // su() probes each candidate with `id -u` and only runs this command through a binary
+        // that returned uid 0, so a non-zero result here means no usable root at all.
         val marker = "__MHX_APPOP__"
-        val command = "appops set $packageName android:mock_location allow >/dev/null 2>&1; echo $marker$?"
-        val result = su(command)
-        if (result.code != 0) return@withContext PrepareResult.NoRoot
-        val appOpCode = result.output.substringAfterLast(marker).take(1).toIntOrNull()
-        when (appOpCode) {
-            0 -> PrepareResult.Ok
-            else -> PrepareResult.Failed(result.output.substringAfterLast(marker).ifBlank { "appops failed" })
+        val commands = listOf(
+            "/system/bin/cmd appops set --uid $packageName android:mock_location allow",
+            "/system/bin/cmd appops set $packageName android:mock_location allow",
+            "/system/bin/appops set --uid $packageName android:mock_location allow",
+            "/system/bin/appops set $packageName android:mock_location allow",
+        )
+        var lastError = ""
+        for (cmd in commands) {
+            val result = su("$cmd 2>&1; echo $marker$?")
+            if (result.code != 0) return@withContext PrepareResult.NoRoot
+            val rc = result.output.substringAfterLast(marker).takeWhile { it.isDigit() }.toIntOrNull()
+            val detail = result.output.substringBeforeLast(marker).trim()
+            if (rc == 0) {
+                val check = su("/system/bin/cmd appops get $packageName android:mock_location 2>&1")
+                if (isMockLocationAllowed(check.output)) return@withContext PrepareResult.Ok
+                lastError = check.output.take(200).ifBlank { "appops get did not report allow" }
+            } else {
+                val suffix = if (detail.isBlank()) "" else ": ${detail.take(200)}"
+                lastError = "$cmd -> exit $rc$suffix"
+            }
         }
+        PrepareResult.Failed(lastError.ifBlank { "appops failed" })
+    }
+
+    /**
+     * `cmd appops get` prints the UID mode first (prefixed "Uid mode: ") and then the package
+     * mode. Since UID mode takes precedence over package mode, an `ignore`/`errored` UID mode
+     * means mock location is not actually allowed even if the package mode says `allow`.
+     */
+    private fun isMockLocationAllowed(output: String): Boolean {
+        val lines = output.lines().filter { "mock_location" in it }
+        if (lines.isEmpty()) return false
+        var packageAllowed = false
+        for (line in lines) {
+            val isUidMode = line.trimStart().startsWith("Uid mode:")
+            val mode = when {
+                "allow" in line -> "allow"
+                "ignore" in line -> "ignore"
+                "errored" in line -> "errored"
+                else -> "other"
+            }
+            if (isUidMode) {
+                if (mode == "allow") return true
+                if (mode == "ignore" || mode == "errored") return false
+            } else if (mode == "allow") {
+                packageAllowed = true
+            }
+        }
+        return packageAllowed
     }
 
     sealed class PrepareResult {
