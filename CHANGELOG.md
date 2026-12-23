@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0.16 (versionCode 2050016)
+- **修复 ROOT 模式不模拟位置**：ROOT 模式此前在 `ModuleEntry.hooksAllowed()` 中被排除，所有目标进程定位 hook 均不安装，仅依赖系统 `addTestProvider`；高德等使用私有定位 SDK 的应用不消费系统测试提供者，导致蓝点仍停在真实位置。现在 ROOT 模式在目标应用进程中同样挂载定位 hook，与系统测试提供者共同读取同一共享坐标，兼容私有 SDK；`system_server` 仍跳过 hook 以避免软重启。
+- 保持 2.5.0.15 的 APatch / ROOT 授权修复（`su` 合并 stderr、绝对路径 `/system/bin/cmd appops`、`appops get` 生效校验）与测试提供者状态补全。
+
 ## 2.5.0.15 (versionCode 2050015)
 - **修复 APatch / ROOT 模式不模拟位置**：`su` 执行合并 stderr，兼容 APatch 自定义 su 路径与带 banner 的 `id -u` 输出，避免管道阻塞或误判无 root；`appops` 授权改用绝对路径 `/system/bin/cmd appops`（含 `--uid` 兜底），绕开 APatch BusyBox standalone ash 的 PATH 限制，并校验 `appops get` 实际生效状态（含 UID mode 覆盖 package mode 的情况），失败时保留真实错误而不是只回一个退出码。
 - **测试定位提供者状态补全**：`addTestProvider` 后补 `setTestProviderStatus(AVAILABLE)`，避免 Android 11+ 部分 ROM 判提供者不可用、客户端继续读真位置；记录每个 provider 的具体异常，失败提示附带自查命令。
