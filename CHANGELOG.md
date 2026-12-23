@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0.15 (versionCode 2050015)
+- **修复 APatch / ROOT 模式不模拟位置**：`su` 执行合并 stderr，兼容 APatch 自定义 su 路径与带 banner 的 `id -u` 输出，避免管道阻塞或误判无 root；`appops` 授权改用绝对路径 `/system/bin/cmd appops`（含 `--uid` 兜底），绕开 APatch BusyBox standalone ash 的 PATH 限制，并校验 `appops get` 实际生效状态（含 UID mode 覆盖 package mode 的情况），失败时保留真实错误而不是只回一个退出码。
+- **测试定位提供者状态补全**：`addTestProvider` 后补 `setTestProviderStatus(AVAILABLE)`，避免 Android 11+ 部分 ROM 判提供者不可用、客户端继续读真位置；记录每个 provider 的具体异常，失败提示附带自查命令。
+
 ## 2.5.0.14 (versionCode 2050014)
 - **反检测按运行模式自动启用、无开关无显示**：此前「隐藏模拟位置标记」hook 装在 `initHooks()` 中、被 `hooksAllowed()` 拦住，ROOT / 开发者模式根本不会安装，等于摆设。现将它像微信兼容 hook 一样独立安装，并按运行模式自动判断：ROOT / 开发者模式由系统 test-provider 注入、坐标自带模拟标记，需在目标 App 进程内清除，因此自动安装；Hook 模式在源头构造假坐标时已清过标记，不重复安装。
 - 移除设置页「隐藏模拟位置标记」开关、诊断页相关状态显示，反检测完全静默运行；内部真实性评分改为按运行模式判定，不再依赖已删除的偏好。
