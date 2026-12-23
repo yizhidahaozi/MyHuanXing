@@ -412,6 +412,15 @@ class PreferencesRepository(context: Context) {
 
     fun getAccuracyFlow(): Flow<Double> = remoteFlow(KEY_ACCURACY, DEFAULT_ACCURACY) { readRemoteDouble(KEY_ACCURACY, DEFAULT_ACCURACY) }
     suspend fun saveAccuracy(accuracy: Double) = editRemote { putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(accuracy)) }
+
+    /**
+     * Enables accuracy and sets its value in one remote transaction, so a hook reading the
+     * preferences never sees "enabled" paired with the previous value.
+     */
+    suspend fun saveAccuracyEnabled(accuracy: Double) = editRemote {
+        putBoolean(KEY_USE_ACCURACY, true)
+        putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(accuracy))
+    }
     fun getAccuracy(): Double = readRemoteDouble(KEY_ACCURACY, DEFAULT_ACCURACY)
     // endregion
 

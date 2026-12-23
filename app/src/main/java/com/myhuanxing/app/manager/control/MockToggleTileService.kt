@@ -2,6 +2,8 @@ package com.myhuanxing.app.manager.control
 
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
@@ -27,6 +29,7 @@ import kotlinx.coroutines.launch
 class MockToggleTileService : TileService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onStartListening() {
         super.onStartListening()
@@ -86,14 +89,17 @@ class MockToggleTileService : TileService() {
     }
 
     private fun updateTileState(active: Boolean) {
-        qsTile?.let { tile ->
-            tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            tile.label = getString(if (active) R.string.tile_label_active else R.string.tile_label)
-            tile.contentDescription = getString(if (active) R.string.tile_cd_active else R.string.tile_cd)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.icon = android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher_monochrome)
+        // TileService APIs should be touched on the main thread; callers run on Dispatchers.IO.
+        mainHandler.post {
+            qsTile?.let { tile ->
+                tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+                tile.label = getString(if (active) R.string.tile_label_active else R.string.tile_label)
+                tile.contentDescription = getString(if (active) R.string.tile_cd_active else R.string.tile_cd)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    tile.icon = android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher_monochrome)
+                }
+                tile.updateTile()
             }
-            tile.updateTile()
         }
     }
 

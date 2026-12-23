@@ -320,7 +320,6 @@ class SystemServicesHooks(
             val result = chain.proceed()
             val identity = WifiIdentityHookPolicy.readActiveIdentity()
             if (identity != null && shouldSpoofWifiArgs(chain.args, identity.targetApps)) {
-                module.log(Log.INFO, tag, "Cleared Wi-Fi scan results while spoofing.")
                 emptyResultLike(result)
             } else {
                 result
@@ -331,21 +330,15 @@ class SystemServicesHooks(
             val result = chain.proceed()
             val identity = WifiIdentityHookPolicy.readActiveIdentity()
             if (identity != null && shouldSpoofWifiArgs(chain.args, identity.targetApps)) {
-                module.log(Log.INFO, tag, "Replaced Wi-Fi connection info while spoofing.")
-                createFakeWifiInfo(identity)
+                createFakeWifiInfo(identity) ?: result
             } else {
                 result
             }
         }
     }
 
-    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo =
-        WifiInfo.Builder()
-            .setBssid(identity.bssid)
-            .setSsid(identity.ssid.toByteArray())
-            .setRssi(identity.rssi)
-            .setNetworkId(0)
-            .build()
+    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo? =
+        WifiInfoFactory.create(identity.ssid, identity.bssid, identity.rssi)
 
     /**
      * Builds an empty replacement that keeps the runtime type of [original].

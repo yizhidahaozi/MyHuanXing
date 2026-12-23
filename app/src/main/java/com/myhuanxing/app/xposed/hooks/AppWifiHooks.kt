@@ -85,17 +85,9 @@ class AppWifiHooks(
     }
 
     /**
-     * Builds a fake [WifiInfo] from the configured SSID/BSSID/RSSI preferences. Reuses
-     * the same construction logic as [SystemServicesHooks.createFakeWifiInfo] so the
-     * spoofed values are identical on both hook paths.
+     * Builds a fake [WifiInfo] from the configured SSID/BSSID/RSSI preferences via the shared
+     * [WifiInfoFactory], falling back to the untouched system value when construction fails.
      */
-    @Suppress("DEPRECATION")
-    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo {
-        val builder = WifiInfo.Builder()
-            .setBssid(identity.bssid)
-            .setSsid(identity.ssid.toByteArray())
-            .setRssi(identity.rssi)
-            .setNetworkId(0)
-        return builder.build()
-    }
+    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo? =
+        WifiInfoFactory.create(identity.ssid, identity.bssid, identity.rssi)
 }

@@ -7,6 +7,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.mock.SpoofEngine
 import kotlinx.coroutines.CoroutineScope
@@ -74,12 +75,17 @@ class ControlReceiver : BroadcastReceiver() {
      */
     private fun isTrustedSender(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val senderUid = sentFromUid
-            return senderUid == Process.myUid() ||
-                senderUid == Process.ROOT_UID ||
-                senderUid == Process.SHELL_UID
+            return isTrustedSenderApi34()
         }
         return Binder.getCallingUid() == Process.myUid()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun isTrustedSenderApi34(): Boolean {
+        val senderUid = sentFromUid
+        return senderUid == Process.myUid() ||
+            senderUid == Process.ROOT_UID ||
+            senderUid == Process.SHELL_UID
     }
 
     private suspend fun handleStart(context: Context, intent: Intent, repository: PreferencesRepository) {
@@ -122,8 +128,7 @@ class ControlReceiver : BroadcastReceiver() {
         if (intent.hasExtra(EXTRA_ACCURACY)) {
             val accuracy = intent.getFloatExtra(EXTRA_ACCURACY, Float.NaN)
             if (accuracy.isFinite() && accuracy >= 0f && accuracy <= ACCURACY_MAX_METERS) {
-                repository.saveUseAccuracy(true)
-                repository.saveAccuracy(accuracy.toDouble())
+                repository.saveAccuracyEnabled(accuracy.toDouble())
             } else {
                 Log.w(TAG, "Ignoring out-of-range accuracy: $accuracy")
             }

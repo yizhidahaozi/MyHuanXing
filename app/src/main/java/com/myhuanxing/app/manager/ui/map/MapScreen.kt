@@ -520,18 +520,14 @@ fun MapScreen(
         }
 
         if (showHistoryDialog) {
-            var historyTick by remember { mutableStateOf(0) }
-            val history = remember(showHistoryDialog, historyTick) { mapViewModel.locationHistory }
+            val history by mapViewModel.locationHistory.collectAsStateWithLifecycle()
             LocationHistoryDialog(
                 history = history,
                 onPick = { picked ->
                     showHistoryDialog = false
                     mapViewModel.goToPoint(GeoPoint(picked.latitude, picked.longitude))
                 },
-                onClear = {
-                    mapViewModel.clearLocationHistory()
-                    historyTick++
-                },
+                onClear = { mapViewModel.clearLocationHistory() },
                 onDismiss = { showHistoryDialog = false },
             )
         }

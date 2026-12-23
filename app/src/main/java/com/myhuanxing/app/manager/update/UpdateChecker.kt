@@ -86,7 +86,7 @@ object UpdateChecker {
     }
 
     /** Extracts the hex digest from GitHub's `sha256:<hex>` asset digest field, if present. */
-    private fun parseSha256Digest(digest: String?): String? {
+    internal fun parseSha256Digest(digest: String?): String? {
         val trimmed = digest?.trim() ?: return null
         if (!trimmed.startsWith("sha256:", ignoreCase = true)) return null
         val hex = trimmed.substringAfter(':').trim().lowercase()
@@ -102,7 +102,7 @@ object UpdateChecker {
      * release train is v2.5.0.1..v2.5.0.100 — dropping the 4th segment made every 2.5.0.x
      * compare equal, so the checker always reported "up to date".
      */
-    private fun versionCodeOf(version: String): Long {
+    internal fun versionCodeOf(version: String): Long {
         val parts = version.substringBefore("-").split(".").map { it.toLongOrNull() ?: 0L }
         val major = parts.getOrNull(0) ?: 0L
         val minor = parts.getOrNull(1) ?: 0L
@@ -306,7 +306,7 @@ object UpdateChecker {
      * Compares the downloaded file's SHA-256 with the digest published in the GitHub release
      * asset. Protects against a mirror (or anything on the path to it) serving a modified APK.
      */
-    private fun verifySha256(file: File, expectedHex: String): Boolean {
+    internal fun verifySha256(file: File, expectedHex: String): Boolean {
         if (!file.isFile) return false
         return runCatching {
             val digest = MessageDigest.getInstance("SHA-256")

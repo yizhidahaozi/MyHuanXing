@@ -33,11 +33,11 @@ val BrandAccentColors = listOf(BrandPrimaryLight, InkRaised)
 
 /** Applies the signature brand gradient as a background. */
 fun Modifier.brandGradient(): Modifier =
-    background(Brush.horizontalGradient(BrandTopBarColors))
+    this.background(Brush.horizontalGradient(BrandTopBarColors))
 
 /** Applies the softer accent gradient for selected controls. */
 fun Modifier.brandAccentGradient(): Modifier =
-    background(Brush.horizontalGradient(BrandAccentColors))
+    this.background(Brush.horizontalGradient(BrandAccentColors))
 
 /**
  * Glassy floating-surface treatment shared by the map overlays: a soft elevated shadow, a
