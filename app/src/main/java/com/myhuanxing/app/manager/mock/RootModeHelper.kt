@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
@@ -198,17 +199,23 @@ object RootModeHelper {
      * `cmd appops get` prints the UID mode first (prefixed "Uid mode: ") and then the package
      * mode. Since UID mode takes precedence over package mode, an `ignore`/`errored` UID mode
      * means mock location is not actually allowed even if the package mode says `allow`.
+     *
+     * Matching is case-insensitive and prefix-tolerant because ROMs print the op name as
+     * `MOCK_LOCATION` (upper-case) rather than `mock_location`, and some print a command token
+     * before "Uid mode:" (e.g. `appops Uid mode: MOCK_LOCATION: allow`). A strict lower-case /
+     * `startsWith` check made an already-granted app-op report as "not allowed".
      */
-    private fun isMockLocationAllowed(output: String): Boolean {
-        val lines = output.lines().filter { "mock_location" in it }
+    internal fun isMockLocationAllowed(output: String): Boolean {
+        val lines = output.lines().filter { it.contains("mock_location", ignoreCase = true) }
         if (lines.isEmpty()) return false
         var packageAllowed = false
         for (line in lines) {
-            val isUidMode = line.trimStart().startsWith("Uid mode:")
+            val normalized = line.lowercase(Locale.US)
+            val isUidMode = normalized.contains("uid mode:")
             val mode = when {
-                "allow" in line -> "allow"
-                "ignore" in line -> "ignore"
-                "errored" in line -> "errored"
+                "allow" in normalized -> "allow"
+                "ignore" in normalized -> "ignore"
+                "errored" in normalized -> "errored"
                 else -> "other"
             }
             if (isUidMode) {
