@@ -1,5 +1,6 @@
 import java.io.File
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,9 +8,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_21)
+        freeCompilerArgs.add("-XXLanguage:+PropertyParamAnnotationDefaultTargetMode")
+    }
+}
+
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z.B or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "2.5.0.16"
+val fallbackVersionName = "2.5.0.17"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -113,11 +121,6 @@ android {
         // Lifecycle's detector crashes lint with Kotlin 2.2 (IncompatibleClassChangeError), which
         // fails release builds. The app doesn't use MutableLiveData.
         disable += "NullSafeMutableLiveData"
-    }
-
-    kotlinOptions {
-        jvmTarget = "21"
-        freeCompilerArgs = listOf("-XXLanguage:+PropertyParamAnnotationDefaultTargetMode")
     }
 
     buildFeatures {

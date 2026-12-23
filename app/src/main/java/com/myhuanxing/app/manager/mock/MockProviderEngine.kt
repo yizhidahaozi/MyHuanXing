@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.location.LocationManager
 import android.location.LocationProvider
+import android.location.provider.ProviderProperties
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -104,8 +105,8 @@ object MockProviderEngine {
                     true,  // supportsAltitude
                     true,  // supportsSpeed
                     true,  // supportsBearing
-                    1,     // powerRequirement: POWER_LOW
-                    1,     // accuracy: ACCURACY_FINE
+                    ProviderProperties.POWER_USAGE_LOW, // powerRequirement: POWER_LOW
+                    ProviderProperties.ACCURACY_FINE, // accuracy: ACCURACY_FINE
                 )
             }.onFailure {
                 RunLog.w(
