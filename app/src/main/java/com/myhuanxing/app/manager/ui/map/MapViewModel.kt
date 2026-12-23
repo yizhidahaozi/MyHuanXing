@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.myhuanxing.app.R
 import com.myhuanxing.app.data.model.FavoriteLocation
+import com.myhuanxing.app.data.model.LastClickedLocation
 import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.mock.SpoofEngine
@@ -168,6 +169,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 val result = SpoofEngine.start(
                     getApplication(), mode, point!!.latitude, point.longitude, preferencesRepository
                 )
+                if (result.cancelled) return@launch
                 if (result.error != null) {
                     _mockEngineMessage.trySend(result.error)
                     return@launch
@@ -213,15 +215,20 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 preferencesRepository.saveLastClickedLocation(it.latitude, it.longitude)
                 preferencesRepository.addLocationHistory(it.latitude, it.longitude)
             } ?: preferencesRepository.clearLastClickedLocation()
+            _locationHistory.value = preferencesRepository.getLocationHistory()
         }
     }
 
+    private val _locationHistory = MutableStateFlow(preferencesRepository.getLocationHistory())
+
     /** Recent picks for the history picker, newest first. */
-    val locationHistory: List<com.myhuanxing.app.data.model.LastClickedLocation>
-        get() = preferencesRepository.getLocationHistory()
+    val locationHistory: StateFlow<List<LastClickedLocation>> = _locationHistory.asStateFlow()
 
     fun clearLocationHistory() {
-        viewModelScope.launch { preferencesRepository.clearLocationHistory() }
+        viewModelScope.launch {
+            preferencesRepository.clearLocationHistory()
+            _locationHistory.value = emptyList()
+        }
     }
 
     /**

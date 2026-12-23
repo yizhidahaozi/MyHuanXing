@@ -18,15 +18,18 @@ import com.myhuanxing.app.data.DEFAULT_WIFI_SSID
 import com.myhuanxing.app.data.KEY_ACCURACY
 import com.myhuanxing.app.data.KEY_ALTITUDE
 import com.myhuanxing.app.data.DEFAULT_COORDINATE_SYSTEM
+import com.myhuanxing.app.data.DEFAULT_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.DEFAULT_GPS_NOISE
 import com.myhuanxing.app.data.DEFAULT_MAP_DATUM
 import com.myhuanxing.app.data.DEFAULT_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.DEFAULT_INJECTION_MODE
 import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.KEY_COORDINATE_SYSTEM
+import com.myhuanxing.app.data.KEY_ENABLE_WIFI_IDENTITY
 import com.myhuanxing.app.data.KEY_MAP_DATUM
 import com.myhuanxing.app.data.KEY_INJECTION_MODE
 import com.myhuanxing.app.data.KEY_PER_APP_PROFILES
+import com.myhuanxing.app.data.ScopeProfile
 import com.myhuanxing.app.data.ScopeProfiles
 import com.myhuanxing.app.data.KEY_ENABLE_MOCK_LOCATION_MASK
 import com.myhuanxing.app.data.KEY_ENABLE_SYSTEM_HOOKS
@@ -64,6 +67,7 @@ import com.myhuanxing.app.data.model.LastClickedLocation
 import com.myhuanxing.app.data.normalizeWifiSsid
 import com.myhuanxing.app.xposed.utils.PreferencesUtil.gson
 import com.myhuanxing.app.xposed.utils.PreferencesUtil.init
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Hook-side accessor for the LSPosed remote [SharedPreferences] written by the manager app.
@@ -93,18 +97,50 @@ object PreferencesUtil {
      * weakly, so a listener with no other reference will be GC'd and silently stop firing.
      */
     private val changeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        versionCounter.incrementAndGet()
+        synchronized(cacheLock) {
+            scopeProfilesRaw = null
+            scopeProfilesValue = null
+            targetAppsRaw = null
+            targetAppsValue = null
+        }
         log("Remote pref changed: $key")
     }
 
     /**
-     * Initialises this util with the LSPosed remote [SharedPreferences] for the module's
-     * settings group. Registers a change listener to log preference updates.
-     *
-     * Safe to call multiple times — subsequent calls replace the previous preferences instance.
+     * Monotonic counter bumped on every preference change. [LocationUtil] compares it to the
+     * version its cached snapshot was built from, so an edited setting is picked up immediately
+     * instead of waiting for the snapshot time-to-live to expire.
      */
+    private val versionCounter = AtomicLong(0L)
+    val version: Long get() = versionCounter.get()
+
+    private val cacheLock = Any()
+    @Volatile private var scopeProfilesRaw: String? = null
+    @Volatile private var scopeProfilesValue: Map<String, ScopeProfile>? = null
+    @Volatile private var targetAppsRaw: String? = null
+    @Volatile private var targetAppsValue: Set<String>? = null
+
+    /**
+     * Initialises this util with the LSPosed remote [SharedPreferences] for the module's
+     * settings group. Registers a change listener used for cache invalidation and logging.
+     *
+     * Safe to call multiple times — re-registering the same instance is a no-op, and a
+     * different instance replaces the listener instead of leaking a duplicate registration.
+     */
+    @Synchronized
     fun init(prefs: SharedPreferences) {
+        if (preferences === prefs) return
+        preferences?.unregisterOnSharedPreferenceChangeListener(changeListener)
         preferences = prefs
         prefs.registerOnSharedPreferenceChangeListener(changeListener)
+        versionCounter.incrementAndGet()
+        synchronized(cacheLock) {
+            scopeProfilesRaw = null
+            scopeProfilesValue = null
+            targetAppsRaw = null
+            targetAppsValue = null
+        }
         log("Initialized with remote preferences")
     }
 
@@ -155,9 +191,21 @@ object PreferencesUtil {
 
     /**
      * Per-app overrides keyed by the package name of the process this hook set runs in.
-     * Parsed on each call so changes in the manager take effect without a restart of the hook.
+     * The raw JSON string is compared first, so an unchanged profile map is served from cache
+     * instead of being re-parsed on every hook call; an edited map is picked up immediately.
      */
-    fun getScopeProfiles() = ScopeProfiles.parse(preferences?.getString(KEY_PER_APP_PROFILES, null))
+    fun getScopeProfiles(): Map<String, ScopeProfile> {
+        val raw = preferences?.getString(KEY_PER_APP_PROFILES, null)
+        if (scopeProfilesRaw == raw) {
+            scopeProfilesValue?.let { return it }
+        }
+        val parsed = ScopeProfiles.parse(raw)
+        synchronized(cacheLock) {
+            scopeProfilesRaw = raw
+            scopeProfilesValue = parsed
+        }
+        return parsed
+    }
 
     /** Coordinate system for [packageName], falling back to the global setting. */
     fun getCoordinateSystemFor(packageName: String?): String =
@@ -195,6 +243,11 @@ object PreferencesUtil {
         preferences?.getInt(KEY_WIFI_RSSI, DEFAULT_WIFI_RSSI)?.coerceIn(MIN_WIFI_RSSI, MAX_WIFI_RSSI)
             ?: DEFAULT_WIFI_RSSI
 
+    /** Whether the optional Wi-Fi identity spoofing feature is enabled in the manager. */
+    fun getEnableWifiIdentity(): Boolean =
+        preferences?.getBoolean(KEY_ENABLE_WIFI_IDENTITY, DEFAULT_ENABLE_WIFI_IDENTITY)
+            ?: DEFAULT_ENABLE_WIFI_IDENTITY
+
     /**
      * Returns the set of package names selected by the user as spoofing targets.
      *
@@ -203,12 +256,24 @@ object PreferencesUtil {
      */
     fun getTargetApps(): Set<String> {
         val prefs = preferences ?: return emptySet()
-        val json = prefs.getString(KEY_TARGET_APPS, null) ?: return emptySet()
-        return runCatching {
-            val type = object : TypeToken<List<String>>() {}.type
-            gson.fromJson<List<String>?>(json, type)?.toSet() ?: emptySet()
-        }.onFailure { log("Error parsing $KEY_TARGET_APPS JSON: ${it.message}", Log.ERROR) }
-            .getOrDefault(emptySet())
+        val json = prefs.getString(KEY_TARGET_APPS, null)
+        if (targetAppsRaw == json) {
+            targetAppsValue?.let { return it }
+        }
+        val parsed = if (json == null) {
+            emptySet()
+        } else {
+            runCatching {
+                val type = object : TypeToken<List<String>>() {}.type
+                gson.fromJson<List<String>?>(json, type)?.toSet() ?: emptySet()
+            }.onFailure { log("Error parsing $KEY_TARGET_APPS JSON: ${it.message}", Log.ERROR) }
+                .getOrDefault(emptySet())
+        }
+        synchronized(cacheLock) {
+            targetAppsRaw = json
+            targetAppsValue = parsed
+        }
+        return parsed
     }
 
     /**
@@ -247,9 +312,9 @@ object PreferencesUtil {
             }
             Boolean::class -> preferences.getBoolean(key, false) as? T
             else -> {
-                val json = preferences.getString(key, null) ?: return null.also { log("$key not found in preferences.") }
-                runCatching { gson.fromJson(json, T::class.java).also { log("Retrieved $key: $it") } }
-                    .onFailure { log("Error parsing $key JSON: ${it.message}") }
+                val json = preferences.getString(key, null) ?: return null
+                runCatching { gson.fromJson(json, T::class.java) }
+                    .onFailure { log("Error parsing $key JSON: ${it.message}", Log.ERROR) }
                     .getOrNull()
             }
         }

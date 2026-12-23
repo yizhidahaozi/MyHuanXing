@@ -1,4 +1,4 @@
-package com.noobexon.xposedfakelocation.data
+package com.myhuanxing.app.data
 
 import com.myhuanxing.app.data.GpsNoise
 import com.myhuanxing.app.data.Scene

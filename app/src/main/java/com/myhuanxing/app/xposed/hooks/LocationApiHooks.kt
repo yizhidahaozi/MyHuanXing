@@ -58,8 +58,8 @@ class LocationApiHooks(private val module: XposedInterface, private val classLoa
      * Extension on [Class] that hooks [methodName] and replaces its return value with
      * [spoofed] when [PreferencesUtil.getIsPlaying] is `true` and [enabled] returns `true`.
      *
-     * [LocationUtil.updateLocation] is called on every intercept to ensure the latest
-     * preference values are reflected before the spoofed value is read.
+     * Preferences are refreshed through the throttled [LocationUtil.updateLocation] before the
+     * spoofed value is read, so all getters of one fix see the same snapshot.
      *
      * @param methodName Name of the no-arg getter to hook on this [Class].
      * @param enabled Additional condition that must hold alongside `isPlaying` for spoofing
@@ -73,14 +73,14 @@ class LocationApiHooks(private val module: XposedInterface, private val classLoa
     ) {
         module.hook(getDeclaredMethod(methodName)).intercept { chain ->
             val original = chain.proceed()
-            LocationUtil.updateLocation()
-            module.log(Log.INFO, tag, "Leaving $methodName\n\tOriginal: $original")
-            if (PreferencesUtil.getIsPlaying() == true && enabled()) {
-                val value = spoofed()
-                module.log(Log.INFO, tag, "\tModified to: $value")
-                value
-            } else {
+            // Read-only fast path: when spoofing is off, do no work and emit no log line.
+            // [LocationUtil.updateLocation] is throttled/cached, so calling it per getter is
+            // cheap; the previous unconditional INFO logging here dominated hook overhead.
+            if (PreferencesUtil.getIsPlaying() != true) {
                 original
+            } else {
+                LocationUtil.updateLocation()
+                if (enabled()) spoofed() else original
             }
         }
     }

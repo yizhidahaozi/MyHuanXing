@@ -1,9 +1,14 @@
 package com.myhuanxing.app.manager.ui.diagnostics
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -11,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -53,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +84,11 @@ import com.myhuanxing.app.manager.ui.theme.WarningContainerLight
 import com.myhuanxing.app.manager.ui.theme.WarningDark
 import com.myhuanxing.app.manager.ui.theme.WarningLight
 import com.myhuanxing.app.manager.ui.theme.brandGradient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -720,16 +734,69 @@ private fun CompatibilityCard(goTo: (String) -> Unit) {
 
 /**
  * Optional local run log. Toggle controls whether new events are written; the log itself is
- * plain on-device text that can be inspected and cleared here. Nothing leaves the device.
+ * plain on-device text that can be inspected, selected, copied, exported to a user-chosen file
+ * and cleared here. Nothing leaves the device unless the user explicitly copies or exports it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RunLogCard(context: android.content.Context) {
+private fun RunLogCard(context: Context) {
     var enabled by remember { mutableStateOf(RunLog.isEnabled()) }
     var expanded by remember { mutableStateOf(false) }
     var logText by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
 
     fun refreshText() { logText = RunLog.readAll() }
     LaunchedEffect(Unit) { refreshText() }
+
+    fun copyLog() {
+        val text = RunLog.readAll()
+        logText = text
+        if (text.isBlank()) {
+            Toast.makeText(context, R.string.diag_log_copy_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard == null) {
+            Toast.makeText(context, R.string.diag_log_copy_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("run_log", text))
+        Toast.makeText(context, R.string.diag_log_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            val text = RunLog.readAll()
+            logText = text
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(text.toByteArray(Charsets.UTF_8))
+                        } ?: error("No output stream for $uri")
+                    }.isSuccess
+                }
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.diag_log_exported else R.string.diag_log_export_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    fun exportLog() {
+        val text = RunLog.readAll()
+        logText = text
+        if (text.isBlank()) {
+            Toast.makeText(context, R.string.diag_log_export_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        exportLauncher.launch("myhuanxing-log-$stamp.txt")
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -770,7 +837,10 @@ private fun RunLogCard(context: android.content.Context) {
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     stringResource(R.string.diag_log_view),
                     style = MaterialTheme.typography.bodySmall,
@@ -780,6 +850,20 @@ private fun RunLogCard(context: android.content.Context) {
                         refreshText()
                         expanded = !expanded
                     },
+                )
+                Text(
+                    stringResource(R.string.diag_log_copy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable { copyLog() },
+                )
+                Text(
+                    stringResource(R.string.diag_log_export),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable { exportLog() },
                 )
                 Text(
                     stringResource(R.string.diag_log_clear),
@@ -810,13 +894,15 @@ private fun RunLogCard(context: android.content.Context) {
                             .heightIn(max = 260.dp)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        Text(
-                            text = logText.ifBlank { stringResource(R.string.diag_log_empty) },
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(10.dp),
-                        )
+                        SelectionContainer {
+                            Text(
+                                text = logText.ifBlank { stringResource(R.string.diag_log_empty) },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(10.dp),
+                            )
+                        }
                     }
                 }
             }

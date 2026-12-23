@@ -48,9 +48,8 @@ class AppWifiHooks(
             val method = wifiManagerClass.getDeclaredMethod("getConnectionInfo")
             module.hook(method).intercept { chain ->
                 val result = chain.proceed()
-                val identity = WifiIdentityHookPolicy.readActiveIdentity(module)
+                val identity = WifiIdentityHookPolicy.readActiveIdentity()
                 if (identity?.targets(packageName) == true) {
-                    module.log(Log.INFO, tag, "Replaced Wi-Fi connection info (app-side) while spoofing.")
                     createFakeWifiInfo(identity)
                 } else {
                     result
@@ -73,8 +72,7 @@ class AppWifiHooks(
             val method = wifiManagerClass.getDeclaredMethod("getScanResults")
             module.hook(method).intercept { chain ->
                 val result = chain.proceed()
-                if (WifiIdentityHookPolicy.readActiveIdentity(module)?.targets(packageName) == true) {
-                    module.log(Log.INFO, tag, "Cleared Wi-Fi scan results (app-side) while spoofing.")
+                if (WifiIdentityHookPolicy.readActiveIdentity()?.targets(packageName) == true) {
                     emptyList<ScanResult>()
                 } else {
                     result
@@ -87,17 +85,9 @@ class AppWifiHooks(
     }
 
     /**
-     * Builds a fake [WifiInfo] from the configured SSID/BSSID/RSSI preferences. Reuses
-     * the same construction logic as [SystemServicesHooks.createFakeWifiInfo] so the
-     * spoofed values are identical on both hook paths.
+     * Builds a fake [WifiInfo] from the configured SSID/BSSID/RSSI preferences via the shared
+     * [WifiInfoFactory], falling back to the untouched system value when construction fails.
      */
-    @Suppress("DEPRECATION")
-    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo {
-        val builder = WifiInfo.Builder()
-            .setBssid(identity.bssid)
-            .setSsid(identity.ssid.toByteArray())
-            .setRssi(identity.rssi)
-            .setNetworkId(0)
-        return builder.build()
-    }
+    private fun createFakeWifiInfo(identity: WifiIdentity): WifiInfo? =
+        WifiInfoFactory.create(identity.ssid, identity.bssid, identity.rssi)
 }

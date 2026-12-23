@@ -151,6 +151,10 @@ class RoutePlaybackService : LifecycleService(), SavedStateRegistryOwner {
                 val started = SpoofEngine.start(
                     this@RoutePlaybackService, mode, plan.startLatitude, plan.startLongitude, repository
                 )
+                if (started.cancelled) {
+                    endSession(userStop = true)
+                    return@launch
+                }
                 if (started.error != null) {
                     toast(R.string.route_mode_unavailable)
                     endSession(userStop = true)

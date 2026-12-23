@@ -810,4 +810,12 @@
     <string name="guide_g10_i9_b">Chinese, English and German are supported and apply immediately. The theme can follow the system or stay light/dark. The UI stays clean and settings are collapsed by default so it never floods one screen with switches.</string>
     <string name="guide_g10_i10_t">Auto-relaunch target apps (ROOT)</string>
     <string name="guide_g10_i10_b">In ROOT / developer mode, first star the apps you care about on the Target Apps screen, then enable this switch. From then on, tapping Start closes and reopens the starred apps that are currently running so they read the new location immediately. Closed apps are not launched. Needs root and runs entirely on-device; no LSPosed scope involved.</string>
+    <string name="diag_log_copy">Copy</string>
+    <string name="diag_log_copy_empty">No log to copy</string>
+    <string name="diag_log_copy_failed">Clipboard unavailable</string>
+    <string name="diag_log_copied">Log copied</string>
+    <string name="diag_log_export">Export</string>
+    <string name="diag_log_export_empty">No log to export</string>
+    <string name="diag_log_exported">Log exported</string>
+    <string name="diag_log_export_failed">Export failed</string>
 </resources>

@@ -142,6 +142,7 @@ import com.myhuanxing.app.data.model.MapMode
 import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.model.Route
 import com.myhuanxing.app.data.model.RouteDraft
+import com.myhuanxing.app.data.model.SpoofingBackup
 import com.myhuanxing.app.data.model.RouteJson
 import com.myhuanxing.app.data.normalizeMapStyleUrl
 import com.myhuanxing.app.data.normalizeRoutingServerUrl
@@ -411,6 +412,15 @@ class PreferencesRepository(context: Context) {
 
     fun getAccuracyFlow(): Flow<Double> = remoteFlow(KEY_ACCURACY, DEFAULT_ACCURACY) { readRemoteDouble(KEY_ACCURACY, DEFAULT_ACCURACY) }
     suspend fun saveAccuracy(accuracy: Double) = editRemote { putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(accuracy)) }
+
+    /**
+     * Enables accuracy and sets its value in one remote transaction, so a hook reading the
+     * preferences never sees "enabled" paired with the previous value.
+     */
+    suspend fun saveAccuracyEnabled(accuracy: Double) = editRemote {
+        putBoolean(KEY_USE_ACCURACY, true)
+        putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(accuracy))
+    }
     fun getAccuracy(): Double = readRemoteDouble(KEY_ACCURACY, DEFAULT_ACCURACY)
     // endregion
 
@@ -488,6 +498,45 @@ class PreferencesRepository(context: Context) {
     // endregion
 
     // region Location quality preset (batch)
+    /**
+     * Applies every spoofing-related value from a backup in one remote-preferences transaction,
+     * so the hook side never observes a half-restored configuration (for example a "use accuracy"
+     * flag paired with the previous accuracy value).
+     */
+    fun applySpoofingBackup(s: SpoofingBackup) {
+        val bssid = s.wifiBssid.trim().let {
+            if (MAC_ADDRESS_REGEX.matches(it)) it.uppercase(Locale.US) else DEFAULT_WIFI_BSSID
+        }
+        val targetAppsJson = gson.toJson(
+            s.targetApps.filter { it.isNotBlank() }.distinct().sorted()
+        )
+        editRemote {
+            putBoolean(KEY_USE_RANDOMIZE, s.useRandomize)
+            putLong(KEY_RANDOMIZE_RADIUS, java.lang.Double.doubleToRawLongBits(s.randomizeRadius))
+            s.gpsNoise?.let { putString(KEY_GPS_NOISE, GpsNoise.fromTag(it).tag) }
+            putBoolean(KEY_USE_ACCURACY, s.useAccuracy)
+            putLong(KEY_ACCURACY, java.lang.Double.doubleToRawLongBits(s.accuracy))
+            putBoolean(KEY_USE_ALTITUDE, s.useAltitude)
+            putLong(KEY_ALTITUDE, java.lang.Double.doubleToRawLongBits(s.altitude))
+            putBoolean(KEY_USE_VERTICAL_ACCURACY, s.useVerticalAccuracy)
+            putFloat(KEY_VERTICAL_ACCURACY, s.verticalAccuracy)
+            putBoolean(KEY_USE_MEAN_SEA_LEVEL, s.useMeanSeaLevel)
+            putLong(KEY_MEAN_SEA_LEVEL, java.lang.Double.doubleToRawLongBits(s.meanSeaLevel))
+            putBoolean(KEY_USE_MEAN_SEA_LEVEL_ACCURACY, s.useMeanSeaLevelAccuracy)
+            putFloat(KEY_MEAN_SEA_LEVEL_ACCURACY, s.meanSeaLevelAccuracy)
+            putBoolean(KEY_USE_SPEED, s.useSpeed)
+            putFloat(KEY_SPEED, s.speed)
+            putBoolean(KEY_USE_SPEED_ACCURACY, s.useSpeedAccuracy)
+            putFloat(KEY_SPEED_ACCURACY, s.speedAccuracy)
+            putBoolean(KEY_HIDE_FAKE_LOCATION_TOAST, s.hideFakeLocationToast)
+            putString(KEY_TARGET_APPS, targetAppsJson)
+            putBoolean(KEY_ENABLE_WIFI_IDENTITY, s.wifiIdentityEnabled)
+            putString(KEY_WIFI_SSID, normalizeWifiSsid(s.wifiSsid))
+            putString(KEY_WIFI_BSSID, bssid)
+            putInt(KEY_WIFI_RSSI, s.wifiRssi.coerceIn(MIN_WIFI_RSSI, MAX_WIFI_RSSI))
+        }
+    }
+
     /**
      * Applies every quality field in a single remote-preferences transaction so the hook side
      * never observes a half-applied preset. Doubles are stored as raw bits to match the existing

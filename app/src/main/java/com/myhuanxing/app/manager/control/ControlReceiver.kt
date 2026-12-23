@@ -3,7 +3,11 @@ package com.myhuanxing.app.manager.control
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Binder
+import android.os.Build
+import android.os.Process
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.mock.SpoofEngine
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +37,13 @@ class ControlReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        // The receiver is exported (so `adb shell am broadcast` can drive it) but must not let an
+        // arbitrary installed app start/stop spoofing or move the coordinate. Only our own app,
+        // root, and the adb shell UID are accepted.
+        if (!isTrustedSender()) {
+            Log.w(TAG, "Rejected control broadcast from untrusted sender action=$action")
+            return
+        }
         val pendingResult = goAsync()
         val appContext = context.applicationContext
         val repository = PreferencesRepository(appContext)
@@ -54,6 +65,27 @@ class ControlReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    /**
+     * Only our own app, root, and the adb shell UID may drive external control. The public
+     * sender-UID API (`BroadcastReceiver.getSentFromUid`) exists from Android 14; on older
+     * releases we cannot reliably learn the sender, so only in-process broadcasts are accepted
+     * (fail closed) — use adb on Android 14+ or the in-app controls instead.
+     */
+    private fun isTrustedSender(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return isTrustedSenderApi34()
+        }
+        return Binder.getCallingUid() == Process.myUid()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun isTrustedSenderApi34(): Boolean {
+        val senderUid = sentFromUid
+        return senderUid == Process.myUid() ||
+            senderUid == Process.ROOT_UID ||
+            senderUid == Process.SHELL_UID
     }
 
     private suspend fun handleStart(context: Context, intent: Intent, repository: PreferencesRepository) {
@@ -85,6 +117,7 @@ class ControlReceiver : BroadcastReceiver() {
             Log.w(TAG, "START failed: ${result.error}")
             return
         }
+        if (result.cancelled) return
         repository.saveIsPlaying(true)
     }
 
@@ -95,8 +128,7 @@ class ControlReceiver : BroadcastReceiver() {
         if (intent.hasExtra(EXTRA_ACCURACY)) {
             val accuracy = intent.getFloatExtra(EXTRA_ACCURACY, Float.NaN)
             if (accuracy.isFinite() && accuracy >= 0f && accuracy <= ACCURACY_MAX_METERS) {
-                repository.saveUseAccuracy(true)
-                repository.saveAccuracy(accuracy.toDouble())
+                repository.saveAccuracyEnabled(accuracy.toDouble())
             } else {
                 Log.w(TAG, "Ignoring out-of-range accuracy: $accuracy")
             }
@@ -109,8 +141,8 @@ class ControlReceiver : BroadcastReceiver() {
             val result = SpoofEngine.start(
                 context, repository.getRuntimeMode(), coords.first, coords.second, repository
             )
-            if (result.error == null) repository.saveIsPlaying(true)
-            else Log.w(TAG, "SET_LOCATION start failed: ${result.error}")
+            if (result.error == null && !result.cancelled) repository.saveIsPlaying(true)
+            else if (result.error != null) Log.w(TAG, "SET_LOCATION start failed: ${result.error}")
         }
     }
 

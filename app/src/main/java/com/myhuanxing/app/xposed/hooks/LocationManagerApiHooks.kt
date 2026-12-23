@@ -43,14 +43,9 @@ class LocationManagerApiHooks(
             module.hook(method).intercept { chain ->
                 val provider = chain.getArg(0) as String
                 val original = chain.proceed() as? Location
-                module.log(Log.INFO, tag, "Leaving method getLastKnownLocation(provider)")
-                module.log(Log.INFO, tag, "\tRequested data from: $provider")
-                module.log(Log.INFO, tag, "\tOriginal location: $original")
                 if (PreferencesUtil.getIsPlaying() == true) {
                     LocationUtil.updateLocation()
-                    val fakeLocation = LocationUtil.createFakeLocation(provider = provider)
-                    module.log(Log.INFO, tag, "\tModified location: $fakeLocation")
-                    fakeLocation
+                    LocationUtil.createFakeLocation(provider = provider)
                 } else {
                     original
                 }

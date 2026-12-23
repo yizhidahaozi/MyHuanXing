@@ -6,7 +6,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.location.LocationProvider
 import android.os.Handler
-import android.os.Looper
+import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
 import com.myhuanxing.app.data.CoordinateAuto
@@ -22,15 +22,18 @@ import com.myhuanxing.app.manager.log.RunLog
  *
  *   adb shell appops set com.myhuanxing.app android:mock_location allow
  *
- * Android will still mark the injected locations as mock; enable the optional
- * mock-location masking hooks in the Xposed path when that matters for your test.
- * Only one runtime mode should be active at a time.
+ * Android will still mark the injected locations as mock. Only one runtime mode should be
+ * active at a time.
  *
  * We feed three providers on every tick: GPS, NETWORK and the hidden "fused" provider.
  * Modern Android's Fused Location Provider cross-checks GPS against Wi-Fi/cell scans and can
  * snap the marker back to the real position ("rubber-banding" — seen as the map dot jumping
  * across streets). Fillings all three channels makes FLP accept our fix instead of the real one.
  * A provider that cannot be added/enabled is simply skipped; GPS is the only required one.
+ *
+ * Lifecycle safety: adding/enabling providers is transactional — a failed start removes every
+ * provider it added, and stopping always attempts removal even if disabling one provider fails,
+ * so a failed start can never leave orphaned test providers behind.
  */
 object MockProviderEngine {
     private const val TAG = "MyHuanXing.MockProvider"
@@ -42,7 +45,8 @@ object MockProviderEngine {
         "fused",
     )
 
-    private val handler = Handler(Looper.getMainLooper())
+    /** Dedicated ticker thread so the 1 Hz binder calls never run on the main looper. */
+    private val handler = Handler(HandlerThread("MockProviderTicker").apply { start() }.looper)
 
     @Volatile
     private var config: Config? = null
@@ -65,12 +69,15 @@ object MockProviderEngine {
             if (!running) return
             val current = config ?: return
             push(current)?.let { Log.w(TAG, it) }
-            handler.postDelayed(this, current.intervalMs.coerceAtLeast(100L))
+            if (running) {
+                handler.postDelayed(this, current.intervalMs.coerceAtLeast(100L))
+            }
         }
     }
 
     /** Starts injecting. Returns null on success or a human-readable error. */
     @SuppressLint("MissingPermission")
+    @Synchronized
     fun start(context: Context, initial: Config): String? {
         stop(context)
         appContext = context.applicationContext
@@ -82,9 +89,9 @@ object MockProviderEngine {
         // Clean up leftovers first (process killed before stop(), or a stale provider from a
         // previous build), otherwise addTestProvider throws and the user is wrongly told they
         // lack the app-op. Attempting to remove an absent provider is harmless.
-        PROVIDERS.forEach { runCatching { manager.removeTestProvider(it) } }
+        PROVIDERS.forEach { removeProviderQuietly(manager, it) }
 
-        var gpsAdded = false
+        val addedProviders = mutableListOf<String>()
         val providerResults = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
             val added = runCatching {
@@ -100,63 +107,94 @@ object MockProviderEngine {
                     1,     // powerRequirement: POWER_LOW
                     1,     // accuracy: ACCURACY_FINE
                 )
-                // Android 11+ OEM ROMs may treat a newly added test provider as unavailable
-                // until its status is explicitly set, so clients silently keep the real fix.
-                manager.setTestProviderStatus(
-                    provider,
-                    LocationProvider.AVAILABLE,
-                    null,
-                    System.currentTimeMillis(),
-                )
-                manager.setTestProviderEnabled(provider, true)
             }.onFailure {
                 RunLog.w(
                     "Provider",
                     "$provider add failed: ${it.javaClass.simpleName}: ${it.message}"
                 )
             }.isSuccess
+            if (added) {
+                addedProviders += provider
+                // Android 11+ OEM ROMs may treat a newly added test provider as unavailable
+                // until its status is explicitly set, so clients silently keep the real fix.
+                // Status/enable failures are non-fatal once the provider itself exists; location
+                // delivery is verified by the initial push below.
+                runCatching {
+                    manager.setTestProviderStatus(
+                        provider,
+                        LocationProvider.AVAILABLE,
+                        null,
+                        System.currentTimeMillis(),
+                    )
+                    manager.setTestProviderEnabled(provider, true)
+                }.onFailure {
+                    RunLog.w("Provider", "$provider enable failed: ${it.javaClass.simpleName}: ${it.message}")
+                }
+            }
             providerResults += "$provider=${if (added) "ok" else "FAIL"}"
-            if (provider == LocationManager.GPS_PROVIDER) gpsAdded = added
         }
         RunLog.i("Provider", "addTestProvider ${providerResults.joinToString(", ")}")
+
+        val gpsAdded = LocationManager.GPS_PROVIDER in addedProviders
         if (!gpsAdded) {
+            cleanupProviders(manager, addedProviders)
             return "Cannot create GPS test provider (${providerResults.joinToString(", ")}). " +
                 "Check app-op: cmd appops get ${context.packageName} android:mock_location"
         }
+
         config = initial
         running = true
-        push(initial)?.let {
+        val pushError = push(initial)
+        if (pushError != null) {
             running = false
-            return it
+            config = null
+            cleanupProviders(manager, addedProviders)
+            return pushError
         }
+        handler.removeCallbacks(tick)
         handler.postDelayed(tick, initial.intervalMs.coerceAtLeast(100L))
         Log.i(TAG, "Mock provider started at ${initial.latitude}, ${initial.longitude} on ${PROVIDERS.size} providers")
         return null
     }
 
     /** Replaces the injected coordinate without restarting the provider. */
+    @Synchronized
     fun update(next: Config) {
         config = next
         if (running) push(next)
     }
 
     @SuppressLint("MissingPermission")
+    @Synchronized
     fun stop(context: Context) {
         running = false
         handler.removeCallbacks(tick)
         config = null
-        val manager = context.getSystemService(LocationManager::class.java) ?: return
-        PROVIDERS.forEach { provider ->
-            runCatching {
-                manager.setTestProviderEnabled(provider, false)
-                manager.removeTestProvider(provider)
-            }.onFailure { Log.w(TAG, "Failed to remove $provider: ${it.message}") }
+        val manager = context.getSystemService(LocationManager::class.java)
+        if (manager != null) {
+            PROVIDERS.forEach { removeProviderQuietly(manager, it) }
         }
+        appContext = null
     }
 
     fun isRunning(): Boolean = running
 
+    /** Disables and removes [provider], continuing to the removal even if disabling failed. */
     @SuppressLint("MissingPermission")
+    private fun removeProviderQuietly(manager: LocationManager, provider: String) {
+        runCatching { manager.setTestProviderEnabled(provider, false) }
+            .onFailure { Log.w(TAG, "Failed to disable $provider: ${it.message}") }
+        runCatching { manager.removeTestProvider(provider) }
+            .onFailure { Log.w(TAG, "Failed to remove $provider: ${it.message}") }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun cleanupProviders(manager: LocationManager, providers: Collection<String>) {
+        providers.forEach { removeProviderQuietly(manager, it) }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Synchronized
     private fun push(value: Config): String? {
         // A picked coordinate is in the datum of the tiles it was picked on (AMap = GCJ-02,
         // OpenFreeMap = WGS-84), but setTestProviderLocation writes into Android's system

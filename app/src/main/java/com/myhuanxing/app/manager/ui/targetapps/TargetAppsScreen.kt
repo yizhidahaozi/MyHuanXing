@@ -591,6 +591,7 @@ private fun TargetAppRow(
  * @param packageName Package whose icon is fetched via [android.content.pm.PackageManager.getApplicationIcon].
  * @param label App display name; used as the fallback initial and as the image content description.
  */
+@Suppress("ProduceStateDoesNotAssignValue") // false positive: value is assigned via withContext
 @Composable
 private fun AppIcon(
     packageName: String,

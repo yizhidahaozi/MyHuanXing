@@ -5,6 +5,7 @@ import com.myhuanxing.app.data.model.MapRenderer
 import com.myhuanxing.app.data.model.RouteJson
 import com.myhuanxing.app.data.model.SETTINGS_BACKUP_VERSION
 import com.myhuanxing.app.data.model.SettingsBackup
+import com.myhuanxing.app.data.model.SpoofingBackup
 import com.myhuanxing.app.data.model.isValid
 import com.myhuanxing.app.data.model.sanitizeRoadPaths
 import com.myhuanxing.app.data.model.withSanitizedLabels
@@ -23,6 +24,26 @@ class SettingsBackupCodec(
     private val gson: Gson = RouteJson.gson
 ) {
 
+    private companion object {
+        /** Package name shape accepted into the LSPosed target list. */
+        val PACKAGE_NAME_REGEX = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
+
+        // Import caps so a hand-edited or malicious backup cannot create an unbounded state
+        // that is then written into remote preferences and walked by hooks.
+        const val MAX_TARGET_APPS = 500
+        const val MAX_FAVORITES = 1_000
+        const val MAX_ROUTES = 500
+    }
+
+    private fun sanitizeTargetApps(apps: List<String>?): List<String> =
+        apps.orEmpty()
+            .asSequence()
+            .map { it.trim() }
+            .filter { PACKAGE_NAME_REGEX.matches(it) }
+            .distinct()
+            .take(MAX_TARGET_APPS)
+            .toList()
+
     fun toJson(backup: SettingsBackup): String = gson.toJson(backup)
 
     /**
@@ -39,7 +60,8 @@ class SettingsBackupCodec(
         }
         // Gson bypasses Kotlin non-null guarantees via Unsafe; these sections may actually be null.
         @Suppress("SENSELESS_COMPARISON")
-        val hasMissingSections = parsed.spoofing == null || parsed.appearance == null
+        val spoofing = parsed.spoofing
+        val hasMissingSections = spoofing == null || parsed.appearance == null
         if (hasMissingSections) {
             throw SettingsBackupException("Settings file is missing required sections")
         }
@@ -50,10 +72,16 @@ class SettingsBackupCodec(
             nameOk &&
                 fav.latitude.isFinite() &&
                 fav.longitude.isFinite()
-        }
+        }.take(MAX_FAVORITES)
         @Suppress("SENSELESS_COMPARISON")
-        val routes = parsed.routes?.filter { it != null && it.isValid() }?.map { it.withSanitizedLabels().sanitizeRoadPaths() }
+        val routes = parsed.routes?.filter { it != null && it.isValid() }
+            ?.map { it.withSanitizedLabels().sanitizeRoadPaths() }
+            ?.take(MAX_ROUTES)
+        val safeSpoofing: SpoofingBackup = spoofing!!.copy(
+            targetApps = sanitizeTargetApps(spoofing.targetApps),
+        )
         parsed.copy(
+            spoofing = safeSpoofing,
             favorites = favorites,
             joystick = parsed.joystick?.takeIf { it.isValid() },
             routes = routes,

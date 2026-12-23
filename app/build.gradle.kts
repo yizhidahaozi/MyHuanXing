@@ -9,7 +9,7 @@ plugins {
 
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z.B or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "2.5.0.1"
+val fallbackVersionName = "2.5.0.16"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -113,6 +113,9 @@ android {
         // Lifecycle's detector crashes lint with Kotlin 2.2 (IncompatibleClassChangeError), which
         // fails release builds. The app doesn't use MutableLiveData.
         disable += "NullSafeMutableLiveData"
+        // 266 strings in values/ still lack de/zh translations; tracked separately so the lint
+        // gate can catch real correctness issues (NewApi, Compose misuse) in CI meanwhile.
+        disable += "MissingTranslation"
     }
 
     kotlinOptions {

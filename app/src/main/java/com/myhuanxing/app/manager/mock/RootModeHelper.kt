@@ -26,6 +26,13 @@ object RootModeHelper {
     private const val SU_TIMEOUT_SECONDS = 8L
 
     /**
+     * Wall-clock budget for probing every candidate `su` binary on a device. Without this a ROM
+     * where several candidate binaries exist but hang would block start for minutes
+     * (candidates x per-command timeout).
+     */
+    private const val SU_PROBE_BUDGET_SECONDS = 15L
+
+    /**
      * Candidate `su` locations across common root solutions. Bare `su` relies on PATH (works for
      * most Magisk/KernelSU/APatch setups); the absolute paths cover environments where PATH does
      * not include the manager's bin directory. The first candidate that actually executes root
@@ -53,7 +60,11 @@ object RootModeHelper {
         if (path.startsWith("/")) listOf(path) else emptyList()
     }.getOrDefault(emptyList())
 
-    private fun execSu(binary: String, command: String): ShellResult = runCatching {
+    private fun execSu(
+        binary: String,
+        command: String,
+        timeoutSeconds: Long = SU_TIMEOUT_SECONDS,
+    ): ShellResult = runCatching {
         // Merge stderr into stdout: root managers (especially APatch's BusyBox ash shell) report
         // `appops: not found` and SELinux denials on stderr. Reading only stdout can also fill the
         // stderr pipe buffer and deadlock waitFor().
@@ -70,7 +81,7 @@ object RootModeHelper {
         }.apply { isDaemon = true; start() }
 
         // A prompt the user never answers (or a stuck shell) must not block forever.
-        val finished = process.waitFor(SU_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        val finished = process.waitFor(timeoutSeconds.coerceAtLeast(1L), TimeUnit.SECONDS)
         if (!finished) process.destroyForcibly()
         reader.join(1000)
         val code = if (finished) process.exitValue() else -2
@@ -90,13 +101,19 @@ object RootModeHelper {
             suBinary = null
         }
         var lastError = "su unavailable"
+        val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(SU_PROBE_BUDGET_SECONDS)
         for (binary in SU_CANDIDATES + extraSuCandidates()) {
+            val remainingSeconds = TimeUnit.NANOSECONDS.toSeconds(deadlineNanos - System.nanoTime())
+            if (remainingSeconds <= 0) {
+                lastError = if (lastError.isBlank()) "su probe timed out" else "$lastError (probe timed out)"
+                break
+            }
             // Probe with a real root-only command: `id -u` prints 0 only when su succeeded.
             // Take the last line so su implementations that print a banner still pass.
-            val probe = execSu(binary, "id -u")
+            val probe = execSu(binary, "id -u", remainingSeconds.coerceAtMost(SU_TIMEOUT_SECONDS))
             if (probe.code == 0 && probe.output.lineSequence().lastOrNull()?.trim() == "0") {
                 suBinary = binary
-                return execSu(binary, command)
+                return execSu(binary, command, remainingSeconds.coerceAtMost(SU_TIMEOUT_SECONDS))
             }
             if (probe.output.isNotBlank()) lastError = probe.output
         }
