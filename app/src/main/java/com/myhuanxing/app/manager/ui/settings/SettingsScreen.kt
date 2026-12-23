@@ -533,6 +533,7 @@ fun SettingsScreen(
                             val error = UpdateChecker.downloadAndInstall(
                                 context,
                                 available.downloadUrl,
+                                sha256 = available.sha256,
                                 onProgress = { progress -> 
                                     downloadProgress = progress
                                     !downloadCancelled

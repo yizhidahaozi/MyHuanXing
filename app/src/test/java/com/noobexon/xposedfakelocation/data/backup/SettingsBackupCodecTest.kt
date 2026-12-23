@@ -309,4 +309,13 @@ class SettingsBackupCodecTest {
         assertNull(restored.mapRenderer)
         assertNull(restored.mapStyleUrl)
     }
+
+    @Test
+    fun invalidTargetAppNamesAreDroppedOnImport() {
+        val spoofing = sampleBackup().spoofing.copy(
+            targetApps = listOf("com.example.ok", "not a package", "com.example.ok", "com.x;rm -rf /", "")
+        )
+        val restored = codec.fromJson(codec.toJson(sampleBackup().copy(spoofing = spoofing))).getOrThrow()
+        assertEquals(listOf("com.example.ok"), restored.spoofing.targetApps)
+    }
 }

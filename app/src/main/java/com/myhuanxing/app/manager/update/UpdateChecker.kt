@@ -8,10 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.myhuanxing.app.BuildConfig
 import com.myhuanxing.app.manager.log.RunLog
+import org.json.JSONObject
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Release update check against the GitHub Releases "latest" endpoint.
@@ -34,56 +37,60 @@ object UpdateChecker {
     sealed interface UpdateStatus {
         data object UpToDate : UpdateStatus
         data object CheckFailed : UpdateStatus
-        data class UpdateAvailable(val version: String, val notes: String, val downloadUrl: String) : UpdateStatus
+        data class UpdateAvailable(
+            val version: String,
+            val notes: String,
+            val downloadUrl: String,
+            /** Lower-case hex SHA-256 from the release asset digest, when GitHub provides one. */
+            val sha256: String? = null,
+        ) : UpdateStatus
     }
 
-    data class ReleaseInfo(val tagName: String, val htmlUrl: String, val body: String, val downloadUrl: String)
+    data class ReleaseInfo(
+        val tagName: String,
+        val htmlUrl: String,
+        val body: String,
+        val downloadUrl: String,
+        val sha256: String? = null,
+    )
 
-    /** Parses the GitHub "latest" release JSON without any extra dependencies. */
+    /** Parses the GitHub "latest" release JSON with the platform JSON parser. */
     private fun parseRelease(body: String): ReleaseInfo? {
-        fun field(name: String): String {
-            val key = "\"$name\""
-            val start = body.indexOf(key)
-            if (start < 0) return ""
-            var i = start + key.length
-            while (i < body.length && (body[i] == ':' || body[i].isWhitespace())) i++
-            if (i >= body.length || body[i] != '"') return ""
-            val valueStart = i + 1
-            val valueEnd = body.indexOf('"', valueStart)
-            if (valueEnd < 0) return ""
-            return body.substring(valueStart, valueEnd)
-                .replace("\\n", "\n")
-                .replace("\\r", "")
-                .replace("\\\"", "\"")
-        }
+        return runCatching {
+            val json = JSONObject(body)
+            val tag = json.optString("tag_name").removePrefix("v").trim()
+            if (tag.isBlank()) return@runCatching null
+            val assets = json.optJSONArray("assets") ?: return@runCatching null
 
-        val tag = field("tag_name").removePrefix("v")
-        if (tag.isBlank()) return null
-
-        val htmlUrl = field("html_url")
-        val notes = field("body")
-
-        // Find the first asset whose name ends with "-release.apk".
-        val assetSuffix = APK_ASSET_SUFFIX
-        val dlStart = body.indexOf("\"assets\"")
-        if (dlStart < 0) return null
-        var assetIdx = body.indexOf("\"browser_download_url\"", dlStart)
-        var downloadUrl = ""
-        while (assetIdx >= 0) {
-            val valueStart = body.indexOf('"', assetIdx + "\"browser_download_url\"".length + 1)
-            if (valueStart < 0) break
-            val valueEnd = body.indexOf('"', valueStart + 1)
-            if (valueEnd < 0) break
-            val url = body.substring(valueStart + 1, valueEnd)
-            if (url.endsWith(assetSuffix)) {
+            var downloadUrl = ""
+            var digest = ""
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                if (!asset.optString("name").endsWith(APK_ASSET_SUFFIX)) continue
+                val url = asset.optString("browser_download_url")
+                if (url.isBlank()) continue
                 downloadUrl = url
+                digest = asset.optString("digest")
                 break
             }
-            assetIdx = body.indexOf("\"browser_download_url\"", valueEnd)
-        }
-        if (downloadUrl.isBlank()) return null
+            if (downloadUrl.isBlank()) return@runCatching null
 
-        return ReleaseInfo(tag, htmlUrl, notes, downloadUrl)
+            ReleaseInfo(
+                tagName = tag,
+                htmlUrl = json.optString("html_url"),
+                body = json.optString("body"),
+                downloadUrl = downloadUrl,
+                sha256 = parseSha256Digest(digest),
+            )
+        }.getOrNull()
+    }
+
+    /** Extracts the hex digest from GitHub's `sha256:<hex>` asset digest field, if present. */
+    private fun parseSha256Digest(digest: String?): String? {
+        val trimmed = digest?.trim() ?: return null
+        if (!trimmed.startsWith("sha256:", ignoreCase = true)) return null
+        val hex = trimmed.substringAfter(':').trim().lowercase()
+        return hex.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' } }
     }
 
     /**
@@ -139,7 +146,7 @@ object UpdateChecker {
                 val latest = versionCodeOf(release.tagName)
                 RunLog.i("Update", "check ok current=$current latest=$latest tag=${release.tagName}")
                 if (latest > current) {
-                    UpdateStatus.UpdateAvailable(release.tagName, release.body, release.downloadUrl)
+                    UpdateStatus.UpdateAvailable(release.tagName, release.body, release.downloadUrl, release.sha256)
                 } else {
                     UpdateStatus.UpToDate
                 }
@@ -185,6 +192,7 @@ object UpdateChecker {
     suspend fun downloadAndInstall(
         context: Context,
         downloadUrl: String,
+        sha256: String? = null,
         onProgress: suspend (DownloadProgress) -> Boolean = { true },
     ): String? = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "MyHuanXing-update.apk")
@@ -211,23 +219,31 @@ object UpdateChecker {
             val error = downloadOne(file, url, index, candidates.size, report)
             if (cancelled) return@withContext DOWNLOAD_CANCELLED
 
-            if (error == null && isPlausibleApk(file)) {
-                val uri = FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file,
-                )
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (error == null) {
+                val validationError = when {
+                    !isPlausibleApk(file) -> "invalid APK from mirror"
+                    sha256 != null && !verifySha256(file, sha256) -> "APK checksum mismatch"
+                    else -> null
                 }
-                withContext(Dispatchers.Main) { context.startActivity(intent) }
-                RunLog.i("Update", "download ok via mirror $index")
-                return@withContext null
+                if (validationError == null) {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file,
+                    )
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    withContext(Dispatchers.Main) { context.startActivity(intent) }
+                    RunLog.i("Update", "download ok via mirror $index")
+                    return@withContext null
+                }
+                lastError = validationError
+            } else {
+                lastError = error
             }
-
-            lastError = error ?: "invalid APK from mirror"
             RunLog.w("Update", "mirror $index failed: $lastError")
             if (file.exists()) file.delete()
         }
@@ -284,6 +300,27 @@ object UpdateChecker {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    /**
+     * Compares the downloaded file's SHA-256 with the digest published in the GitHub release
+     * asset. Protects against a mirror (or anything on the path to it) serving a modified APK.
+     */
+    private fun verifySha256(file: File, expectedHex: String): Boolean {
+        if (!file.isFile) return false
+        return runCatching {
+            val digest = MessageDigest.getInstance("SHA-256")
+            FileInputStream(file).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            actual.equals(expectedHex, ignoreCase = true)
+        }.getOrDefault(false)
     }
 
     /** A real APK is a ZIP archive (PK magic) and at least ~1 MB. */

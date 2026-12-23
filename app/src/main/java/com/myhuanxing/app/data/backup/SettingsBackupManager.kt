@@ -43,29 +43,7 @@ class SettingsBackupManager(
 
         if (!canWriteRemote) return
 
-        val s = backup.spoofing
-        repository.saveUseRandomize(s.useRandomize)
-        repository.saveRandomizeRadius(s.randomizeRadius)
-        if (s.gpsNoise != null) repository.saveGpsNoise(GpsNoise.fromTag(s.gpsNoise))
-        repository.saveUseAccuracy(s.useAccuracy)
-        repository.saveAccuracy(s.accuracy)
-        repository.saveUseAltitude(s.useAltitude)
-        repository.saveAltitude(s.altitude)
-        repository.saveUseVerticalAccuracy(s.useVerticalAccuracy)
-        repository.saveVerticalAccuracy(s.verticalAccuracy)
-        repository.saveUseMeanSeaLevel(s.useMeanSeaLevel)
-        repository.saveMeanSeaLevel(s.meanSeaLevel)
-        repository.saveUseMeanSeaLevelAccuracy(s.useMeanSeaLevelAccuracy)
-        repository.saveMeanSeaLevelAccuracy(s.meanSeaLevelAccuracy)
-        repository.saveUseSpeed(s.useSpeed)
-        repository.saveSpeed(s.speed)
-        repository.saveUseSpeedAccuracy(s.useSpeedAccuracy)
-        repository.saveSpeedAccuracy(s.speedAccuracy)
-        repository.saveHideFakeLocationToast(s.hideFakeLocationToast)
-        repository.saveTargetApps(s.targetApps.toSet())
-        repository.saveEnableWifiIdentity(s.wifiIdentityEnabled)
-        repository.saveWifiSsid(s.wifiSsid)
-        repository.saveWifiBssid(s.wifiBssid)
-        repository.saveWifiRssi(s.wifiRssi)
+        // One transaction for every hook-side value; see PreferencesRepository.applySpoofingBackup.
+        repository.applySpoofingBackup(backup.spoofing)
     }
 }
