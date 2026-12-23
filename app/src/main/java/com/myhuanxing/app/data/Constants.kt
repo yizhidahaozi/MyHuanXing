@@ -294,12 +294,6 @@ const val DEFAULT_RUNTIME_MODE = "XPOSED_HOOK"
 const val MODE_XPOSED_HOOK = "XPOSED_HOOK"
 const val MODE_SYSTEM_HOOK = "SYSTEM_HOOK"
 const val MODE_MOCK_PROVIDER = "MOCK_PROVIDER"
-/**
- * ROOT mode: uses root to grant the mock-location app-op on-device, then runs the public
- * test-provider engine without LSPosed and without a computer/adb. Root-only by design.
- */
-const val MODE_ROOT = "ROOT"
-
 // region Scope / LSPosed injection (remote: read by the hook side)
 /** JSON map of `packageName -> ScopeProfile`, stored in remote preferences. */
 const val KEY_PER_APP_PROFILES = "per_app_profiles"

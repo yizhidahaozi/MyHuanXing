@@ -3,7 +3,6 @@ package com.myhuanxing.app.xposed
 import android.util.Log
 import com.myhuanxing.app.data.INJECTION_CLASSIC
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
-import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.INJECTION_FAST
 import com.myhuanxing.app.data.INJECTION_TWO_STAGE
 import com.myhuanxing.app.data.REMOTE_PREFS_GROUP
@@ -143,10 +142,10 @@ class ModuleEntry : XposedModule() {
     override fun onSystemServerStarting(param: SystemServerStartingParam) {
         log(Log.INFO, TAG, "onSystemServerStarting: ${param.classLoader}")
         initRemotePreferences()
-        // Never hook Location inside system_server in test-provider modes: ROOT mode injects
-        // via the public test-provider API and hooking the framework there is known to
+        // Never hook Location inside system_server in the test-provider mode: Developer mode
+        // injects via the public test-provider API and hooking the framework there is known to
         // desynchronise LocationProviderManager and trigger soft-reboots.
-        if (!hooksAllowed() || PreferencesUtil.getRuntimeMode() == MODE_ROOT) {
+        if (!hooksAllowed()) {
             log(Log.INFO, TAG, "Test-provider mode selected; skipping system_server hooks.")
             return
         }
@@ -236,7 +235,7 @@ class ModuleEntry : XposedModule() {
         if (mockMaskInstalled) return
         if (packageName == "android") return
         val mode = PreferencesUtil.getRuntimeMode()
-        if (mode != MODE_ROOT && mode != MODE_MOCK_PROVIDER) return
+        if (mode != MODE_MOCK_PROVIDER) return
         synchronized(this) {
             if (mockMaskInstalled) return
             log(Log.INFO, TAG, "Installing mock-location flag mask for $packageName")

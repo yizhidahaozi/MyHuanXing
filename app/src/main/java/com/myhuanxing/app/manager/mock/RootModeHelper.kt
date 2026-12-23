@@ -9,7 +9,6 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
@@ -145,93 +144,6 @@ object RootModeHelper {
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.parse("package:${context.packageName}")
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    /** @return `null` on success, otherwise a short error description. */
-    suspend fun grantMockLocationAppOp(packageName: String): String? = withContext(Dispatchers.IO) {
-        when (val result = prepareRootMode(packageName)) {
-            PrepareResult.Ok -> null
-            PrepareResult.NoRoot -> "su unavailable"
-            is PrepareResult.Failed -> result.detail
-        }
-    }
-
-    /**
-     * Verifies root and grants the mock-location app-op in one `su` session, so a first-time start
-     * triggers only one authorisation prompt instead of two.
-     *
-     * APatch compatibility notes:
-     * - Its su shell may run in BusyBox standalone ash where non-applets like `appops` are not on
-     *   PATH, so every command uses absolute `/system/bin/...` paths and stderr is preserved.
-     * - AppOps UID mode overrides package mode; if a ROM/security app has set UID mode to
-     *   `ignore`, a plain `appops set <pkg> ... allow` is silently ineffective. We try `--uid`
-     *   first and verify the effective mode with `appops get` before reporting success.
-     */
-    suspend fun prepareRootMode(packageName: String): PrepareResult = withContext(Dispatchers.IO) {
-        // su() probes each candidate with `id -u` and only runs this command through a binary
-        // that returned uid 0, so a non-zero result here means no usable root at all.
-        val marker = "__MHX_APPOP__"
-        val commands = listOf(
-            "/system/bin/cmd appops set --uid $packageName android:mock_location allow",
-            "/system/bin/cmd appops set $packageName android:mock_location allow",
-            "/system/bin/appops set --uid $packageName android:mock_location allow",
-            "/system/bin/appops set $packageName android:mock_location allow",
-        )
-        var lastError = ""
-        for (cmd in commands) {
-            val result = su("$cmd 2>&1; echo $marker$?")
-            if (result.code != 0) return@withContext PrepareResult.NoRoot
-            val rc = result.output.substringAfterLast(marker).takeWhile { it.isDigit() }.toIntOrNull()
-            val detail = result.output.substringBeforeLast(marker).trim()
-            if (rc == 0) {
-                val check = su("/system/bin/cmd appops get $packageName android:mock_location 2>&1")
-                if (isMockLocationAllowed(check.output)) return@withContext PrepareResult.Ok
-                lastError = check.output.take(200).ifBlank { "appops get did not report allow" }
-            } else {
-                val suffix = if (detail.isBlank()) "" else ": ${detail.take(200)}"
-                lastError = "$cmd -> exit $rc$suffix"
-            }
-        }
-        PrepareResult.Failed(lastError.ifBlank { "appops failed" })
-    }
-
-    /**
-     * `cmd appops get` prints the UID mode first (prefixed "Uid mode: ") and then the package
-     * mode. Since UID mode takes precedence over package mode, an `ignore`/`errored` UID mode
-     * means mock location is not actually allowed even if the package mode says `allow`.
-     *
-     * Matching is case-insensitive and prefix-tolerant because ROMs print the op name as
-     * `MOCK_LOCATION` (upper-case) rather than `mock_location`, and some print a command token
-     * before "Uid mode:" (e.g. `appops Uid mode: MOCK_LOCATION: allow`). A strict lower-case /
-     * `startsWith` check made an already-granted app-op report as "not allowed".
-     */
-    internal fun isMockLocationAllowed(output: String): Boolean {
-        val lines = output.lines().filter { it.contains("mock_location", ignoreCase = true) }
-        if (lines.isEmpty()) return false
-        var packageAllowed = false
-        for (line in lines) {
-            val normalized = line.lowercase(Locale.US)
-            val isUidMode = normalized.contains("uid mode:")
-            val mode = when {
-                "allow" in normalized -> "allow"
-                "ignore" in normalized -> "ignore"
-                "errored" in normalized -> "errored"
-                else -> "other"
-            }
-            if (isUidMode) {
-                if (mode == "allow") return true
-                if (mode == "ignore" || mode == "errored") return false
-            } else if (mode == "allow") {
-                packageAllowed = true
-            }
-        }
-        return packageAllowed
-    }
-
-    sealed class PrepareResult {
-        data object Ok : PrepareResult()
-        data object NoRoot : PrepareResult()
-        data class Failed(val detail: String) : PrepareResult()
     }
 
     /**

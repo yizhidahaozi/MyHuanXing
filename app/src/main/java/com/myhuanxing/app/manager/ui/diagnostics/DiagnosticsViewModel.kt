@@ -16,7 +16,6 @@ import com.myhuanxing.app.data.CoordinateAuto
 import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
-import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.model.LastClickedLocation
@@ -106,9 +105,9 @@ data class DiagnosticsUiState(
             useRandomize, mockFlagAutoHidden, gnssAvailable
         ).count { it }
 
-    /** Mock flag masking is now automatic in ROOT/Developer (test-provider) modes. */
+    /** Mock flag masking is now automatic in Developer (test-provider) mode. */
     private val mockFlagAutoHidden: Boolean
-        get() = runtimeMode == MODE_ROOT || runtimeMode == MODE_MOCK_PROVIDER
+        get() = runtimeMode == MODE_MOCK_PROVIDER
 
     /** Coarse tier derived from [realismSignals] for the summary line. */
     val realismTier: Int
@@ -213,7 +212,6 @@ fun runtimeModeLabel(mode: String): String = when (mode) {
     MODE_XPOSED_HOOK -> "Xposed / LSPosed Hook"
     MODE_SYSTEM_HOOK -> "System Hook"
     MODE_MOCK_PROVIDER -> "Developer mock provider"
-    MODE_ROOT -> "ROOT"
     else -> mode
 }
 

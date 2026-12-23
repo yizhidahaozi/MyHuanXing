@@ -530,7 +530,6 @@
     <string name="mode_status_off">Not ready</string>
     <string name="mode_status_open_diag">View diagnostics</string>
     <string name="mode_badge_recommended">Recommended</string>
-    <string name="mode_badge_root">Needs Root</string>
     <string name="mode_badge_no_root">No Root</string>
     <string name="mode_badge_advanced">Advanced</string>
     <string name="mode_section_mode">Running mode</string>
@@ -540,14 +539,8 @@
     <string name="mode_system_desc">Targets the system location chain. Turn on System Hooks in Settings and add the system scope. Requires Root + LSPosed.</string>
     <string name="mode_mock_provider_title">Developer mode (no Root)</string>
     <string name="mode_mock_provider_desc">Uses Android\'s public test-provider API. Grant the mock-location app-op in Developer options. No Root or LSPosed; Android marks the location as mocked.</string>
-    <string name="mode_root_title">ROOT mode</string>
-    <string name="mode_root_desc">Root-only. Grants the mock-location app-op through su on the device, then runs the test-provider engine. No LSPosed and no computer/adb needed.</string>
-    <string name="mode_root_no_root">No root access. Grant su to My幻行 first.</string>
-    <string name="mode_root_granted">Root granted the mock-location app-op; injecting test locations.</string>
-    <string name="mode_root_grant_failed">Could not grant the app-op with su: %1$s</string>
     <string name="mode_section_start">Start / stop</string>
     <string name="mode_hook_hint">Hook and System modes run inside LSPosed: enable the module there, keep the scope minimal, then pick a location on the map and start simulating.</string>
-    <string name="mode_root_hint">ROOT mode grants the app-op on-device over su. Android still marks the location as mocked, so some apps may show a Fake Location warning; this mode cannot hide that flag. Use Hook mode with mock-flag masking if you need it hidden. Keep the app in the foreground for stable injection.</string>
     <string name="mode_open_scope_config">Per-app scope config →</string>
     <string name="scope_injection_recommended">Recommended</string>
     <string name="mode_section_coordinate">Coordinate system</string>
@@ -748,15 +741,9 @@
 
     <!-- Recommended setup, ROOT capability and shared engine messages -->
     <string name="target_apps_recommended">Recommended</string>
-    <string name="root_manager_open">Open root manager</string>
-    <string name="root_manager_open_failed">Could not open a root manager. Grant su access to MyHuanXing manually.</string>
-    <string name="mode_root_disabled">ROOT unavailable: no su access detected. Grant root to MyHuanXing in your root manager first.</string>
-    <string name="mode_root_detected">Root detected</string>
     <string name="spoof_started">Location spoofing started</string>
     <string name="spoof_stopped">Location spoofing stopped</string>
     <string name="spoof_pick_point">Pick a location on the map first</string>
-    <string name="spoof_root_required">No root access. Grant su to MyHuanXing first.</string>
-    <string name="spoof_root_grant_failed">Root grant failed: %1$s</string>
     <string name="tile_root_required">ROOT mode needs su access</string>
     <string name="route_mode_unavailable">Enable the module or switch to Developer / ROOT mode first</string>
 

@@ -68,7 +68,7 @@ object Scenes {
         gpsNoise = GpsNoise.LOW,
     )
 
-    /** No LSPosed needed: developer/ROOT test provider, minimal metadata, widest app support. */
+    /** No LSPosed needed: developer test provider, minimal metadata, widest app support. */
     val COMPATIBILITY = SceneValues(
         runtimeMode = MODE_MOCK_PROVIDER,
         coordinateTag = COORDINATE_SYSTEM_AUTO,

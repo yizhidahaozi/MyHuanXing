@@ -24,6 +24,7 @@ import com.myhuanxing.app.data.KEY_AUTO_RELAUNCH_TARGETS
 import com.myhuanxing.app.data.KEY_AUTO_RELAUNCH_PACKAGES
 import com.myhuanxing.app.data.KEY_UPDATE_AVAILABLE_TAG
 import com.myhuanxing.app.data.DEFAULT_AUTO_RELAUNCH_TARGETS
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.DEFAULT_ACCURACY
 import com.myhuanxing.app.data.DEFAULT_ALTITUDE
@@ -1066,11 +1067,25 @@ class PreferencesRepository(context: Context) {
     // endregion
 
     // region MyHuanXing runtime mode (local: manager UI only)
+    /** Legacy value of the removed ROOT mode; migrated to Developer mode on read. */
+    private val LEGACY_MODE_ROOT = "ROOT"
+
+    private fun normalizeRuntimeMode(stored: String?): String {
+        val value = stored ?: DEFAULT_RUNTIME_MODE
+        if (value != LEGACY_MODE_ROOT) return value
+        // ROOT mode was removed; reuse the equivalent test-provider mode so an old selection
+        // keeps working instead of leaving no mode selected / drifting between manager and hook.
+        localPrefs.edit().putString(KEY_RUNTIME_MODE, MODE_MOCK_PROVIDER).apply()
+        remoteMirror.edit().putString(KEY_RUNTIME_MODE, MODE_MOCK_PROVIDER).apply()
+        remotePrefs()?.edit()?.putString(KEY_RUNTIME_MODE, MODE_MOCK_PROVIDER)?.apply()
+        return MODE_MOCK_PROVIDER
+    }
+
     fun getRuntimeModeFlow(): Flow<String> = localFlow(KEY_RUNTIME_MODE) {
-        it.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
+        normalizeRuntimeMode(it.getString(KEY_RUNTIME_MODE, null))
     }
     fun getRuntimeMode(): String =
-        localPrefs.getString(KEY_RUNTIME_MODE, DEFAULT_RUNTIME_MODE) ?: DEFAULT_RUNTIME_MODE
+        normalizeRuntimeMode(localPrefs.getString(KEY_RUNTIME_MODE, null))
     suspend fun saveRuntimeMode(mode: String) {
         editLocal { putString(KEY_RUNTIME_MODE, mode) }
         // Mirror to the module side so it can skip location hooks in Developer / ROOT mode.

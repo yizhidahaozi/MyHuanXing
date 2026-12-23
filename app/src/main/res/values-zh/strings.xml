@@ -525,7 +525,6 @@
     <string name="mode_status_off">未就绪</string>
     <string name="mode_status_open_diag">查看诊断</string>
     <string name="mode_badge_recommended">推荐</string>
-    <string name="mode_badge_root">需 Root</string>
     <string name="mode_badge_no_root">免 Root</string>
     <string name="mode_badge_advanced">进阶</string>
     <string name="mode_section_mode">运行模式</string>
@@ -535,14 +534,8 @@
     <string name="mode_system_desc">作用于系统定位链路。需在设置中开启「系统级 Hook」并添加 system 作用域，需要 Root + LSPosed。</string>
     <string name="mode_mock_provider_title">开发者模式（无需 Root）</string>
     <string name="mode_mock_provider_desc">使用 Android 公开的测试位置提供者接口，需在开发者选项中设为模拟位置应用。无需 Root / LSPosed，系统会标记为模拟位置。</string>
-    <string name="mode_root_title">ROOT 模式</string>
-    <string name="mode_root_desc">仅 Root 可用。通过 su 在设备本机授予模拟位置 app-op，再运行测试位置提供者引擎，无需 LSPosed，也无需电脑 adb。</string>
-    <string name="mode_root_no_root">未获取到 Root，请先为 My幻行 授予 su 权限。</string>
-    <string name="mode_root_granted">已通过 Root 授予模拟位置权限，正在注入测试位置。</string>
-    <string name="mode_root_grant_failed">通过 su 授权失败：%1$s</string>
     <string name="mode_section_start">启动 / 停止</string>
     <string name="mode_hook_hint">Hook 模式与系统模式运行在 LSPosed 中：请先在 LSPosed 启用模块、保持最小作用域，然后在地图选点并开始模拟。</string>
-    <string name="mode_root_hint">ROOT 模式通过 su 在设备本机授权。系统仍会标记为模拟位置，部分应用会提示 Fake Location；此模式无法隐藏该标记，需要隐藏请改用 Hook 模式并开启伪装标志隐藏。建议保持应用前台以获得稳定注入。</string>
     <string name="mode_open_scope_config">按应用作用域配置 →</string>
     <string name="scope_injection_recommended">推荐</string>
     <string name="mode_section_coordinate">坐标系</string>
@@ -743,15 +736,9 @@
 
     <!-- 推荐配置、ROOT 能力检测与统一模拟引擎 -->
     <string name="target_apps_recommended">推荐</string>
-    <string name="root_manager_open">打开 Root 管理器</string>
-    <string name="root_manager_open_failed">未能打开 Root 管理器，请手动给 My幻行 授权 su。</string>
-    <string name="mode_root_disabled">不可用：未检测到 su 权限。请先在 Root 管理器中给 My幻行 授权。</string>
-    <string name="mode_root_detected">已检测到 Root</string>
     <string name="spoof_started">模拟位置已启动</string>
     <string name="spoof_stopped">模拟位置已停止</string>
     <string name="spoof_pick_point">请先在地图上选择一个位置</string>
-    <string name="spoof_root_required">没有 Root 权限，请先给 My幻行 授权 su。</string>
-    <string name="spoof_root_grant_failed">Root 授权失败：%1$s</string>
     <string name="tile_root_required">ROOT 模式需要 su 权限</string>
     <string name="route_mode_unavailable">请先激活模块，或切换到开发者 / ROOT 模式</string>
 

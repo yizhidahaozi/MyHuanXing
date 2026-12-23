@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,13 +53,11 @@ import com.myhuanxing.app.data.CoordinateSystem
 import com.myhuanxing.app.data.DEFAULT_COORDINATE_SYSTEM
 import com.myhuanxing.app.data.DEFAULT_RUNTIME_MODE
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
-import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.mock.MockProviderEngine
-import com.myhuanxing.app.manager.mock.RootModeHelper
 import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.ui.navigation.Screen
 import com.myhuanxing.app.manager.ui.theme.brandGradient
@@ -92,29 +88,12 @@ fun ModeScreen(navController: NavController) {
 
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
-    var hasRoot by remember { mutableStateOf(false) }
-
-    // ROOT capability is checked off the main thread. Until it returns, the ROOT option stays
-    // disabled so an unsupported device can never turn it on by accident.
-    LaunchedEffect(Unit) {
-        val rooted = RootModeHelper.hasRoot()
-        hasRoot = rooted
-        if (!rooted && repository.getRuntimeMode() == MODE_ROOT) {
-            // A previously rooted device may have lost root (unroot / ROM update). Never leave
-            // ROOT mode selected when su is unavailable.
-            SpoofEngine.stop(context)
-            repository.saveRuntimeMode(MODE_MOCK_PROVIDER)
-            status = context.getString(R.string.mode_root_disabled)
-        }
-    }
 
     // Switching modes must stop a leftover test-provider engine (ROOT/developer -> Hook) and
     // keep the system-hook preference in sync with SYSTEM_HOOK mode, otherwise the mode is a
     // label with no effect. See SpoofEngine / ModuleEntry.onSystemServerStarting.
     val selectMode: (String) -> Unit = { selected ->
-        if (selected == MODE_ROOT && !hasRoot) {
-            status = context.getString(R.string.mode_root_disabled)
-        } else scope.launch {
+        scope.launch {
             if (!SpoofEngine.usesTestProvider(selected)) {
                 SpoofEngine.stop(context)
                 mockRunning = false
@@ -123,11 +102,6 @@ fun ModeScreen(navController: NavController) {
             repository.saveEnableSystemHooks(selected == MODE_SYSTEM_HOOK)
             status = context.getString(R.string.mode_selected_hint)
         }
-    }
-
-    val openRootManager: () -> Unit = {
-        runCatching { context.startActivity(RootModeHelper.rootManagerIntent(context)) }
-            .onFailure { status = context.getString(R.string.root_manager_open_failed) }
     }
 
     Column(
@@ -183,14 +157,6 @@ fun ModeScreen(navController: NavController) {
             R.string.mode_badge_no_root, mode, enabled = true) {
             selectMode(it)
         }
-        ModeOption(MODE_ROOT, R.string.mode_root_title, R.string.mode_root_desc,
-            R.string.mode_badge_root, mode, enabled = hasRoot) {
-            selectMode(it)
-        }
-        Hint(stringResource(if (hasRoot) R.string.mode_root_detected else R.string.mode_root_disabled))
-        TextButton(onClick = openRootManager) {
-            Text(stringResource(R.string.root_manager_open))
-        }
         Hint(stringResource(R.string.mode_note_restart))
 
         SectionTitle(stringResource(R.string.mode_section_coordinate))
@@ -212,11 +178,6 @@ fun ModeScreen(navController: NavController) {
         if (SpoofEngine.usesTestProvider(mode)) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                enabled = mode != MODE_ROOT || hasRoot,
-                colors = if (mode == MODE_ROOT && !hasRoot) ButtonDefaults.buttonColors(
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) else ButtonDefaults.buttonColors(),
                 onClick = {
                     if (MockProviderEngine.isRunning()) {
                         SpoofEngine.stop(context)
@@ -237,9 +198,7 @@ fun ModeScreen(navController: NavController) {
                                     status = context.getString(R.string.spoof_stopped)
                                     return@launch
                                 }
-                                status = result.error ?: context.getString(
-                                    if (mode == MODE_ROOT) R.string.mode_root_granted else R.string.spoof_started
-                                )
+                                status = result.error ?: context.getString(R.string.spoof_started)
                                 mockRunning = MockProviderEngine.isRunning()
                                 if (result.error == null) repository.saveIsPlaying(true)
                             }
@@ -249,11 +208,7 @@ fun ModeScreen(navController: NavController) {
             ) {
                 Text(stringResource(if (mockRunning) R.string.mode_mock_stop else R.string.mode_mock_start))
             }
-            Hint(
-                stringResource(
-                    if (mode == MODE_ROOT) R.string.mode_root_hint else R.string.mode_mock_adb_hint
-                )
-            )
+            Hint(stringResource(R.string.mode_mock_adb_hint))
         } else {
             Hint(stringResource(R.string.mode_hook_hint))
         }

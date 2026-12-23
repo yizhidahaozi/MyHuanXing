@@ -622,7 +622,6 @@
     <string name="mode_badge_advanced">Erweitert</string>
     <string name="mode_badge_no_root">Ohne Root</string>
     <string name="mode_badge_recommended">Empfohlen</string>
-    <string name="mode_badge_root">Root erforderlich</string>
     <string name="mode_coordinate_auto">Automatisch (empfohlen)</string>
     <string name="mode_coordinate_bd09">BD-09 (Baidu)</string>
     <string name="mode_coordinate_desc">„Auto“ stimmt das Koordinatensystem auf die gewählte Karte und die Ziel-App ab, damit Standorte genau bleiben. Nur in Sonderfällen manuell wählen.</string>
@@ -641,14 +640,6 @@
     <string name="mode_mock_stop">Mock-Provider stoppen</string>
     <string name="mode_note_restart">Es sollte immer nur ein Modus aktiv sein. Nach dem Wechsel Ziel-App (oder Gerät) neu starten.</string>
     <string name="mode_open_scope_config">Pro-App-Geltungsbereich →</string>
-    <string name="mode_root_desc">Nur Root. Erteilt die Mock-Standort-App-Op per su auf dem Gerät und führt dann die Test-Provider-Engine aus. Kein LSPosed, kein Computer/adb nötig.</string>
-    <string name="mode_root_detected">Root erkannt</string>
-    <string name="mode_root_disabled">ROOT nicht verfügbar: kein su-Zugriff erkannt. Zuerst Root für MyHuanXing im Root-Manager erteilen.</string>
-    <string name="mode_root_grant_failed">App-Op konnte nicht mit su erteilt werden: %1$s</string>
-    <string name="mode_root_granted">Root hat die Mock-Standort-App-Op erteilt; Test-Standorte werden eingespeist.</string>
-    <string name="mode_root_hint">Der ROOT-Modus erteilt die App-Op per su auf dem Gerät. Android markiert den Standort weiterhin als simuliert, daher kann bei manchen Apps ein „Fake Location“-Hinweis erscheinen; dieser Modus kann das Flag nicht verbergen. Zum Verbergen den Hook-Modus mit Mock-Flag-Maskierung verwenden. Für stabile Injektion die App im Vordergrund halten.</string>
-    <string name="mode_root_no_root">Kein Root-Zugriff. Zuerst su für My幻行 erteilen.</string>
-    <string name="mode_root_title">ROOT-Modus</string>
     <string name="mode_section_coordinate">Koordinatensystem</string>
     <string name="mode_section_mode">Laufender Modus</string>
     <string name="mode_section_start">Start / Stopp</string>
@@ -682,8 +673,6 @@
     <string name="perm_root_title">ROOT-Zugriff</string>
     <string name="perm_status_not_set">Nicht gesetzt</string>
     <string name="perm_status_set">Gesetzt</string>
-    <string name="root_manager_open">Root-Manager öffnen</string>
-    <string name="root_manager_open_failed">Root-Manager konnte nicht geöffnet werden. su-Zugriff für MyHuanXing manuell erteilen.</string>
     <string name="route_card_title">Routensimulation</string>
     <string name="route_empty_body">Auf die Karte tippen, um mindestens 2 Punkte zu setzen und eine straßenfolgende Route zu erstellen</string>
     <string name="route_empty_title">Noch keine Wegpunkte</string>
@@ -760,8 +749,6 @@
     <string name="setting_wifi_ssid_label">SSID</string>
     <string name="setting_wifi_ssid_title">WLAN-SSID</string>
     <string name="spoof_pick_point">Zuerst einen Ort auf der Karte wählen</string>
-    <string name="spoof_root_grant_failed">Root-Erteilung fehlgeschlagen: %1$s</string>
-    <string name="spoof_root_required">Kein Root-Zugriff. Zuerst su für MyHuanXing erteilen.</string>
     <string name="spoof_started">Standort-Spoofing gestartet</string>
     <string name="spoof_stopped">Standort-Spoofing gestoppt</string>
     <string name="target_apps_auto_stop_skipped">Konnte %1$s (%2$s) nicht beenden. Sie wird nach dem nächsten Neustart trotzdem simuliert</string>

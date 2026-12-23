@@ -1,9 +1,7 @@
 package com.myhuanxing.app.manager.mock
 
 import android.content.Context
-import com.myhuanxing.app.R
 import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
-import com.myhuanxing.app.data.MODE_ROOT
 import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
 import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.repository.PreferencesRepository
@@ -12,13 +10,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Single entry point for starting/stopping location spoofing across all four runtime modes.
+ * Single entry point for starting/stopping location spoofing across all three runtime modes.
  *
  * There are two injection paths:
  * - Hook modes ([MODE_XPOSED_HOOK], [MODE_SYSTEM_HOOK]) run inside LSPosed. The manager only
  *   flips the shared `isPlaying` preference that the module reads in the target process.
- * - Test-provider modes ([MODE_MOCK_PROVIDER], [MODE_ROOT]) run in the manager process through
- *   [MockProviderEngine]. ROOT mode additionally grants the mock-location app-op via su.
+ * - Test-provider mode ([MODE_MOCK_PROVIDER]) runs in the manager process through
+ *   [MockProviderEngine].
  *
  * Every caller (map Start button, quick-settings tile, app restore, mode switch) goes through
  * here so that state cannot drift between `isPlaying` and the in-memory test-provider engine.
@@ -41,7 +39,7 @@ object SpoofEngine {
     private var generation = 0L
 
     private val isTestProviderMode: (String) -> Boolean =
-        { mode -> mode == MODE_MOCK_PROVIDER || mode == MODE_ROOT }
+        { mode -> mode == MODE_MOCK_PROVIDER }
 
     /**
      * Starts spoofing for [mode] at [latitude]/[longitude].
@@ -63,25 +61,6 @@ object SpoofEngine {
         }
 
         val token = synchronized(stateLock) { ++generation }
-
-        if (mode == MODE_ROOT) {
-            // One su call verifies root and grants the app-op, so a first-time start triggers a
-            // single authorisation prompt. UI, tile, broadcast and restore paths all go through
-            // here, so a non-rooted device can never be made to look like it is spoofing.
-            when (val prepared = RootModeHelper.prepareRootMode(context.packageName)) {
-                RootModeHelper.PrepareResult.Ok -> RunLog.i("Spoof", "root prepare ok (su+appops)")
-                RootModeHelper.PrepareResult.NoRoot -> {
-                    RunLog.e("Spoof", "root prepare FAILED: no usable su")
-                    return@withContext Result(context.getString(R.string.spoof_root_required))
-                }
-                is RootModeHelper.PrepareResult.Failed -> {
-                    RunLog.e("Spoof", "root prepare FAILED: appops ${prepared.detail}")
-                    return@withContext Result(
-                        context.getString(R.string.spoof_root_grant_failed, prepared.detail)
-                    )
-                }
-            }
-        }
 
         val config = MockProviderEngine.Config(
             latitude = latitude,

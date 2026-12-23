@@ -333,7 +333,6 @@ private fun modeLabel(mode: String): String = when (mode) {
     "XPOSED_HOOK" -> stringResource(R.string.mode_xposed_title)
     "SYSTEM_HOOK" -> stringResource(R.string.mode_system_title)
     "MOCK_PROVIDER" -> stringResource(R.string.mode_mock_provider_title)
-    "ROOT" -> stringResource(R.string.mode_root_title)
     else -> mode
 }
 
