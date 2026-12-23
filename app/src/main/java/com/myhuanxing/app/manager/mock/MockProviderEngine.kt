@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
+import android.location.LocationProvider
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -99,15 +100,28 @@ object MockProviderEngine {
                     1,     // powerRequirement: POWER_LOW
                     1,     // accuracy: ACCURACY_FINE
                 )
+                // Android 11+ OEM ROMs may treat a newly added test provider as unavailable
+                // until its status is explicitly set, so clients silently keep the real fix.
+                manager.setTestProviderStatus(
+                    provider,
+                    LocationProvider.AVAILABLE,
+                    null,
+                    System.currentTimeMillis(),
+                )
                 manager.setTestProviderEnabled(provider, true)
+            }.onFailure {
+                RunLog.w(
+                    "Provider",
+                    "$provider add failed: ${it.javaClass.simpleName}: ${it.message}"
+                )
             }.isSuccess
             providerResults += "$provider=${if (added) "ok" else "FAIL"}"
             if (provider == LocationManager.GPS_PROVIDER) gpsAdded = added
         }
         RunLog.i("Provider", "addTestProvider ${providerResults.joinToString(", ")}")
         if (!gpsAdded) {
-            return "Cannot create GPS test provider. " +
-                "Grant the mock-location app-op: adb shell appops set com.myhuanxing.app android:mock_location allow"
+            return "Cannot create GPS test provider (${providerResults.joinToString(", ")}). " +
+                "Check app-op: cmd appops get ${context.packageName} android:mock_location"
         }
         config = initial
         running = true
