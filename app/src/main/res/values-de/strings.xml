@@ -526,4 +526,12 @@
     <string name="guide_g10_i9_b">Chinesisch, Englisch und Deutsch werden unterstützt und sofort übernommen. Das Design folgt dem System oder bleibt hell/dunkel. Die Oberfläche bleibt aufgeräumt, Einstellungen sind standardmäßig eingeklappt.</string>
     <string name="guide_g10_i10_t">Ziel-Apps automatisch neu starten (ROOT)</string>
     <string name="guide_g10_i10_b">Im ROOT-/Entwicklermodus markiere zuerst die gewünschten Apps auf dem Ziel-Apps-Bildschirm mit einem Stern, dann aktiviere diesen Schalter. Ab dann schließt und öffnet „Start“ die markierten, gerade laufenden Apps, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet. Benötigt Root, läuft vollständig lokal und ohne LSPosed-Scope.</string>
+    <string name="diag_log_copy">Kopieren</string>
+    <string name="diag_log_copy_empty">Kein Protokoll zum Kopieren</string>
+    <string name="diag_log_copy_failed">Zwischenablage nicht verfügbar</string>
+    <string name="diag_log_copied">Protokoll kopiert</string>
+    <string name="diag_log_export">Exportieren</string>
+    <string name="diag_log_export_empty">Kein Protokoll zum Exportieren</string>
+    <string name="diag_log_exported">Protokoll exportiert</string>
+    <string name="diag_log_export_failed">Export fehlgeschlagen</string>
 </resources>
