@@ -48,9 +48,8 @@ class AppWifiHooks(
             val method = wifiManagerClass.getDeclaredMethod("getConnectionInfo")
             module.hook(method).intercept { chain ->
                 val result = chain.proceed()
-                val identity = WifiIdentityHookPolicy.readActiveIdentity(module)
+                val identity = WifiIdentityHookPolicy.readActiveIdentity()
                 if (identity?.targets(packageName) == true) {
-                    module.log(Log.INFO, tag, "Replaced Wi-Fi connection info (app-side) while spoofing.")
                     createFakeWifiInfo(identity)
                 } else {
                     result
@@ -73,8 +72,7 @@ class AppWifiHooks(
             val method = wifiManagerClass.getDeclaredMethod("getScanResults")
             module.hook(method).intercept { chain ->
                 val result = chain.proceed()
-                if (WifiIdentityHookPolicy.readActiveIdentity(module)?.targets(packageName) == true) {
-                    module.log(Log.INFO, tag, "Cleared Wi-Fi scan results (app-side) while spoofing.")
+                if (WifiIdentityHookPolicy.readActiveIdentity()?.targets(packageName) == true) {
                     emptyList<ScanResult>()
                 } else {
                     result

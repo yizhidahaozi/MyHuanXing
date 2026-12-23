@@ -232,6 +232,11 @@ fun ModeScreen(navController: NavController) {
                                 val result = SpoofEngine.start(
                                     context, mode, point.latitude, point.longitude, repository
                                 )
+                                if (result.cancelled) {
+                                    mockRunning = MockProviderEngine.isRunning()
+                                    status = context.getString(R.string.spoof_stopped)
+                                    return@launch
+                                }
                                 status = result.error ?: context.getString(
                                     if (mode == MODE_ROOT) R.string.mode_root_granted else R.string.spoof_started
                                 )

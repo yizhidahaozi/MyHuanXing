@@ -25,8 +25,20 @@ import kotlinx.coroutines.withContext
  */
 object SpoofEngine {
 
-    /** Result of a start request. [error] is null on success. */
-    data class Result(val error: String?)
+    /**
+     * Result of a start request. [error] is null on success; [cancelled] means a stop or a
+     * newer start superseded this request while it was preparing (e.g. waiting for `su`), so the
+     * caller must not persist `isPlaying = true`.
+     */
+    data class Result(val error: String?, val cancelled: Boolean = false)
+
+    /**
+     * Serializes the final switch-on against [stop]. [generation] is bumped by every start
+     * attempt and every stop; a start that finishes preparing after a newer start or a stop
+     * sees a stale token and aborts instead of leaving the engine running against user intent.
+     */
+    private val stateLock = Any()
+    private var generation = 0L
 
     private val isTestProviderMode: (String) -> Boolean =
         { mode -> mode == MODE_MOCK_PROVIDER || mode == MODE_ROOT }
@@ -49,6 +61,8 @@ object SpoofEngine {
             RunLog.i("Spoof", "start mode=$mode (hook path, no in-process engine)")
             return@withContext Result(null)
         }
+
+        val token = synchronized(stateLock) { ++generation }
 
         if (mode == MODE_ROOT) {
             // One su call verifies root and grants the app-op, so a first-time start triggers a
@@ -76,7 +90,19 @@ object SpoofEngine {
             altitude = if (repo.getUseAltitude()) repo.getAltitude() else 0.0,
             speed = repo.getSpeed(),
         )
-        val error = MockProviderEngine.start(context, config)
+        var started = false
+        val error = synchronized(stateLock) {
+            if (generation != token) {
+                null
+            } else {
+                started = true
+                MockProviderEngine.start(context, config)
+            }
+        }
+        if (!started) {
+            RunLog.i("Spoof", "start cancelled: stop or newer start arrived while preparing")
+            return@withContext Result(error = null, cancelled = true)
+        }
         RunLog.i(
             "Spoof",
             "start mode=$mode point=$latitude,$longitude " +
@@ -98,7 +124,10 @@ object SpoofEngine {
     /** Stops any running test-provider engine. Safe to call in all modes. */
     fun stop(context: Context) {
         RunLog.i("Spoof", "stop")
-        MockProviderEngine.stop(context)
+        synchronized(stateLock) {
+            generation++
+            MockProviderEngine.stop(context)
+        }
     }
 
     /** Updates the injected coordinate while a test-provider engine is running. */

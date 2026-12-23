@@ -86,8 +86,13 @@ class ModuleEntry : XposedModule() {
         initRemotePreferences()
         // FAST / TWO_STAGE install as soon as the process class loader is available,
         // before Application.onCreate, which avoids leaking the real location on first frame.
-        if (param.isFirstPackage && shouldInstallEarly()) {
-            installHooks(param.defaultClassLoader, param.packageName)
+        // Set the package name before installing: hooks can fire before onPackageReady, and
+        // without it the first fix would resolve per-app profiles as "global" (null package).
+        if (param.isFirstPackage) {
+            LocationUtil.currentPackageName = param.packageName
+            if (shouldInstallEarly()) {
+                installHooks(param.defaultClassLoader, param.packageName)
+            }
         }
     }
 

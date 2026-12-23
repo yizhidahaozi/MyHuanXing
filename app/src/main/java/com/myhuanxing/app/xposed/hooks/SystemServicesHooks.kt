@@ -102,9 +102,10 @@ class SystemServicesHooks(
     private fun interceptAcceptLocationChange(chain: Chain): Any? {
         if (PreferencesUtil.getIsPlaying() != true) return chain.proceed()
         // This runs while the framework holds mMultiplexerLock, so attribute with a single identity
-        // lookup instead of walking the registration's object graph.
-        val spoofedPackage = registrationPackageName(chain.thisObject)
-            ?.takeIf { shouldSpoofPackage(it) }
+        // lookup instead of walking the registration's object graph. The package name is cached
+        // per registration object; only the (cached) target set is consulted on each dispatch.
+        val spoofedPackage = cachedRegistrationPackage(chain.thisObject)
+            ?.takeIf { it in PreferencesUtil.getTargetApps() }
             ?: return chain.proceed()
 
         // Unlike the app-side hooks, nothing here refreshes the spoof state per call, so do it
@@ -112,7 +113,6 @@ class SystemServicesHooks(
         LocationUtil.updateLocation()
         val spoofedResult = createFakeLocationResult(chain.args.firstOrNull())
             ?: return chain.proceed()
-        module.log(Log.INFO, tag, "Replaced provider location for $spoofedPackage.")
         return chain.proceed(arrayOf<Any?>(spoofedResult))
     }
 
@@ -120,6 +120,30 @@ class SystemServicesHooks(
         val identity = findMethod(registration.javaClass, "getIdentity")?.invoke(registration)
         identity?.let { findMethod(it.javaClass, "getPackageName")?.invoke(it) } as? String
     }.getOrNull()
+
+    private val packageCacheLock = Any()
+    private val registrationPackageCache = java.util.WeakHashMap<Any, String>()
+    private val receiverPackagesCache = java.util.WeakHashMap<Any, Set<String>>()
+
+    /** Cached [registrationPackageName]; empty string marks "cannot attribute". */
+    private fun cachedRegistrationPackage(owner: Any): String? {
+        synchronized(packageCacheLock) {
+            registrationPackageCache[owner]?.let { return it.ifEmpty { null } }
+        }
+        val pkg = registrationPackageName(owner).orEmpty()
+        synchronized(packageCacheLock) { registrationPackageCache[owner] = pkg }
+        return pkg.ifEmpty { null }
+    }
+
+    /** Cached [collectPackageNames] for a long-lived owner object such as a Receiver. */
+    private fun cachedReceiverPackages(owner: Any): Set<String> {
+        synchronized(packageCacheLock) {
+            receiverPackagesCache[owner]?.let { return it }
+        }
+        val packages = collectPackageNames(owner)
+        synchronized(packageCacheLock) { receiverPackagesCache[owner] = packages }
+        return packages
+    }
 
     // The reported LocationResult instance is shared by every registration of the provider, so the
     // spoofed copy is built from scratch instead of being written into place.
@@ -205,7 +229,9 @@ class SystemServicesHooks(
     private fun interceptCallLocationChanged(chain: Chain): Any? {
         if (PreferencesUtil.getIsPlaying() != true) return chain.proceed()
         // The Receiver itself carries the caller package, so attribute by inspecting `thisObject`.
-        if (collectPackageNames(chain.thisObject).none { shouldSpoofPackage(it) }) return chain.proceed()
+        // Cached per receiver instance/package because package changes are rare.
+        val targets = PreferencesUtil.getTargetApps()
+        if (cachedReceiverPackages(chain.thisObject).none { it in targets }) return chain.proceed()
 
         val args = chain.args
         val locationArgIndex = args.indexOfFirst { it is Location }
@@ -215,7 +241,6 @@ class SystemServicesHooks(
         val newArgs = args.toTypedArray()
         LocationUtil.updateLocation()
         newArgs[locationArgIndex] = LocationUtil.createFakeLocation(original)
-        module.log(Log.INFO, tag, "Replaced Receiver.callLocationChangedLocked argument.")
         return chain.proceed(newArgs)
     }
 
@@ -293,7 +318,7 @@ class SystemServicesHooks(
     private fun hookWifiServiceImpl(wifiServiceClass: Class<*>) {
         hookAll(wifiServiceClass, "getScanResults") { chain ->
             val result = chain.proceed()
-            val identity = WifiIdentityHookPolicy.readActiveIdentity(module)
+            val identity = WifiIdentityHookPolicy.readActiveIdentity()
             if (identity != null && shouldSpoofWifiArgs(chain.args, identity.targetApps)) {
                 module.log(Log.INFO, tag, "Cleared Wi-Fi scan results while spoofing.")
                 emptyResultLike(result)
@@ -304,7 +329,7 @@ class SystemServicesHooks(
 
         hookAll(wifiServiceClass, "getConnectionInfo") { chain ->
             val result = chain.proceed()
-            val identity = WifiIdentityHookPolicy.readActiveIdentity(module)
+            val identity = WifiIdentityHookPolicy.readActiveIdentity()
             if (identity != null && shouldSpoofWifiArgs(chain.args, identity.targetApps)) {
                 module.log(Log.INFO, tag, "Replaced Wi-Fi connection info while spoofing.")
                 createFakeWifiInfo(identity)

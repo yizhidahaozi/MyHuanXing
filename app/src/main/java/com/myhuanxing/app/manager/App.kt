@@ -48,11 +48,15 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
             val mode = repo.getRuntimeMode()
             if (!SpoofEngine.usesTestProvider(mode)) return@launch // hook modes run in LSPosed
             val point: LastClickedLocation = repo.getLastClickedLocation() ?: return@launch
-            val error = SpoofEngine.start(this@App, mode, point.latitude, point.longitude, repo).error
+            val result = SpoofEngine.start(this@App, mode, point.latitude, point.longitude, repo)
             RunLog.i(
                 "App",
                 "restore engine mode=$mode point=${point.latitude},${point.longitude} " +
-                    if (error == null) "ok" else "FAILED: $error"
+                    when {
+                        result.cancelled -> "cancelled"
+                        result.error == null -> "ok"
+                        else -> "FAILED: ${result.error}"
+                    }
             )
         }
     }

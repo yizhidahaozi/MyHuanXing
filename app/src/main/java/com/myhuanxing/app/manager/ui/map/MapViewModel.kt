@@ -168,6 +168,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 val result = SpoofEngine.start(
                     getApplication(), mode, point!!.latitude, point.longitude, preferencesRepository
                 )
+                if (result.cancelled) return@launch
                 if (result.error != null) {
                     _mockEngineMessage.trySend(result.error)
                     return@launch

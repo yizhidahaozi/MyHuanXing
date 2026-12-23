@@ -69,7 +69,7 @@ class MockToggleTileService : TileService() {
             val result = SpoofEngine.start(
                 context, repo.getRuntimeMode(), point.latitude, point.longitude, repo
             )
-            if (result.error != null) {
+            if (result.error != null || result.cancelled) {
                 updateTileState(false)
                 return@launch
             }
