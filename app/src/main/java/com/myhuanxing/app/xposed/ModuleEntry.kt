@@ -33,9 +33,10 @@ private const val TAG = "[ModuleEntry]"
  * Responsibilities:
  * - Wire loggers into [LocationUtil] and [PreferencesUtil] on module load.
  * - Initialize remote preferences and install the appropriate hook set for each process:
- *   - Regular target apps → [LocationApiHooks] + [LocationManagerApiHooks] + [AppWifiHooks] + [GnssApiHooks] + [GnssStatusApiHooks] + [GnssNmeaApiHooks].
+ *   - Regular target apps → [LocationApiHooks] + [LocationManagerApiHooks] + [AppWifiHooks] + [GnssApiHooks] + [GnssStatusApiHooks] + [GnssNmeaApiHooks]
+ *     (also active in ROOT mode so private location SDKs are covered alongside the system test provider).
  *   - `com.android.phone` → [PhoneServicesHooks] only (telephony cell/Wi-Fi spoofing).
- *   - `system` (system_server, when opted in) → [SystemServicesHooks].
+ *   - `system` (system_server, when opted in) → [SystemServicesHooks], skipped in test-provider modes.
  */
 class ModuleEntry : XposedModule() {
     /** Guards against installing the same hook set twice in TWO_STAGE injection mode. */
@@ -137,7 +138,10 @@ class ModuleEntry : XposedModule() {
     override fun onSystemServerStarting(param: SystemServerStartingParam) {
         log(Log.INFO, TAG, "onSystemServerStarting: ${param.classLoader}")
         initRemotePreferences()
-        if (!hooksAllowed()) {
+        // Never hook Location inside system_server in test-provider modes: ROOT mode injects
+        // via the public test-provider API and hooking the framework there is known to
+        // desynchronise LocationProviderManager and trigger soft-reboots.
+        if (!hooksAllowed() || PreferencesUtil.getRuntimeMode() == MODE_ROOT) {
             log(Log.INFO, TAG, "Test-provider mode selected; skipping system_server hooks.")
             return
         }
@@ -165,13 +169,18 @@ class ModuleEntry : XposedModule() {
      * [GnssStatusApiHooks] and [GnssNmeaApiHooks] into the target app process.
      */
     /**
-     * Developer and ROOT modes inject through Android's test-provider API from the manager
-     * process. If the app happens to remain in the LSPosed scope, installing hooks as well would
-     * spoof twice and could produce inconsistent coordinates, so hooks are disabled in those modes.
+     * Developer (test-provider) mode has no root and injects solely through the public test-provider
+     * API, so app-process hooks are suppressed there to avoid double spoofing.
+     *
+     * ROOT mode also injects through the test-provider API, but private location SDKs (e.g. AMap)
+     * can ignore system test providers and keep reporting the real position. When the app is in
+     * the LSPosed scope, installing the app-process hooks as well makes ROOT mode effective for
+     * those apps: both paths read the same shared coordinate and datum, so they agree rather than
+     * conflict. system_server hooks are still skipped in ROOT mode (see onSystemServerStarting).
      */
     private fun hooksAllowed(): Boolean {
         val mode = PreferencesUtil.getRuntimeMode()
-        val allowed = mode != MODE_MOCK_PROVIDER && mode != MODE_ROOT
+        val allowed = mode != MODE_MOCK_PROVIDER
         if (!allowed) log(Log.INFO, TAG, "Runtime mode is $mode; Xposed hooks not installed")
         return allowed
     }
