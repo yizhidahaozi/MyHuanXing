@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0.28 (versionCode 2050028)
+- **继续修复开发者模式切到目标应用后一秒跳回真实位置**：排查发现重新打开应用时引擎是由 `Application.onCreate` 恢复的，此时 Android 12+ 可能拒绝启动前台服务（`ForegroundServiceStartNotAllowedException` 被静默吞掉），保活服务实际没有起来；切到目标应用后进程很快被系统回收，测试提供者随进程消失，目标应用立即回退真实定位（日志表现为反复出现 `App restore engine`）。
+  - `MockProviderService.start` 失败不再静默，写入运行日志；主界面 `onResume` 时若引擎在运行会补启动保活服务，确保在前台真正拉起通知。
+  - 引擎重启不再先停掉保活服务，避免启动瞬间出现服务被停的空窗。
+  - 保活服务改为 `START_STICKY`，被系统回收后重建并自动从持久化状态恢复引擎；Android 14+ 在已授予精确定位时使用 `location` 前台服务类型（并声明 `FOREGROUND_SERVICE_LOCATION`），不可用时回退 `specialUse`。
+  - 诊断增强：启动/停止/销毁服务、`startForeground` 失败原因、每次推送的成功数与失败 provider 都会进入运行日志；推送前 5 秒及之后每 60 秒输出一次 tick 心跳，用于判断跳回真实位置时注入是否仍在继续。
+
 ## 2.5.0.27 (versionCode 2050027)
 - **修复 My幻行 不出现在系统「选择模拟位置信息应用」列表**：Android 开发者选项的该列表会按应用是否声明 `android.permission.ACCESS_MOCK_LOCATION` 过滤（该权限虽已废弃，但声明仍是进入列表的必要条件）。此前清单未声明，导致无法在系统设置里选中 My幻行，开发者模式拿不到 `android:mock_location` 授权。现补上声明，安装后即可在「开发者选项 → 位置 → 选择模拟位置信息应用」中选择 My幻行（若列表暂未刷新，先打开一次应用再重新进入开发者选项）。
 
