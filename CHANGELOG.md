@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0.22 (versionCode 2050022)
+- **修正数据仓库文件名拼写**：`PrefrencesRepository.kt` → `PreferencesRepository.kt`（类名原本就正确，仅文件名笔误）。
+- **更新检查改用 Gson 解析**：`UpdateChecker` 的 Release JSON 解析从 `org.json` 改为 Gson，与项目其余 JSON 解析保持一致，并使其可在 JVM 单测中验证。
+- 新增 4 项 `parseRelease` 单元测试（字段提取、取首个 APK、畸形输入、缺 digest 场景）。
+
 ## 2.5.0.21 (versionCode 2050021)
 - **清理残留 ROOT 表述**：删除 ROOT 模式后，几处用户可见文案（场景「最大兼容」描述、目标应用页测试模式提示、自动重启引导条目）仍把 ROOT 当作现存模式，现统一改为只提及开发者模式；自动重启条目标题把权限标注改为小写「(Root)」。
 - 清理代码注释中约 20 处过时的「Developer / ROOT modes」「ROOT/developer」「ROOT mode」表述；保留迁移逻辑注释（「ROOT mode was removed」）与「Root 权限 / Root + LSPosed」等仍真实存在的权限需求文案。

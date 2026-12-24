@@ -7,8 +7,8 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.myhuanxing.app.BuildConfig
+import com.google.gson.JsonParser
 import com.myhuanxing.app.manager.log.RunLog
-import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -54,31 +54,32 @@ object UpdateChecker {
         val sha256: String? = null,
     )
 
-    /** Parses the GitHub "latest" release JSON with the platform JSON parser. */
-    private fun parseRelease(body: String): ReleaseInfo? {
+    /** Parses the GitHub "latest" release JSON with Gson, consistent with the rest of the app. */
+    internal fun parseRelease(body: String): ReleaseInfo? {
         return runCatching {
-            val json = JSONObject(body)
-            val tag = json.optString("tag_name").removePrefix("v").trim()
+            val json = JsonParser.parseString(body).asJsonObject
+            val tag = json.get("tag_name")?.asString?.removePrefix("v")?.trim().orEmpty()
             if (tag.isBlank()) return@runCatching null
-            val assets = json.optJSONArray("assets") ?: return@runCatching null
+            val assets = json.get("assets")?.takeIf { it.isJsonArray }?.asJsonArray
+                ?: return@runCatching null
 
             var downloadUrl = ""
             var digest = ""
-            for (i in 0 until assets.length()) {
-                val asset = assets.optJSONObject(i) ?: continue
-                if (!asset.optString("name").endsWith(APK_ASSET_SUFFIX)) continue
-                val url = asset.optString("browser_download_url")
-                if (url.isBlank()) continue
+            for (element in assets) {
+                val asset = element.asJsonObject
+                if (!asset.get("name")?.asString.orEmpty().endsWith(APK_ASSET_SUFFIX)) continue
+                val url = asset.get("browser_download_url")?.asString
+                if (url.isNullOrBlank()) continue
                 downloadUrl = url
-                digest = asset.optString("digest")
+                digest = asset.get("digest")?.asString.orEmpty()
                 break
             }
             if (downloadUrl.isBlank()) return@runCatching null
 
             ReleaseInfo(
                 tagName = tag,
-                htmlUrl = json.optString("html_url"),
-                body = json.optString("body"),
+                htmlUrl = json.get("html_url")?.asString.orEmpty(),
+                body = json.get("body")?.asString.orEmpty(),
                 downloadUrl = downloadUrl,
                 sha256 = parseSha256Digest(digest),
             )

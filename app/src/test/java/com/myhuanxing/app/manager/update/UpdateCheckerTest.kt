@@ -55,4 +55,72 @@ class UpdateCheckerTest {
         val missing = File(tempFolder.root, "does-not-exist.apk")
         assertFalse(UpdateChecker.verifySha256(missing, "a".repeat(64)))
     }
+
+    @Test
+    fun parseReleaseExtractsApkAndSha256() {
+        val hex = "a".repeat(64)
+        val json = """
+            {
+              "tag_name": "v2.5.0.21",
+              "html_url": "https://github.com/yizhidahaozi/MyHuanXing/releases/tag/v2.5.0.21",
+              "body": "release notes",
+              "assets": [
+                {"name": "MyHuanXing-2.5.0.21-release.apk", "browser_download_url": "https://example.com/app.apk", "digest": "sha256:$hex"}
+              ]
+            }
+        """.trimIndent()
+
+        val info = UpdateChecker.parseRelease(json)
+        assertEquals("2.5.0.21", info?.tagName)
+        assertEquals("https://example.com/app.apk", info?.downloadUrl)
+        assertEquals(hex, info?.sha256)
+        assertEquals("release notes", info?.body)
+        assertEquals(
+            "https://github.com/yizhidahaozi/MyHuanXing/releases/tag/v2.5.0.21",
+            info?.htmlUrl,
+        )
+    }
+
+    @Test
+    fun parseReleasePicksFirstApkAssetAndSkipsNonApk() {
+        val hex = "b".repeat(64)
+        val json = """
+            {
+              "tag_name": "2.5.0.20",
+              "assets": [
+                {"name": "source.zip", "browser_download_url": "https://example.com/src.zip"},
+                {"name": "MyHuanXing-2.5.0.20-release.apk", "browser_download_url": "https://example.com/app2.apk", "digest": "sha256:$hex"},
+                {"name": "other-release.apk", "browser_download_url": "https://example.com/other.apk", "digest": "sha256:${"c".repeat(64)}"}
+              ]
+            }
+        """.trimIndent()
+
+        val info = UpdateChecker.parseRelease(json)
+        assertEquals("2.5.0.20", info?.tagName)
+        assertEquals("https://example.com/app2.apk", info?.downloadUrl)
+        assertEquals(hex, info?.sha256)
+    }
+
+    @Test
+    fun parseReleaseReturnsNullForMalformedInput() {
+        assertNull(UpdateChecker.parseRelease("not json"))
+        assertNull(UpdateChecker.parseRelease("""{"tag_name": ""}"""))
+        // No assets array.
+        assertNull(UpdateChecker.parseRelease("""{"tag_name": "v1.0.0"}"""))
+        // Assets exist but none ends with -release.apk.
+        assertNull(
+            UpdateChecker.parseRelease(
+                """{"tag_name": "v1.0.0", "assets": [{"name": "src.zip", "browser_download_url": "https://x/src.zip"}]}"""
+            )
+        )
+    }
+
+    @Test
+    fun parseReleaseAllowsMissingDigest() {
+        val json = """{"tag_name": "v1.0.0", "assets": [{"name": "app-release.apk", "browser_download_url": "https://x/app.apk"}]}"""
+        val info = UpdateChecker.parseRelease(json)
+        assertEquals("1.0.0", info?.tagName)
+        assertEquals("https://x/app.apk", info?.downloadUrl)
+        assertNull(info?.sha256)
+    }
 }
