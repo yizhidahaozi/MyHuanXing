@@ -427,8 +427,8 @@ private fun TargetAppsContent(
                         ) {
                             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                                 if (!uiState.isHookMode) {
-                                    item(key = "wechat_compat") {
-                                        WeChatCompatCard(
+                                    item(key = "location_source_compat") {
+                                        LocationSourceCompatCard(
                                             onMessage = { msg ->
                                                 compatScope.launch { snackbarHostState.showSnackbar(msg) }
                                             }

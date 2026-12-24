@@ -385,7 +385,7 @@ adb shell appops get com.myhuanxing.app android:mock_location
 - 没有勾选圆圈；点击应用行或右侧的**打开**按钮会直接启动该应用（未运行时冷启动，已运行时切到前台），**全程不需要 Root**，也不会请求 LSPosed 作用域。
 - 开发者模式不提供强制停止 / 重启目标应用：免 Root 无法代你强停其他应用。若目标应用已经打开并缓存了旧位置，请到系统设置里强制停止它，再回来重新打开。
 - 因此这里没有星标，设置页也没有「开始时自动重启目标应用」；根依赖的 **↻** 手动重启只在 Hook 模式（本身就需要 Root）中对已勾选的应用提供。
-- 页面顶部提供「微信 / 腾讯系兼容（免 Root）」卡片：可借助 Shizuku 一键把微信限制为「仅 GPS 精确位置」并强停微信清缓存，或一键复制等价 ADB 命令；也可恢复默认定位源。详见下方「微信等依赖腾讯私有定位 SDK 的应用」。
+- 页面顶部提供「定位源兼容收敛（免 Root）」卡片：可切换**高德地图**或**微信**，借助 Shizuku 一键把目标应用限制为「仅 GPS 精确位置」并强停清缓存，或一键复制等价 ADB 命令；也可恢复默认定位源。详见下方「高德约 10 秒弹回真实位置 / 微信等依赖私有定位 SDK 的应用」。
 
 #### 启动、停止与状态确认
 
@@ -424,20 +424,20 @@ adb shell appops get com.myhuanxing.app android:mock_location
 **开发者模式的特性与限制**：
 
 - **免 Root、免 LSPosed**，但系统固定会把位置标记为「模拟位置」，纯开发者模式下无法隐藏；做 mock 检测的应用能识别。
-- **持续推送依赖后台存活**：普通模拟启动后会常驻一条「模拟位置运行中」前台服务通知（可在通知里直接停止），并持有部分唤醒锁；启动先 120 ms 突发 30 次、前 60 秒 300 ms 高频、随后约 400 ms 持续刷新，同时常驻监听刷新系统缓存并自动检测/修复真实定位覆盖，避免切走后一秒跳回真实位置。若厂商仍强行清理后台，请把 My幻行设为「不受电池优化限制」并允许自启动。
+- **持续推送依赖后台存活**：普通模拟启动后会常驻一条「模拟位置运行中」前台服务通知（可在通知里直接停止），并持有部分唤醒锁；启动先 120 ms 突发 30 次，随后保持 300 ms 持续刷新，每 500 ms 核对 `gps`/`network`/`fused` 的 last-known 位置，发现真实定位覆盖时立即补发并追加 120 ms 恢复突发（仅在提供者缺失/被禁用或连续被覆盖时才重建，避免删建间隙让应用缓存真实位置）。若厂商仍强行清理后台，请把 My幻行设为「不受电池优化限制」并允许自启动。
 - **定位质量参数只有一部分生效**：水平精度、海拔、速度会传入测试位置；随机偏移、GPS 噪声、垂直精度、平均海平面、速度精度在开发者模式下不参与注入（详见「定位质量」）。
 - **坐标系取当前地图源换算**：如果在选点后又切换了地图源或系统语言，开发者模式的换算基准可能和选点时不一致，导致几百米偏移。选点后不要改地图源；若改了，请重新选点（Hook 模式不受影响）。
 - **不要同时使用其他模拟定位应用**：多个应用同时占用测试提供者可能冲突，启动前先停掉其他模拟定位工具。
-- **微信等依赖腾讯私有定位 SDK 的应用**：腾讯定位 SDK 会优先用 Wi-Fi / 基站网络定位覆盖 GPS，也会主动检查模拟标记。免 Root 下可在「目标应用」页顶部的「微信 / 腾讯系兼容」卡片中，通过 Shizuku（无需 Root，Android 11+ 用无线调试激活）执行：
+- **高德约 10 秒弹回真实位置 / 微信等依赖私有定位 SDK 的应用**：高德与腾讯定位 SDK 会在 GPS 之外再扫描 Wi-Fi / 基站做融合，高德常在启动约 10 秒后拿网络定位覆盖我们注入的 GPS 测试提供者；微信还会缓存旧位置并主动检查模拟标记。免 Root 下可在「目标应用」页顶部的「定位源兼容收敛」卡片中选中**高德地图**或**微信**，通过 Shizuku（无需 Root，Android 11+ 用无线调试激活）执行（下例以高德为例，微信把包名替换为 `com.tencent.mm`）：
 
   ```bash
-  adb shell cmd appops set com.tencent.mm android:coarse_location ignore
-  adb shell cmd appops set com.tencent.mm android:wifi_scan ignore
-  adb shell cmd appops set com.tencent.mm android:fine_location allow
-  adb shell am force-stop com.tencent.mm
+  adb shell cmd appops set com.autonavi.minimap android:coarse_location ignore
+  adb shell cmd appops set com.autonavi.minimap android:wifi_scan ignore
+  adb shell cmd appops set com.autonavi.minimap android:fine_location allow
+  adb shell am force-stop com.autonavi.minimap
   ```
 
-  这样微信只能读取 GPS 精确位置（即注入的测试提供者），并清掉旧位置缓存；用完后点「恢复默认定位源」还原。若微信仍主动拒绝带模拟标记的 GPS 定位，则纯免 Root 无法绕过，需改用 Hook / 系统模式。若设备恰好也启用了 LSPosed 并勾选了微信，当前版本会在微信进程内自动安装腾讯定位兼容 Hook。
+  这样目标应用只能读取 GPS 精确位置（即注入的测试提供者），并清掉旧位置缓存；用完后点「恢复默认定位源」还原。若设备恰好也启用了 LSPosed 并勾选了微信，当前版本会在微信进程内自动安装腾讯定位兼容 Hook。若应用仍主动拒绝带模拟标记的 GPS 定位，则纯免 Root 无法绕过，需改用 Hook / 系统模式。
 - 报错信息对照：
   - `Cannot create GPS test provider ... Check app-op ...` → mock_location 未授权或位置权限缺失。
   - `Injection failed: no test provider accepted the location` → 提供者已创建但推送全被拒，常见于系统限制或其他模拟应用冲突，停止后重试或重启设备。

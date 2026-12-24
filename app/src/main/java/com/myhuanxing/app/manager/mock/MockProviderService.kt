@@ -27,8 +27,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps MyHuanXing unfrozen while [MockProviderEngine] pushes
- * test-provider locations at high frequency (120 ms startup burst, 300 ms compatibility window,
- * 400 ms steady state).
+ * test-provider locations at high frequency (120 ms startup burst, then 300 ms continuous
+ * injection with 120 ms recovery bursts).
  *
  * Developer mode has no LSPosed hook in the target app: its location only stays mocked while
  * this process keeps calling `setTestProviderLocation`. Without a foreground service, switching

@@ -20,8 +20,14 @@ import java.io.FileInputStream
 object ShizukuGate {
     const val REQUEST_CODE = 0x5A1
 
-    /** WeChat, whose Tencent Location SDK fuses Wi-Fi/cell and is the main compatibility target. */
+    /** WeChat, whose Tencent Location SDK fuses Wi-Fi/cell and is a main compatibility target. */
     const val WECHAT_PACKAGE = "com.tencent.mm"
+
+    /** AMap, whose location SDK fuses Wi-Fi/cell over GPS after ~10 s without source restriction. */
+    const val AMAP_PACKAGE = "com.autonavi.minimap"
+
+    /** Presets offered by the root-free location-source compatibility card. */
+    val COMPAT_TARGETS: List<String> = listOf(AMAP_PACKAGE, WECHAT_PACKAGE)
 
     enum class Status { NOT_INSTALLED, UNSUPPORTED, NEED_PERMISSION, READY }
 

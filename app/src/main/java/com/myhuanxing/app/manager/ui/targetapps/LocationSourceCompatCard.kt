@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,28 +41,38 @@ import com.myhuanxing.app.R
 import com.myhuanxing.app.manager.mock.ShizukuGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 /**
- * Developer-mode helper for WeChat / Tencent Location SDK compatibility without Root.
+ * Developer-mode helper for apps whose location SDK fuses Wi-Fi/cell over injected GPS.
  *
- * Tencent's SDK fuses Wi-Fi and cell triangulation on top of GPS. Restricting the app's
- * `coarse_location` and `wifi_scan` app-ops to `ignore` (keeping `fine_location` allowed) makes
- * GPS — our injected test provider — the only location source it can read. A force-stop clears
- * cached real fixes. Shizuku provides the shell identity without Root (Wireless debugging on
- * Android 11+); users without Shizuku can copy the equivalent adb commands.
+ * AMap's SDK completes a Wi-Fi/cell fusion pass roughly 10 seconds after launch and can override
+ * our GPS test provider with the real fix; Tencent's SDK behaves similarly and also caches real
+ * fixes. Restricting the target app's `coarse_location` and `wifi_scan` app-ops to `ignore`
+ * (keeping `fine_location` allowed) makes GPS — our injected test provider — the only location
+ * source it can read. A force-stop clears cached real fixes. Shizuku provides the shell identity
+ * without Root (Wireless debugging on Android 11+); users without Shizuku can copy equivalent adb
+ * commands.
  */
 @Composable
-fun WeChatCompatCard(onMessage: (String) -> Unit) {
+fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf(ShizukuGate.status()) }
     var busy by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
+    var selectedPkg by remember { mutableStateOf(ShizukuGate.AMAP_PACKAGE) }
+
+    val labelFor: (String) -> String = { pkg ->
+        when (pkg) {
+            ShizukuGate.AMAP_PACKAGE -> context.getString(R.string.compat_target_amap)
+            ShizukuGate.WECHAT_PACKAGE -> context.getString(R.string.compat_target_wechat)
+            else -> pkg
+        }
+    }
 
     val permissionListener = remember {
         Shizuku.OnRequestPermissionResultListener { requestCode, _ ->
@@ -144,6 +154,19 @@ fun WeChatCompatCard(onMessage: (String) -> Unit) {
                 )
             }
 
+            Spacer(modifier = Modifier.height(6.dp))
+            Row {
+                ShizukuGate.COMPAT_TARGETS.forEach { pkg ->
+                    FilterChip(
+                        selected = pkg == selectedPkg,
+                        enabled = !busy,
+                        onClick = { selectedPkg = pkg },
+                        label = { Text(labelFor(pkg), style = MaterialTheme.typography.labelSmall) },
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
             Row {
@@ -154,20 +177,21 @@ fun WeChatCompatCard(onMessage: (String) -> Unit) {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 busy = true
+                                val pkg = selectedPkg
                                 scope.launch {
                                     val result = withContext(Dispatchers.IO) {
-                                        ShizukuGate.applyGpsOnly(ShizukuGate.WECHAT_PACKAGE)
+                                        ShizukuGate.applyGpsOnly(pkg)
                                     }
                                     busy = false
                                     if (result.ok) {
-                                        onMessage(context.getString(R.string.compat_apply_ok))
+                                        onMessage(context.getString(R.string.compat_apply_ok_for, labelFor(pkg)))
                                     } else {
                                         onMessage(context.getString(R.string.compat_failed, result.output))
                                     }
                                 }
                             }
                         ) {
-                            Text(stringResource(R.string.compat_btn_apply))
+                            Text(stringResource(R.string.compat_btn_apply_for, labelFor(selectedPkg)))
                         }
                     }
                     ShizukuGate.Status.NEED_PERMISSION -> {
@@ -182,13 +206,14 @@ fun WeChatCompatCard(onMessage: (String) -> Unit) {
                     enabled = !busy && status == ShizukuGate.Status.READY,
                     onClick = {
                         busy = true
+                        val pkg = selectedPkg
                         scope.launch {
                             val result = withContext(Dispatchers.IO) {
-                                ShizukuGate.restore(ShizukuGate.WECHAT_PACKAGE)
+                                ShizukuGate.restore(pkg)
                             }
                             busy = false
                             if (result.ok) {
-                                onMessage(context.getString(R.string.compat_restore_ok))
+                                onMessage(context.getString(R.string.compat_restore_ok_for, labelFor(pkg)))
                             } else {
                                 onMessage(context.getString(R.string.compat_failed, result.output))
                             }
@@ -202,12 +227,12 @@ fun WeChatCompatCard(onMessage: (String) -> Unit) {
             TextButton(
                 enabled = !busy,
                 onClick = {
-                    val script = ShizukuGate.adbScript(ShizukuGate.WECHAT_PACKAGE)
+                    val script = ShizukuGate.adbScript(selectedPkg)
                     runCatching {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("adb", script))
                     }
-                    onMessage(context.getString(R.string.compat_adb_copied))
+                    onMessage(context.getString(R.string.compat_adb_copied_for, labelFor(selectedPkg)))
                 }
             ) {
                 Text(stringResource(R.string.compat_btn_adb))

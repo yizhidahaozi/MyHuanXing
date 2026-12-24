@@ -35,10 +35,12 @@ import com.myhuanxing.app.manager.log.RunLog
  *    Android's fusion layer ranks our test providers highest.
  *  - Keep an internal LocationListener attached (including passive) so LocationManagerService
  *    immediately flushes mLastLocation caches for every provider.
- *  - Burst 30 x 120 ms on start, inject every 300 ms for the first 60 s, then 400 ms steady;
- *    a detected real-location overwrite triggers a provider rebuild plus a 12-shot recovery burst.
- *  - Verify getLastKnownLocation periodically: a non-mock fix or a fix >75 m away from the
- *    target means the real location won, and the affected provider is rebuilt and refilled.
+ *  - Burst 30 x 120 ms on start, then inject every 300 ms continuously; a detected real-location
+ *    overwrite triggers an immediate refill plus a 12-shot recovery burst, rebuilding the provider
+ *    only when it is actually missing/disabled or the overwrite persists.
+ *  - Verify getLastKnownLocation every 500 ms across gps/network/fused: a non-mock fix or a fix
+ *    >75 m away from the target means the real location won. Avoid needless remove/add cycles here,
+ *    because the brief gap lets SDKs such as AMap cache the real fix for ~10 s.
  *  - Emit crisp GPS fix metadata (accuracy <= 3 m, elapsedRealtimeUncertaintyNanos,
  *    satellites/Cn0 extras) so third-party SDKs prefer our fix over Wi-Fi/cell triangulation.
  *
@@ -58,13 +60,12 @@ object MockProviderEngine {
 
     private const val STARTUP_BURST_COUNT = 30
     private const val BURST_INTERVAL_MS = 120L
-    private const val COMPATIBILITY_WINDOW_MS = 60_000L
-    private const val COMPATIBILITY_INTERVAL_MS = 300L
-    private const val STEADY_INTERVAL_MS = 400L
+    private const val INJECT_INTERVAL_MS = 300L
     private const val RECOVERY_BURST_COUNT = 12
-    private const val COVERAGE_CHECK_INTERVAL_MS = 1_000L
+    private const val COVERAGE_CHECK_INTERVAL_MS = 500L
     private const val COVERAGE_DISTANCE_METERS = 75.0
     private const val PROVIDER_REBUILD_COOLDOWN_MS = 2_000L
+    private const val CONSECUTIVE_OVERWRITES_BEFORE_REBUILD = 3
 
     /** Dedicated ticker thread so binder calls never run on the main looper. */
     private val handler = Handler(HandlerThread("MockProviderTicker").apply { start() }.looper)
@@ -102,7 +103,7 @@ object MockProviderEngine {
 
     private var burstRemaining = 0
     private var recoveryBurstRemaining = 0
-    private var compatibilityUntilMillis = 0L
+    private var consecutiveOverwrites = 0
     private var lastRebuildAttemptMillis = 0L
     private var lastCoverageCheckMillis = 0L
     private var keepAliveAttached = false
@@ -129,11 +130,11 @@ object MockProviderEngine {
                 verifyAndRecover(manager, current, now)
             }
             if (!running) return
-            handler.postDelayed(this, nextDelayMillis(now, current))
+            handler.postDelayed(this, nextDelayMillis(current))
         }
     }
 
-    private fun nextDelayMillis(now: Long, current: Config): Long = when {
+    private fun nextDelayMillis(current: Config): Long = when {
         recoveryBurstRemaining > 0 -> {
             recoveryBurstRemaining--
             BURST_INTERVAL_MS
@@ -142,8 +143,7 @@ object MockProviderEngine {
             burstRemaining--
             BURST_INTERVAL_MS
         }
-        now < compatibilityUntilMillis -> COMPATIBILITY_INTERVAL_MS
-        else -> STEADY_INTERVAL_MS.coerceAtMost(current.intervalMs.coerceAtLeast(100L))
+        else -> INJECT_INTERVAL_MS.coerceAtMost(current.intervalMs.coerceAtLeast(100L))
     }
 
     /** Starts injecting. Returns null on success or a human-readable error. */
@@ -158,7 +158,7 @@ object MockProviderEngine {
         lastFailureCount = 0
         burstRemaining = STARTUP_BURST_COUNT
         recoveryBurstRemaining = 0
-        compatibilityUntilMillis = System.currentTimeMillis() + COMPATIBILITY_WINDOW_MS
+        consecutiveOverwrites = 0
         lastRebuildAttemptMillis = 0L
         lastCoverageCheckMillis = 0L
         appContext = context.applicationContext
@@ -236,6 +236,7 @@ object MockProviderEngine {
         config = null
         burstRemaining = 0
         recoveryBurstRemaining = 0
+        consecutiveOverwrites = 0
         val manager = context.getSystemService(LocationManager::class.java)
         if (manager != null) {
             detachKeepAlive(manager)
@@ -334,15 +335,21 @@ object MockProviderEngine {
     }
 
     /**
-     * Detects a real-location overwrite via getLastKnownLocation and repairs the provider.
+     * Detects a real-location overwrite via getLastKnownLocation and repairs it.
      * A fresh last-known fix that is not marked mock, or sits >75 m from the target, means the
-     * real provider won the fusion race; rebuilding the test provider and refilling immediately
-     * restores the mock fix (matching the recovery strategy used by mature mock-location apps).
+     * real location won the fusion race. Removing and re-adding a test provider opens a brief
+     * window where the target app can read and cache the real fix (AMap holds it for ~10 s), so
+     * we first refill the live provider and burst; a rebuild is reserved for a provider that is
+     * actually missing/disabled or overwritten repeatedly.
      */
     @SuppressLint("MissingPermission")
     private fun verifyAndRecover(manager: LocationManager, current: Config, now: Long) {
         val (lat, lon) = injectedCoordinates(current)
-        val candidates = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        val candidates = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            "fused",
+        )
         for (provider in candidates) {
             val observed = runCatching { manager.getLastKnownLocation(provider) }.getOrNull() ?: continue
             val age = now - observed.time
@@ -356,24 +363,35 @@ object MockProviderEngine {
             val distance = distanceMeters(observed.latitude, observed.longitude, lat, lon)
             val overwritten = !isMock || distance > COVERAGE_DISTANCE_METERS
             if (!overwritten) continue
+            consecutiveOverwrites++
             RunLog.w(
                 "Provider",
-                "coverage detected on $provider: mock=$isMock distance=${distance.toInt()}m",
+                "coverage detected on $provider: mock=$isMock distance=${distance.toInt()}m " +
+                    "streak=$consecutiveOverwrites",
             )
-            if (now - lastRebuildAttemptMillis < PROVIDER_REBUILD_COOLDOWN_MS) return
-            lastRebuildAttemptMillis = now
-            if (registerProvider(manager, provider)) {
-                if (provider !in activeProviders) activeProviders = activeProviders + provider
-                detachKeepAlive(manager)
-                attachKeepAlive(manager, activeProviders)
-                push(current)
-                recoveryBurstRemaining = RECOVERY_BURST_COUNT
-                RunLog.i("Provider", "recovered $provider + $RECOVERY_BURST_COUNT recovery bursts")
-            } else {
-                RunLog.w("Provider", "recovery failed: cannot rebuild $provider")
+            val exists = runCatching { manager.allProviders.contains(provider) }.getOrDefault(true)
+            val enabled = runCatching { manager.isProviderEnabled(provider) }.getOrDefault(true)
+            val shouldRebuild = (!exists || !enabled ||
+                consecutiveOverwrites >= CONSECUTIVE_OVERWRITES_BEFORE_REBUILD) &&
+                now - lastRebuildAttemptMillis >= PROVIDER_REBUILD_COOLDOWN_MS
+            if (shouldRebuild) {
+                lastRebuildAttemptMillis = now
+                consecutiveOverwrites = 0
+                if (registerProvider(manager, provider)) {
+                    if (provider !in activeProviders) activeProviders = activeProviders + provider
+                    detachKeepAlive(manager)
+                    attachKeepAlive(manager, activeProviders)
+                    RunLog.i("Provider", "rebuilt $provider after persistent overwrite")
+                } else {
+                    RunLog.w("Provider", "recovery failed: cannot rebuild $provider")
+                    return
+                }
             }
+            push(current)
+            recoveryBurstRemaining = RECOVERY_BURST_COUNT
             return
         }
+        consecutiveOverwrites = 0
     }
 
     @SuppressLint("MissingPermission")
