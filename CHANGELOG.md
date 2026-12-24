@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.0.24 (versionCode 2050024)
+- **更新国内加速下载镜像**：移除已失效的 `ghproxy.homeboyc.cn`（现返回 403），新增 `gh-proxy.org`（gh-proxy 官方新域名）与 `ghproxy.net`，保留 `gh-proxy.com`、`fastgit.cc`。实测按速度排序，原始 GitHub 地址仍作为最终兜底。
+
 ## 2.5.0.23 (versionCode 2050023)
 - **修复切换运行模式时 `isPlaying` 残留**：切走开发者模式只停止测试提供者引擎、未重置 `isPlaying`，导致切到 Hook 模式后目标 App 未点「开始」就自动注入；或切到开发者模式后界面显示「运行中」但引擎未启动。现在「运行模式」页切换模式、以及「场景预设」应用会改变运行模式的场景时，都会先停止模拟并重置 `isPlaying`，同时避免测试提供者与 Hook 双重注入。
 

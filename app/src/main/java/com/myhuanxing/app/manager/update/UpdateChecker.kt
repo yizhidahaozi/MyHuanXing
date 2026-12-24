@@ -173,11 +173,13 @@ object UpdateChecker {
     )
 
     // Public GitHub mirrors are tried in order; the original GitHub URL is always the final
-    // fallback. Mirrors go down or get blocked regularly, so keep more than one independent
-    // provider rather than depending on a single one. Verified 2026-12: gh-proxy.com fastest.
+    // fallback. Mirrors go down or get blocked regularly, so keep several independent providers.
+    // Verified 2026-12 (reachable from CN): gh-proxy.com fastest, gh-proxy.org is its newer
+    // primary domain, ghproxy.net and fastgit.cc as backups. ghproxy.homeboyc.cn now returns 403.
     private val MIRROR_PREFIXES = listOf(
         "https://gh-proxy.com/",
-        "https://ghproxy.homeboyc.cn/",
+        "https://gh-proxy.org/",
+        "https://ghproxy.net/",
         "https://fastgit.cc/",
     )
 
