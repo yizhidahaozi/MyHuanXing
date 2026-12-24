@@ -67,11 +67,29 @@ object MockProviderEngine {
         val intervalMs: Long = 1000L,
     )
 
+    /** Ticks pushed since the current start(); used for low-noise heartbeat diagnostics. */
+    private var tickCount = 0L
+
+    /** Number of providers that accepted the latest push. */
+    @Volatile
+    private var lastDelivered = 0
+
+    /** Last reported failure set size so provider-specific errors are logged on transition only. */
+    private var lastFailureCount = 0
+
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
             val current = config ?: return
-            push(current)?.let { Log.w(TAG, it) }
+            val error = push(current)
+            tickCount++
+            if (tickCount <= 5L || tickCount % 60L == 0L) {
+                RunLog.i(
+                    "Provider",
+                    "tick #$tickCount delivered=$lastDelivered/${PROVIDERS.size}" +
+                        (error?.let { " error=$it" } ?: ""),
+                )
+            }
             if (running) {
                 handler.postDelayed(this, current.intervalMs.coerceAtLeast(100L))
             }
@@ -82,7 +100,12 @@ object MockProviderEngine {
     @SuppressLint("MissingPermission")
     @Synchronized
     fun start(context: Context, initial: Config): String? {
-        stop(context)
+        // Tear down any leftover providers without stopping the keep-alive service: a restart
+        // (new point, joystick frame, app restore) should not briefly drop the foreground
+        // service that keeps this process alive once the user switches to the target app.
+        stopInternal(context)
+        tickCount = 0L
+        lastFailureCount = 0
         appContext = context.applicationContext
         val prefs = com.myhuanxing.app.data.repository.PreferencesRepository(context.applicationContext)
         // Same derivation used when the pick's datum was saved (saveLastClickedLocation).
@@ -141,6 +164,7 @@ object MockProviderEngine {
         val gpsAdded = LocationManager.GPS_PROVIDER in addedProviders
         if (!gpsAdded) {
             cleanupProviders(manager, addedProviders)
+            MockProviderService.stop(context)
             return "Cannot create GPS test provider (${providerResults.joinToString(", ")}). " +
                 "Check app-op: cmd appops get ${context.packageName} android:mock_location"
         }
@@ -152,6 +176,7 @@ object MockProviderEngine {
             running = false
             config = null
             cleanupProviders(manager, addedProviders)
+            MockProviderService.stop(context)
             return pushError
         }
         handler.removeCallbacks(tick)
@@ -174,6 +199,14 @@ object MockProviderEngine {
     @SuppressLint("MissingPermission")
     @Synchronized
     fun stop(context: Context) {
+        stopInternal(context)
+        MockProviderService.stop(context)
+    }
+
+    /** Removes test providers and stops ticking without touching the foreground service. */
+    @SuppressLint("MissingPermission")
+    @Synchronized
+    private fun stopInternal(context: Context) {
         running = false
         handler.removeCallbacks(tick)
         config = null
@@ -181,7 +214,6 @@ object MockProviderEngine {
         if (manager != null) {
             PROVIDERS.forEach { removeProviderQuietly(manager, it) }
         }
-        MockProviderService.stop(context)
         appContext = null
     }
 
@@ -234,6 +266,7 @@ object MockProviderEngine {
         val elapsedNanos = SystemClock.elapsedRealtimeNanos()
 
         var delivered = 0
+        val failures = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
             val location = Location(provider).apply {
                 latitude = lat
@@ -245,8 +278,19 @@ object MockProviderEngine {
                 time = now
                 elapsedRealtimeNanos = elapsedNanos
             }
-            val ok = runCatching { manager.setTestProviderLocation(provider, location) }.isSuccess
-            if (ok) delivered++
+            runCatching { manager.setTestProviderLocation(provider, location) }
+                .onSuccess { delivered++ }
+                .onFailure { failures += "$provider=${it.javaClass.simpleName}" }
+        }
+        lastDelivered = delivered
+        if (failures.size != lastFailureCount) {
+            lastFailureCount = failures.size
+            if (failures.isNotEmpty()) {
+                RunLog.w(
+                    "Provider",
+                    "delivery $delivered/${PROVIDERS.size} failed: ${failures.joinToString(",")}",
+                )
+            }
         }
         // Only GPS is required; a missing NETWORK/fused provider is a normal no-op on some ROMs.
         return if (delivered == 0) "Injection failed: no test provider accepted the location" else null
