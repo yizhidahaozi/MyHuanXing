@@ -46,7 +46,7 @@
 - **系统级 Hook**（可选）：将 `system_server`（`system`）与电话进程（`com.android.phone`）加入作用域——前者拦截系统定位链路，后者伪造基站 / Wi-Fi 信息；需 Root + LSPosed 且重启生效。
 - **隐藏模拟位置标记**（可选，默认关闭）：改编自 HideMockLocation 思路的 Hook 集，隐藏 `isFromMockProvider` 等标记；**绝不注入 `system_server`**（会导致系统反复软重启）。
 - **微信 / 腾讯定位兼容**：默认启用 `TencentLocationHook`，Hook 腾讯私有定位 SDK 的 `requestLocationUpdates` 回调与 `TencentLocation.getLatitude/getLongitude`。微信发位置 / 朋友圈 / 附近走腾讯 SDK，需在「目标应用」里把微信加入 LSPosed 作用域（直接在列表中点击微信即可）；Hook 模式之外不需要这项。
-- **激活提示已移除**：`Fake Location Is Active!` 模块 Toast 已彻底删除，不再显示、也没有开关。ROOT / 开发者模式看到的模拟位置提示来自 Android 系统，与本应用无关。
+- **激活提示已移除**：`Fake Location Is Active!` 模块 Toast 已彻底删除，不再显示、也没有开关。开发者模式看到的模拟位置提示来自 Android 系统，与本应用无关。
 
 ### 地图
 - **双渲染器**：MapLibre（矢量地图，跟随明暗主题、支持旋转与离线区域）与 osmdroid（经典 OpenStreetMap 瓦片）；MapLibre 样式 URL 可自定义，留空用 OpenFreeMap。
@@ -84,7 +84,6 @@
 | Hook（默认） | Root + LSPosed（API 101） | 在 LSPosed 中启用模块，勾选目标应用；标准定位链路 Hook |
 | 系统 | Root + LSPosed | 开启「系统级 Hook」并将 `system`、`com.android.phone` 加入作用域，作用于系统 / 电话进程 |
 | 开发者 | 免 Root，需授权 | 用 Android 公开测试位置提供者接口；需在开发者选项中设为模拟位置应用，或 `adb shell appops set com.myhuanxing.app android:mock_location allow`；系统仍标记模拟位置 |
-| ROOT | Root，免 LSPosed / 电脑 | 通过 `su` 在本机授予模拟位置 app-op，再启动测试位置提供者引擎；系统仍标记模拟位置，建议保持前台 |
 
 同一时间只启用一种模式，切换后建议重启目标应用或设备。要求 Android 10+（API 29），支持 `arm64-v8a` / `armeabi-v7a`。
 
@@ -99,13 +98,12 @@
 | 用 GNSS 星历 / NMEA 让定位看起来更完整 | Hook | 目标应用进程内安装 GNSS Hook，配合位置质量预设 |
 | App 用基站 / Wi-Fi / GMS 融合定位交叉校验，普通 Hook 会跳回真位置 | 系统 Hook | 开启「系统级 Hook」并加入 `system`、`com.android.phone` 作用域，重启后生效 |
 | 免 Root、免 LSPosed 的调试 | 开发者模式 | Android 测试位置提供者；需在开发者选项授权，系统仍标记模拟位置 |
-| 有 Root 但不想装 LSPosed | ROOT 模式 | `su` 本机授权后启动测试位置提供者；系统仍标记模拟位置，**无法隐藏提示** |
-| 摇杆 / 线路 / 快捷磁贴 / 场景预设 | 跟随当前模式 | 统一通过 `SpoofEngine` 启停与更新；Hook 模式写共享状态，开发者 / ROOT 模式直接驱动系统测试位置提供者 |
+| 摇杆 / 线路 / 快捷磁贴 / 场景预设 | 跟随当前模式 | 统一通过 `SpoofEngine` 启停与更新；Hook 模式写共享状态，开发者模式直接驱动系统测试位置提供者 |
 
-> 最常用组合：**Hook + 自动坐标系 + 均衡/拟真预设**；目标 App 会对抗时才叠加系统级 Hook 或模拟标记隐藏；没有 Root/LSPosed 时才退回开发者模式或 ROOT 模式。
+> 最常用组合：**Hook + 自动坐标系 + 均衡/拟真预设**；目标 App 会对抗时才叠加系统级 Hook 或模拟标记隐藏；没有 Root/LSPosed 时才退回开发者模式。
 
 > [!NOTE]
-> 遵循最小作用域原则：只勾选真正需要调试的应用。Hook / 系统模式运行在 LSPosed；开发者 / ROOT 模式走系统测试位置提供者。隐藏模拟位置标记绝不注入 `system_server`。
+> 遵循最小作用域原则：只勾选真正需要调试的应用。Hook / 系统模式运行在 LSPosed；开发者模式走系统测试位置提供者。隐藏模拟位置标记绝不注入 `system_server`。
 
 ---
 
@@ -121,7 +119,6 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 | 使用自带定位 SDK 的国内 App | Hook + 自动坐标系 | 保持「自动」坐标基准，SDK 会把 WGS-84 转成自己的底图，避免偏移 |
 | 对模拟标记敏感的应用 | Hook + 模拟标记隐藏 + 均衡/拟真预设 | 隐藏 `isFromMockProvider` 并上报完整元数据；**不要勾选 `system` 作用域来用隐藏标记** |
 | 无 Root / 无 LSPosed 的环境 | 开发者 | 走系统测试位置提供者，会被系统标记为模拟位置 |
-| 有 Root 但不想装 LSPosed | ROOT | `su` 本机授权后走系统测试位置提供者，仍会被系统标记为模拟位置 |
 | 需要基站 / Wi-Fi 一起模拟 | 系统 Hook | 将 `system`、`com.android.phone` 加入作用域，重启生效 |
 
 **常见主流应用速查（ Hook 模式，勾选目标应用后重启它）：**
@@ -154,7 +151,7 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 
 - 选点坐标按当时底图的坐标系记录：OpenFreeMap = WGS-84，高德 = GCJ-02（中文环境 `AUTO` 自动选高德）。
 - Android 系统 Location API 的经纬度契约是 **WGS-84**；高德 / 百度 / 腾讯等 SDK 拿到后会自行转换成自己的底图坐标系再绘制。
-- 因此默认「自动」模式下，App 先把选点换回 WGS-84 再注入，四种运行模式（Hook / 系统 / 开发者 / ROOT）共用同一基准。这样避免了把 GCJ-02 直接喂给系统 API、被 SDK 二次偏移约 500 米——表现为模拟线路「穿小区、乱跑」，而本 App 底图沿线正常。
+- 因此默认「自动」模式下，App 先把选点换回 WGS-84 再注入，三种运行模式（Hook / 系统 / 开发者）共用同一基准。这样避免了把 GCJ-02 直接喂给系统 API、被 SDK 二次偏移约 500 米——表现为模拟线路「穿小区、乱跑」，而本 App 底图沿线正常。
 - 少数绕过系统契约、直接消费裸坐标的应用，可在「运行模式」或「作用域配置」页手动指定 GCJ-02 / BD-09 / WGS-84。实现见 `data/CoordinateSystem.kt`、`xposed/utils/LocationUtil.kt`、`manager/mock/MockProviderEngine.kt`。
 
 ---
@@ -165,7 +162,7 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 2. 在较新的 LSPosed 中启用模块。
 3. 打开应用，在「目标应用」中勾选要生效的应用（**作用域在应用内管理，无需在 LSPosed 手动编辑**）。若使用 Hook / 系统模式，首次添加应用需强制停止并重新打开一次，之后改动即时生效。
 4. 在地图上选点或搜索地点，按需调整位置参数、坐标系与随机偏移。
-5. 抽屉 →「运行模式」选择模式（Hook / 系统 / 开发者 / ROOT），点击「开始模拟」。
+5. 抽屉 →「运行模式」选择模式（Hook / 系统 / 开发者），点击「开始模拟」。
 6. 需要走动时用地图上的摇杆；需要按路线移动时切到「模拟线路」模式加点并播放。
 7. 结束后停止模拟；必要时强制停止并重新打开目标应用。
 
@@ -187,9 +184,9 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 - 这是坐标系被二次转换的典型症状。保持「运行模式 → 坐标模式」为**自动**：选点坐标先换回 WGS-84 再注入，系统 Location API 契约就是 WGS-84，地图 SDK 会自行转换。
 - 「状态诊断」的「注入坐标系」应为 `WGS84`；若不是，按提示改回自动。仅当目标 App 明确消费裸坐标时才手动指定 GCJ-02 / BD-09。
 
-### 总是提示 Fake Location / ROOT 模式也提示
+### 总是提示 Fake Location
 - `Fake Location Is Active!` 模块激活 Toast 已在 2.4.1 彻底删除，不再出现；旧版本残留的开关也已从设置页移除。
-- ROOT / 开发者模式走 Android 官方测试位置提供者，系统会标记 `mock_location`，部分应用或系统界面会提示「模拟位置 / Fake Location」。这是平台行为，ROOT 模式无法隐藏；如需隐藏，改用 Hook 模式并开启「模拟标记隐藏」。
+- 开发者模式走 Android 官方测试位置提供者，系统会标记 `mock_location`，部分应用或系统界面会提示「模拟位置 / Fake Location」。这是平台行为，开发者模式无法隐藏；如需隐藏，改用 Hook 模式并开启「模拟标记隐藏」。
 
 ### 后台运行被中断
 - 在系统设置中把 My幻行设为不受电池优化限制，并允许后台运行 / 自启动（不同厂商路径不同）。
@@ -213,7 +210,7 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 - **语言**：应用语言（跟随系统 / 中文 / 英文 / 德语）。
 - **更新**：检查更新（需确认后才下载）。
 - **外观**：应用主题（跟随系统 / 浅色 / 深色）。
-- **通知**：激活提示「Fake Location Is Active!」（默认关闭）；ROOT / 开发者模式的系统标记提示不受此开关影响。
+- **通知**：激活提示「Fake Location Is Active!」（默认关闭）；开发者模式的系统标记提示不受此开关影响。
 - **外部控制**：允许外部广播控制（默认关闭）。
 - **搜索与路线**：高德搜索 Key（可选，填自己的 Web 服务 Key 增强中文搜索）、搜索服务器（Photon 兼容，默认 `photon.komoot.io`）、路线服务器（OSRM，`{profile}` 替换为 car / bike / foot）。
 - **地图**：渲染器（osmdroid / MapLibre）、MapLibre 样式 URL、离线区域管理、地图源（自动 / OpenFreeMap / 高德）。

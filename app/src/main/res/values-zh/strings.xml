@@ -53,9 +53,8 @@
     <string name="mode_short_xposed">Hook 模式</string>
     <string name="mode_short_system">系统模式</string>
     <string name="mode_short_developer">开发者模式</string>
-    <string name="mode_short_root">ROOT 模式</string>
     <string name="setting_auto_relaunch_title">开始时自动重启目标应用</string>
-    <string name="setting_auto_relaunch_desc">ROOT / 开发者模式下，点「开始」后自动关闭并重新打开你标星且正在运行的应用，让它们立刻读取新位置。不影响没打开的应用。</string>
+    <string name="setting_auto_relaunch_desc">开发者模式下，开始模拟时会关闭并重开正在运行的收藏应用（需 Root），让它立即读取新位置；已关闭的应用不会被启动。</string>
     <string name="target_apps_star_cd">标星以在开始时自动重启</string>
     <string name="target_apps_starred_hint">★ = 开始模拟时自动重启（仅对正在运行的应用生效）</string>
     <string name="drawer_group_config">配置</string>
@@ -67,10 +66,10 @@
     <string name="drawer_how_to_use">使用指南</string>
 
     <!-- Built-in detailed usage guide. Fully offline, read-only, no settings. -->
-    <string name="guide_intro">这份指南把 My幻行 的每项功能独立讲清楚，全部离线可读、不改动任何设置。按你常用的 ROOT / LSPosed 场景编写，照着做就行。</string>
+    <string name="guide_intro">本指南逐项讲解 My幻行 的每个功能。完全离线、只读、不改变任何设置。按你的环境跟着做：有 Root 用 Hook（LSPosed），无 Root 用开发者模式。</string>
     <string name="guide_g1_title">开始使用</string>
-    <string name="guide_g1_i1_t">第 1 步 · 选 ROOT 模式</string>
-    <string name="guide_g1_i1_b">抽屉 → 运行模式 → 选「ROOT」。手机已 Root 就能用，不需要 LSPosed，也不需要电脑。Magisk、KernelSU、APatch 都可以。</string>
+    <string name="guide_g1_i1_t">第 1 步 · 选择模式</string>
+    <string name="guide_g1_i1_b">抽屉 → 运行模式 → 选 Hook（推荐）。Hook 需要 Root + LSPosed；两者都没有就选开发者模式。Magisk、KernelSU、APatch 都可用于 Hook。</string>
     <string name="guide_g1_i2_t">第 2 步 · 在地图上选位置</string>
     <string name="guide_g1_i2_b">在地图任意位置点一下就会落点，下方出现地址卡和坐标，例如「军悦小区, 保定市 38.86478, 115.46167」。也可以点顶部放大镜搜索地址。</string>
     <string name="guide_g1_i3_t">第 3 步 · 点开始</string>
@@ -79,18 +78,16 @@
     <string name="guide_g1_i4_b">现在才打开目标应用（高德、微信、小米运动健康、抖音等）。它是全新启动、第一次读位置，读到的就是假位置。</string>
     <string name="guide_g1_i5_t">关键顺序（记住这条）</string>
     <string name="guide_g1_i5_b">先开始模拟，再打开目标 App —— 这样永远不用重启。反过来，如果目标 App 已经开着才去改位置，就要按第 3 节的方法重启它。</string>
-    <string name="guide_g2_title">四种运行模式（每种独立说明）</string>
+    <string name="guide_g2_title">三种运行模式（逐一说明）</string>
     <string name="guide_g2_i1_t">Hook 模式（默认）</string>
     <string name="guide_g2_i1_b">需要 Root + LSPosed，在目标应用里勾选 App。改坐标实时生效，每个 App 第一次装 hook 要重启一次，之后都不用。能隐藏模拟标记、伪装 Wi-Fi、GNSS，功能最全。适合追求改完立刻生效和高级伪装。</string>
     <string name="guide_g2_i2_t">系统模式</string>
     <string name="guide_g2_i2_b">需要 Root + LSPosed，把「系统框架」和「电话服务」加入作用域，重启手机后生效。覆盖基站、Wi-Fi、GMS 融合定位交叉校验，兼容性最强。适合普通 Hook 会跳回真位置的应用。</string>
     <string name="guide_g2_i3_t">开发者模式</string>
     <string name="guide_g2_i3_b">免 Root，用安卓公开的测试位置接口。要在系统开发者选项里把本 App 设为「模拟位置应用」。系统仍会标记模拟位置。适合不想 Root 的调试。</string>
-    <string name="guide_g2_i4_t">ROOT 模式（你主要用这个）</string>
-    <string name="guide_g2_i4_b">需要 Root、免 LSPosed、免电脑，用 su 授权后在本机写入假位置。系统仍会标记模拟位置。缓存型 App 需要重启一次，这是安卓机制，不是故障。</string>
-    <string name="guide_g3_title">重启目标应用（ROOT 重点）</string>
+    <string name="guide_g3_title">重启目标应用（开发者模式的关键）</string>
     <string name="guide_g3_i1_t">为什么要重启</string>
-    <string name="guide_g3_i1_b">ROOT 模式不进入目标 App 内部，只把假位置写进安卓系统。App 读不读、什么时候读，由它自己决定。</string>
+    <string name="guide_g3_i1_b">开发者模式不进入目标 App 内部，只把假位置写进安卓系统。App 读不读、什么时候读，由它自己决定。</string>
     <string name="guide_g3_i2_t">两类 App</string>
     <string name="guide_g3_i2_b">一类一直盯着系统位置（地图、打车），你一改坐标它马上变，不用重启。另一类只在打开那一刻读一次位置就记在脑子里（社交、外卖、打卡、运动健康），改一百遍也没用，只能关掉重开。</string>
     <string name="guide_g3_i3_t">重启按钮怎么用</string>
@@ -98,10 +95,10 @@
     <string name="guide_g4_title">作用域（LSPosed）</string>
     <string name="guide_g4_i1_t">作用域是什么</string>
     <string name="guide_g4_i1_b">作用域就是告诉 LSPosed 把 hook 装进哪些 App。只有 Hook、系统模式用得上。</string>
-    <string name="guide_g4_i2_t">为什么 ROOT 模式不用</string>
-    <string name="guide_g4_i2_b">ROOT、开发者模式走系统测试位置，根本不走 LSPosed，所以不需要作用域：目标应用页不显示勾选框，也不会弹授权框。</string>
+    <string name="guide_g4_i2_t">为什么开发者模式不用作用域</string>
+    <string name="guide_g4_i2_b">开发者模式使用系统测试位置提供者，完全不经过 LSPosed，因此不需要作用域：目标应用页不会有勾选框，也不会有授权弹窗。</string>
     <string name="guide_g4_i3_t">系统框架三项</string>
-    <string name="guide_g4_i3_b">system（系统框架）、com.android.phone（电话服务）、android 只在 Hook 模式有意义——注入系统进程才能覆盖融合定位。ROOT 模式下它们不作为推荐显示。</string>
+    <string name="guide_g4_i3_b">system（系统框架）、com.android.phone（电话服务）、android 只在 Hook 模式有意义——注入系统进程才能覆盖融合定位。开发者模式下它们不作为推荐显示。</string>
     <string name="guide_g5_title">地图与坐标</string>
     <string name="guide_g5_i1_t">选点与搜索</string>
     <string name="guide_g5_i1_b">点地图落点，下方卡片显示小区或地标名与坐标，可复制、收藏。点顶部放大镜搜索地址：默认用 Photon；在设置填入自己的高德 Web 服务 Key 后，中文小区搜索更准，Key 只存本机。</string>
@@ -739,8 +736,7 @@
     <string name="spoof_started">模拟位置已启动</string>
     <string name="spoof_stopped">模拟位置已停止</string>
     <string name="spoof_pick_point">请先在地图上选择一个位置</string>
-    <string name="tile_root_required">ROOT 模式需要 su 权限</string>
-    <string name="route_mode_unavailable">请先激活模块，或切换到开发者 / ROOT 模式</string>
+    <string name="route_mode_unavailable">请先激活模块，或切换到开发者模式</string>
 
     <!-- 权限中心：每个权限一张开关卡片，点击直达对应系统设置页 -->
     <string name="screen_permissions">权限中心</string>
@@ -752,7 +748,7 @@
     <string name="perm_notification_desc">保持模拟 / 摇杆运行通知可见</string>
     <string name="perm_root_title">ROOT 权限</string>
     <string name="perm_root_desc_off">未授予。点击后在 Root 管理器中授权 su</string>
-    <string name="perm_root_desc_on">已授予。可使用 ROOT 模式</string>
+    <string name="perm_root_desc_on">已授予。可用于自动重启目标应用</string>
     <string name="perm_module_title">LSPosed 模块</string>
     <string name="perm_module_desc_off">未激活。点击后在 LSPosed 中启用 My幻行</string>
     <string name="perm_module_desc_on">已激活。可使用 Hook 模式</string>
@@ -783,7 +779,7 @@
     <string name="guide_g10_i5_t">摇杆与速度预设</string>
     <string name="guide_g10_i5_b">摇杆模式分动态（方向随你拖动）和恒定（按固定方向速度走）。走/跑/骑/驾四个预设是不同速度档，摇杆最大速度是上限。用它可以在地图上实时推动位置，配合线路使用。</string>
     <string name="guide_g10_i6_t">系统级 Hook 与 WiFi 身份</string>
-    <string name="guide_g10_i6_b">这两项只在 Hook 模式生效。系统级 Hook 把注入覆盖到系统定位链路；WiFi 身份伪装 SSID/BSSID/信号强度。你用 ROOT 模式时它们不起作用，界面会自动隐藏或不生效，不用管。</string>
+    <string name="guide_g10_i6_b">这两项只在 Hook 模式生效。系统级 Hook 把注入覆盖到系统定位链路；WiFi 身份伪装 SSID/BSSID/信号强度。开发者模式下它们不起作用，界面会自动隐藏或不生效，不用管。</string>
     <string name="guide_g10_i7_t">外部广播控制</string>
     <string name="guide_g10_i7_b">开启后，其他 App 可以通过系统广播控制开始/停止模拟。默认关闭——除非你明确需要用别的自动化工具联动，否则不要开。开启会注册一个接收器，仅此而已，不会自动上传任何数据。</string>
     <string name="guide_g10_i8_t">搜索与地图源</string>

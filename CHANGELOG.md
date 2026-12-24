@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0.19 (versionCode 2050019)
+- **删除 ROOT 运行模式**：ROOT 模式与「开发者模式」共用同一套系统测试位置提供者，却无法隐藏模拟标记、也打不过 Fused/多源交叉校验，收益有限。现从运行模式界面移除，仅保留 Hook / 系统 / 开发者三种；旧的「ROOT」选择会在读取时自动迁移为「开发者模式」，并同步清理相关代码与三语文案。
+
+## 2.5.0.18 (versionCode 2050018)
+- **修复 ROOT 模式已授权却误报失败**：`appops get` 输出为大写 `MOCK_LOCATION` 且部分 ROM 的 UID 模式行带命令前缀，导致解析失败、ROOT 模式反复报 `root prepare FAILED`。改为大小写不敏感、前缀容错的解析，并补单测。
+
+## 2.5.0.17 (versionCode 2050017)
+- 定位注入快照化与节流、测试提供者失败回滚、更新包 SHA-256 校验、启停竞态保护、偏好缓存、备份导入校验、明文流量与广播来源收紧、Android 10 Wi-Fi 兜底、诊断日志复制导出、三语翻译补齐、AGP/Gradle 升级等。
+
 ## 2.5.0.16 (versionCode 2050016)
 - **修复 ROOT 模式不模拟位置**：ROOT 模式此前在 `ModuleEntry.hooksAllowed()` 中被排除，所有目标进程定位 hook 均不安装，仅依赖系统 `addTestProvider`；高德等使用私有定位 SDK 的应用不消费系统测试提供者，导致蓝点仍停在真实位置。现在 ROOT 模式在目标应用进程中同样挂载定位 hook，与系统测试提供者共同读取同一共享坐标，兼容私有 SDK；`system_server` 仍跳过 hook 以避免软重启。
 - 保持 2.5.0.15 的 APatch / ROOT 授权修复（`su` 合并 stderr、绝对路径 `/system/bin/cmd appops`、`appops get` 生效校验）与测试提供者状态补全。

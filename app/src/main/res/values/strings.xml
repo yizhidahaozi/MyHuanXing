@@ -57,9 +57,8 @@
     <string name="mode_short_xposed">Hook mode</string>
     <string name="mode_short_system">System mode</string>
     <string name="mode_short_developer">Developer mode</string>
-    <string name="mode_short_root">ROOT mode</string>
     <string name="setting_auto_relaunch_title">Relaunch target apps on start</string>
-    <string name="setting_auto_relaunch_desc">In ROOT / developer mode, starting spoofing closes and reopens your starred apps that are running, so they read the new location immediately. Apps that are closed are not launched.</string>
+    <string name="setting_auto_relaunch_desc">When starting spoofing in Developer mode, starred apps that are currently running are closed and reopened (requires root) so they read the new location immediately. Apps that are closed are not launched.</string>
     <string name="target_apps_star_cd">Star to auto-relaunch on start</string>
     <string name="target_apps_starred_hint">★ = relaunch on start (only apps that are running)</string>
     <string name="drawer_group_config">Configuration</string>
@@ -71,10 +70,10 @@
     <string name="drawer_how_to_use">How to use</string>
 
     <!-- Built-in detailed usage guide. Fully offline, read-only, no settings. -->
-    <string name="guide_intro">This guide explains every feature of MyHuanXing separately. Fully offline, read-only, no settings changed. Written for your usual ROOT / LSPosed setup — just follow it.</string>
+    <string name="guide_intro">This guide explains every feature of MyHuanXing separately. Fully offline, read-only, no settings changed. Follow it for your setup: Hook mode with LSPosed on rooted devices, or Developer mode without root.</string>
     <string name="guide_g1_title">Getting started</string>
-    <string name="guide_g1_i1_t">Step 1 · Choose ROOT mode</string>
-    <string name="guide_g1_i1_b">Drawer → Runtime mode → choose ROOT. A rooted phone is enough; no LSPosed and no PC needed. Magisk, KernelSU and APatch all work.</string>
+    <string name="guide_g1_i1_t">Step 1 · Choose a mode</string>
+    <string name="guide_g1_i1_b">Drawer → Runtime mode → choose Hook (recommended). Hook needs Root + LSPosed. If you have neither, choose Developer mode instead. Magisk, KernelSU and APatch all work with Hook.</string>
     <string name="guide_g1_i2_t">Step 2 · Pick a location on the map</string>
     <string name="guide_g1_i2_b">Tap anywhere on the map to drop a pin; an address card and coordinates appear, for example Junyue Community, Baoding 38.86478, 115.46167. You can also tap the search icon to find an address.</string>
     <string name="guide_g1_i3_t">Step 3 · Tap Start</string>
@@ -83,18 +82,16 @@
     <string name="guide_g1_i4_b">Only now open the target app (Amap, WeChat, Mi Health, Douyin, etc.). It cold-starts and reads the fake location on its first read.</string>
     <string name="guide_g1_i5_t">The key order (remember this)</string>
     <string name="guide_g1_i5_b">Start spoofing first, then open the target app — then you never need a restart. The other way around (changing location while the app is already open) requires a restart, see section 3.</string>
-    <string name="guide_g2_title">Four runtime modes (each explained separately)</string>
+    <string name="guide_g2_title">Three runtime modes (each explained separately)</string>
     <string name="guide_g2_i1_t">Hook mode (default)</string>
     <string name="guide_g2_i1_b">Needs Root + LSPosed; tick apps in Target Apps. Coordinates apply in real time; each app needs one restart the first time the hook is installed, never again. Can hide the mock marker, spoof Wi-Fi and GNSS — the most complete mode.</string>
     <string name="guide_g2_i2_t">System mode</string>
     <string name="guide_g2_i2_b">Needs Root + LSPosed; add system framework and phone service to scope, reboot to take effect. Covers cell, Wi-Fi and GMS fused-location cross checks — the most compatible mode. For apps where plain Hook jumps back to the real location.</string>
     <string name="guide_g2_i3_t">Developer mode</string>
     <string name="guide_g2_i3_b">No root; uses Android public test provider. Set this app as mock location app in developer options. The system still flags mock location. For debugging without root.</string>
-    <string name="guide_g2_i4_t">ROOT mode (the one you mainly use)</string>
-    <string name="guide_g2_i4_b">Needs root, no LSPosed, no PC; writes the fake location locally after su grant. The system still flags mock location. Cached-location apps need one restart — an Android mechanism, not a bug.</string>
-    <string name="guide_g3_title">Restarting the target app (key for ROOT)</string>
+    <string name="guide_g3_title">Restarting the target app (key for Developer mode)</string>
     <string name="guide_g3_i1_t">Why a restart is needed</string>
-    <string name="guide_g3_i1_b">ROOT mode does not enter the target app; it only writes the fake location into Android. Whether and when the app reads it is up to the app.</string>
+    <string name="guide_g3_i1_b">Developer mode does not enter the target app; it only writes the fake location into Android. Whether and when the app reads it is up to the app.</string>
     <string name="guide_g3_i2_t">Two kinds of apps</string>
     <string name="guide_g3_i2_b">One type keeps watching the system location (maps, ride-hailing): change coordinates and it updates immediately. The other reads once at launch and caches it (social, delivery, check-in, health): changing coordinates does nothing until you close and reopen it.</string>
     <string name="guide_g3_i3_t">How to use the restart button</string>
@@ -102,10 +99,10 @@
     <string name="guide_g4_title">Scope (LSPosed)</string>
     <string name="guide_g4_i1_t">What scope is</string>
     <string name="guide_g4_i1_b">Scope tells LSPosed which apps to hook. Only Hook and System modes use it.</string>
-    <string name="guide_g4_i2_t">Why ROOT does not need it</string>
-    <string name="guide_g4_i2_b">ROOT and Developer modes use the system test provider and never touch LSPosed, so no scope is needed: no checkboxes and no authorization popup on the Target Apps page.</string>
+    <string name="guide_g4_i2_t">Why Developer mode does not need it</string>
+    <string name="guide_g4_i2_b">Developer mode uses the system test provider and never touches LSPosed, so no scope is needed: no checkboxes and no authorization popup on the Target Apps page.</string>
     <string name="guide_g4_i3_t">The three framework entries</string>
-    <string name="guide_g4_i3_b">system, com.android.phone and android only matter in Hook mode — hooking the system process is what covers fused location. In ROOT mode they are not shown as recommended.</string>
+    <string name="guide_g4_i3_b">system, com.android.phone and android only matter in Hook mode — hooking the system process is what covers fused location. In Developer mode they are not shown as recommended.</string>
     <string name="guide_g5_title">Map and coordinates</string>
     <string name="guide_g5_i1_t">Picking and searching</string>
     <string name="guide_g5_i1_b">Tap the map to drop a pin; the card shows community or landmark name and coordinates, copyable and favoritable. Tap the search icon: Photon by default; after entering your own AMap web-service key in Settings, Chinese search gets more accurate. The key stays local.</string>
@@ -744,8 +741,7 @@
     <string name="spoof_started">Location spoofing started</string>
     <string name="spoof_stopped">Location spoofing stopped</string>
     <string name="spoof_pick_point">Pick a location on the map first</string>
-    <string name="tile_root_required">ROOT mode needs su access</string>
-    <string name="route_mode_unavailable">Enable the module or switch to Developer / ROOT mode first</string>
+    <string name="route_mode_unavailable">Enable the module or switch to Developer mode first</string>
 
     <!-- Permission center: one switch-card per permission, tap opens the system screen -->
     <string name="screen_permissions">Permissions</string>
@@ -757,7 +753,7 @@
     <string name="perm_notification_desc">Keeps the running spoof/joystick notification visible</string>
     <string name="perm_root_title">ROOT access</string>
     <string name="perm_root_desc_off">Not granted. Tap to grant su in your root manager</string>
-    <string name="perm_root_desc_on">Granted. ROOT mode is available</string>
+    <string name="perm_root_desc_on">Granted. ROOT access available</string>
     <string name="perm_module_title">LSPosed module</string>
     <string name="perm_module_desc_off">Not active. Tap to enable MyHuanXing in LSPosed</string>
     <string name="perm_module_desc_on">Active. Hook mode is available</string>
@@ -788,7 +784,7 @@
     <string name="guide_g10_i5_t">Joystick and speed presets</string>
     <string name="guide_g10_i5_b">Joystick mode is Dynamic (direction follows your drag) or Constant (moves at a fixed direction/speed). Walk/Run/Bike/Drive are speed presets and max speed is the ceiling. Use it to push the location around the map in real time, alone or with a route.</string>
     <string name="guide_g10_i6_t">System hooks and Wi-Fi identity</string>
-    <string name="guide_g10_i6_b">These two only work in Hook mode. System hooks extend injection into the system location chain; Wi-Fi identity spoofs SSID/BSSID/signal strength. They have no effect in ROOT mode, so you can ignore them there.</string>
+    <string name="guide_g10_i6_b">These two only work in Hook mode. System hooks extend injection into the system location chain; Wi-Fi identity spoofs SSID/BSSID/signal strength. They have no effect in Developer mode, so you can ignore them there.</string>
     <string name="guide_g10_i7_t">External broadcast control</string>
     <string name="guide_g10_i7_b">When on, other apps can start/stop spoofing through a system broadcast. Off by default — leave it off unless you deliberately want to drive it from another automation tool. Enabling only registers a receiver; nothing is uploaded.</string>
     <string name="guide_g10_i8_t">Search and map source</string>

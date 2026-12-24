@@ -56,9 +56,8 @@
     <string name="mode_short_xposed">Hook-Modus</string>
     <string name="mode_short_system">Systemmodus</string>
     <string name="mode_short_developer">Entwicklermodus</string>
-    <string name="mode_short_root">ROOT-Modus</string>
     <string name="setting_auto_relaunch_title">Ziel-Apps beim Start neu starten</string>
-    <string name="setting_auto_relaunch_desc">Im ROOT-/Entwicklermodus werden markierte, laufende Apps beim Start geschlossen und neu geöffnet, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet.</string>
+    <string name="setting_auto_relaunch_desc">Im Entwicklermodus werden beim Starten laufende markierte Apps geschlossen und neu geöffnet (benötigt Root), damit sie den neuen Standort sofort lesen. Geschlossene Apps werden nicht gestartet.</string>
     <string name="target_apps_star_cd">Markieren für automatischen Neustart</string>
     <string name="target_apps_starred_hint">★ = beim Start neu starten (nur laufende Apps)</string>
     <string name="drawer_group_config">Konfiguration</string>
@@ -69,10 +68,10 @@
     <string name="drawer_how_to_use">Verwendung</string>
 
     <!-- Built-in detailed usage guide. Fully offline, read-only, no settings. -->
-    <string name="guide_intro">Diese Anleitung erklärt jede Funktion von MyHuanXing einzeln. Vollständig offline, ohne Einstellungsänderungen. Für dein ROOT / LSPosed-Setup geschrieben.</string>
+    <string name="guide_intro">Dieser Leitfaden erklärt jede Funktion von MyHuanXing einzeln. Vollständig offline, schreibgeschützt, keine Einstellungen werden geändert. Folge ihm für dein Setup — Hook (LSPosed) mit Root, sonst der Entwicklermodus.</string>
     <string name="guide_g1_title">Erste Schritte</string>
-    <string name="guide_g1_i1_t">Schritt 1 · ROOT-Modus wählen</string>
-    <string name="guide_g1_i1_b">Menü → Laufzeitmodus → ROOT wählen. Ein gerootetes Gerät genügt, kein LSPosed und kein PC nötig. Magisk, KernelSU und APatch funktionieren.</string>
+    <string name="guide_g1_i1_t">Schritt 1 · Modus wählen</string>
+    <string name="guide_g1_i1_b">Drawer → Laufzeitmodus → Hook wählen (empfohlen). Hook benötigt Root + LSPosed. Ohne beides wähle stattdessen den Entwicklermodus. Magisk, KernelSU und APatch funktionieren alle mit Hook.</string>
     <string name="guide_g1_i2_t">Schritt 2 · Ort auf der Karte wählen</string>
     <string name="guide_g1_i2_b">Beliebig auf die Karte tippen, ein Marker erscheint; darunter Adresse und Koordinaten, z. B. Junyue Community, Baoding 38.86478, 115.46167. Oben das Suchsymbol antippen.</string>
     <string name="guide_g1_i3_t">Schritt 3 · Start tippen</string>
@@ -81,18 +80,16 @@
     <string name="guide_g1_i4_b">Erst jetzt die Ziel-App öffnen (Amap, WeChat, Mi Health, Douyin usw.). Sie startet frisch und liest den falschen Standort.</string>
     <string name="guide_g1_i5_t">Die entscheidende Reihenfolge (merken)</string>
     <string name="guide_g1_i5_b">Zuerst simulieren, dann die Ziel-App öffnen — dann nie ein Neustart nötig. Umgekehrt (Standort ändern, während die App offen ist) ist ein Neustart nötig, siehe Abschnitt 3.</string>
-    <string name="guide_g2_title">Vier Laufzeitmodi (je einzeln erklärt)</string>
+    <string name="guide_g2_title">Drei Laufzeitmodi (jeweils einzeln erklärt)</string>
     <string name="guide_g2_i1_t">Hook-Modus (Standard)</string>
     <string name="guide_g2_i1_b">Benötigt Root + LSPosed, Apps in Ziel-Apps anhaken. Koordinaten wirken in Echtzeit; jede App braucht beim ersten Hook einmal einen Neustart. Kann Mock-Marker, Wi-Fi und GNSS fälschen — der vollständigste Modus.</string>
     <string name="guide_g2_i2_t">System-Modus</string>
     <string name="guide_g2_i2_b">Benötigt Root + LSPosed; System-Framework und Telefondienst zum Scope hinzufügen, danach neu booten. Deckt Mobilfunk-, Wi-Fi- und GMS-Fusion ab — am kompatibelsten.</string>
     <string name="guide_g2_i3_t">Entwickler-Modus</string>
     <string name="guide_g2_i3_b">Kein Root, nutzt öffentlichen Test-Provider. App in den Entwickleroptionen als Mock-Standort-App festlegen. Das System markiert den Standort weiterhin als simuliert.</string>
-    <string name="guide_g2_i4_t">ROOT-Modus (den du hauptsächlich nutzt)</string>
-    <string name="guide_g2_i4_b">Benötigt Root, kein LSPosed, kein PC; schreibt den Standort nach su-Gewährung lokal. Das System markiert ihn weiterhin als simuliert. Cache-Apps brauchen einen Neustart — Android-Mechanismus, kein Fehler.</string>
-    <string name="guide_g3_title">Ziel-App neu starten (wichtig für ROOT)</string>
+    <string name="guide_g3_title">Ziel-App neu starten (wichtig im Entwicklermodus)</string>
     <string name="guide_g3_i1_t">Warum ein Neustart nötig ist</string>
-    <string name="guide_g3_i1_b">ROOT-Modus dringt nicht in die Ziel-App ein, sondern schreibt nur ins Android-System. Ob und wann die App es liest, entscheidet sie.</string>
+    <string name="guide_g3_i1_b">Der Entwicklermodus dringt nicht in die Ziel-App ein, sondern schreibt nur den Fake-Standort ins Android-System. Ob und wann die App ihn liest, entscheidet sie.</string>
     <string name="guide_g3_i2_t">Zwei Arten von Apps</string>
     <string name="guide_g3_i2_b">Die eine Art beobachtet den Systemstandort laufend (Karten, Ride-Hailing): sofortige Aktualisierung. Die andere liest einmal beim Start und speichert es (Social, Lieferung, Check-in, Health): erst Schließen und Öffnen hilft.</string>
     <string name="guide_g3_i3_t">Den Neustart-Button nutzen</string>
@@ -100,10 +97,10 @@
     <string name="guide_g4_title">Scope (LSPosed)</string>
     <string name="guide_g4_i1_t">Was Scope ist</string>
     <string name="guide_g4_i1_b">Scope sagt LSPosed, in welche Apps es hookt. Nur Hook- und System-Modus nutzen es.</string>
-    <string name="guide_g4_i2_t">Warum ROOT es nicht braucht</string>
-    <string name="guide_g4_i2_b">ROOT- und Entwickler-Modus nutzen den Test-Provider und berühren LSPosed nicht: keine Kontrollkästchen, kein Autorisierungsdialog auf der Ziel-Apps-Seite.</string>
+    <string name="guide_g4_i2_t">Warum der Entwicklermodus keinen Scope braucht</string>
+    <string name="guide_g4_i2_b">Der Entwicklermodus nutzt den System-Test-Provider und berührt LSPosed nie, daher ist kein Scope nötig: keine Häkchen und kein Berechtigungs-Popup auf der Ziel-Apps-Seite.</string>
     <string name="guide_g4_i3_t">Die drei Framework-Einträge</string>
-    <string name="guide_g4_i3_b">system, com.android.phone und android sind nur im Hook-Modus sinnvoll — das Hooking des Systemprozesses deckt Fusion-Lokalisierung ab. Im ROOT-Modus nicht als empfohlen gezeigt.</string>
+    <string name="guide_g4_i3_b">system, com.android.phone und android sind nur im Hook-Modus sinnvoll — das Hooking des Systemprozesses deckt Fusion-Lokalisierung ab. Im Entwicklermodus nicht als empfohlen gezeigt.</string>
     <string name="guide_g5_title">Karte und Koordinaten</string>
     <string name="guide_g5_i1_t">Wählen und Suchen</string>
     <string name="guide_g5_i1_b">Karte antippen: Karte zeigt Gemeinde/Sehenswürdigkeit und Koordinaten zum Kopieren/Merken. Suchsymbol: standard Photon; nach eigenem AMap-Key in den Einstellungen genauer. Key bleibt lokal.</string>
@@ -517,7 +514,7 @@
     <string name="guide_g10_i5_t">Joystick und Geschwindigkeitsprofile</string>
     <string name="guide_g10_i5_b">Der Joystick-Modus ist Dynamisch (Richtung folgt dem Ziehen) oder Konstant (feste Richtung/Geschwindigkeit). Gehen/Laufen/Fahrrad/Auto sind Geschwindigkeitsprofile, die Höchstgeschwindigkeit ist das Limit. Damit lässt sich der Standort in Echtzeit verschieben.</string>
     <string name="guide_g10_i6_t">System-Hooks und WLAN-Identität</string>
-    <string name="guide_g10_i6_b">Diese beiden wirken nur im Hook-Modus. System-Hooks erweitern die Injektion auf die Systemortung; WLAN-Identität fälscht SSID/BSSID/Signalstärke. Im ROOT-Modus haben sie keine Wirkung und können ignoriert werden.</string>
+    <string name="guide_g10_i6_b">Diese beiden wirken nur im Hook-Modus. System-Hooks erweitern die Injektion auf die Systemortung; WLAN-Identität fälscht SSID/BSSID/Signalstärke. Im Entwicklermodus haben sie keine Wirkung und können ignoriert werden.</string>
     <string name="guide_g10_i7_t">Externe Broadcast-Steuerung</string>
     <string name="guide_g10_i7_b">Wenn aktiv, können andere Apps die Simulation per System-Broadcast starten/stoppen. Standardmäßig aus — nur aktivieren, wenn du sie bewusst aus einer anderen Automatisierung steuern willst. Es wird nur ein Empfänger registriert; nichts wird hochgeladen.</string>
     <string name="guide_g10_i8_t">Suche und Kartenquelle</string>
@@ -669,14 +666,14 @@
     <string name="perm_overlay_desc">Zeigt den schwebenden Joystick und die Routensteuerung über anderen Apps</string>
     <string name="perm_overlay_title">Über anderen Apps anzeigen</string>
     <string name="perm_root_desc_off">Nicht erteilt. Tippen, um su im Root-Manager zu erteilen</string>
-    <string name="perm_root_desc_on">Erteilt. ROOT-Modus verfügbar</string>
+    <string name="perm_root_desc_on">Erteilt. Root-Zugriff verfügbar</string>
     <string name="perm_root_title">ROOT-Zugriff</string>
     <string name="perm_status_not_set">Nicht gesetzt</string>
     <string name="perm_status_set">Gesetzt</string>
     <string name="route_card_title">Routensimulation</string>
     <string name="route_empty_body">Auf die Karte tippen, um mindestens 2 Punkte zu setzen und eine straßenfolgende Route zu erstellen</string>
     <string name="route_empty_title">Noch keine Wegpunkte</string>
-    <string name="route_mode_unavailable">Zuerst das Modul aktivieren oder in den Entwickler-/ROOT-Modus wechseln</string>
+    <string name="route_mode_unavailable">Zuerst das Modul aktivieren oder in den Entwicklermodus wechseln</string>
     <string name="route_points_chip">Punkte</string>
     <string name="route_points_count">Punkte · %1$d</string>
     <string name="route_stat_distance">Entfernung</string>
@@ -758,7 +755,6 @@
     <string name="tile_cd_active">Tippen, um Standort-Spoofing zu stoppen</string>
     <string name="tile_label">Standort simulieren</string>
     <string name="tile_label_active">Simulation läuft</string>
-    <string name="tile_root_required">ROOT-Modus benötigt su-Zugriff</string>
     <string name="tip_all_good">Keine offensichtlichen Probleme gefunden. Zeigt die Ziel-App weiterhin den echten Standort, beende und öffne sie erneut.</string>
     <string name="tip_amap_body">Für die Suche chinesischer Wohnanlagen/Orte einen eigenen AMap-Webservice-Schlüssel in den Einstellungen hinzufügen. Ohne ihn wird Photon verwendet.</string>
     <string name="tip_amap_title">Bessere chinesische Suche</string>

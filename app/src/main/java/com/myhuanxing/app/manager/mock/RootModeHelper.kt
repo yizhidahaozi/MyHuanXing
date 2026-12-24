@@ -13,12 +13,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Root-only helpers for ROOT mode.
+ * Root-only helpers used by the manager UI and LSPosed scope management.
  *
- * ROOT mode does not inject into `system_server`; it uses root to grant the
- * `android:mock_location` app-op on the device itself, so [MockProviderEngine] can run
- * without LSPosed and without a computer/adb. The [MockProviderEngine] still uses only
- * Android's public test-provider API.
+ * These provide on-device `su` execution plus a handful of root-only operations: detecting
+ * root, opening the root manager, force-stopping a target app and checking whether a package
+ * has a live process. They power the permissions page and the auto-relaunch flow; they do not
+ * inject into `system_server`.
  */
 object RootModeHelper {
     private data class ShellResult(val code: Int, val output: String)
