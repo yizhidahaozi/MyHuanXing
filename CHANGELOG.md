@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0.30 (versionCode 2050030)
+- **开发者模式新增微信 / 腾讯系免 Root 兼容助手**：微信的腾讯定位 SDK 会优先用 Wi-Fi 与基站网络定位覆盖 GPS。在「目标应用」页顶部提供免 Root 兼容卡片，通过 Shizuku（Android 11+ 可用无线调试激活，无需 Root / Xposed）把微信的 `coarse_location` 与 `wifi_scan` app-op 设为 `ignore`、保留 `fine_location allow`，并强制停止微信以清除旧位置缓存，使微信只能读取我们注入的 GPS 测试提供者；支持一键恢复默认定位源。未安装 Shizuku 时可一键复制等价的 ADB 命令在电脑执行。
+- **边界说明**：免 Root 无法抹除 `Location.isFromMockProvider`，若微信仍主动拒绝带模拟标记的 GPS 定位，则需要使用 Hook / 系统模式。
+
 ## 2.5.0.29 (versionCode 2050029)
 - **借鉴成熟免 Root 项目，强化开发者模式防「闪回真实位置」**：注入节奏、缓存刷新与覆盖自愈全面升级，均无需 Root、无需新增依赖。
   - **启动突发 + 高频兼容窗口**：启动先 30 次 ×120 ms 突发注入，前 60 秒 300 ms 高频兼容，稳态 400 ms（不慢于调用方设定的间隔）；检测到覆盖后再追加 12 次恢复突发。
