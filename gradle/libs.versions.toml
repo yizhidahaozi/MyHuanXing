@@ -17,6 +17,7 @@ gson = "2.14.0"
 hiddenapibypass = "6.1"
 coil = "2.7.0"
 reorderable = "2.4.3"
+shizuku = "13.1.5"
 maplibreSdk = "13.7.1"
 maplibreAnnotation = "3.0.2"
 kotlinxCoroutinesTest = "1.10.2"
@@ -49,6 +50,8 @@ gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenapibypass" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 maplibre-android-sdk = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibreSdk" }
 maplibre-annotation = { group = "org.maplibre.gl", name = "android-plugin-annotation-v9", version.ref = "maplibreAnnotation" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }

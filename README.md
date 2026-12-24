@@ -385,6 +385,7 @@ adb shell appops get com.myhuanxing.app android:mock_location
 - 没有勾选圆圈；点击应用行或右侧的**打开**按钮会直接启动该应用（未运行时冷启动，已运行时切到前台），**全程不需要 Root**，也不会请求 LSPosed 作用域。
 - 开发者模式不提供强制停止 / 重启目标应用：免 Root 无法代你强停其他应用。若目标应用已经打开并缓存了旧位置，请到系统设置里强制停止它，再回来重新打开。
 - 因此这里没有星标，设置页也没有「开始时自动重启目标应用」；根依赖的 **↻** 手动重启只在 Hook 模式（本身就需要 Root）中对已勾选的应用提供。
+- 页面顶部提供「微信 / 腾讯系兼容（免 Root）」卡片：可借助 Shizuku 一键把微信限制为「仅 GPS 精确位置」并强停微信清缓存，或一键复制等价 ADB 命令；也可恢复默认定位源。详见下方「微信等依赖腾讯私有定位 SDK 的应用」。
 
 #### 启动、停止与状态确认
 
@@ -427,7 +428,16 @@ adb shell appops get com.myhuanxing.app android:mock_location
 - **定位质量参数只有一部分生效**：水平精度、海拔、速度会传入测试位置；随机偏移、GPS 噪声、垂直精度、平均海平面、速度精度在开发者模式下不参与注入（详见「定位质量」）。
 - **坐标系取当前地图源换算**：如果在选点后又切换了地图源或系统语言，开发者模式的换算基准可能和选点时不一致，导致几百米偏移。选点后不要改地图源；若改了，请重新选点（Hook 模式不受影响）。
 - **不要同时使用其他模拟定位应用**：多个应用同时占用测试提供者可能冲突，启动前先停掉其他模拟定位工具。
-- **微信等依赖腾讯私有定位 SDK 的应用**：开发者模式只写系统测试位置，微信可能仍读私有 SDK。若设备恰好也启用了 LSPosed 并勾选了微信，当前版本会在微信进程内自动安装腾讯定位兼容 Hook；纯开发者模式（无 LSPosed）不保证微信内生效。
+- **微信等依赖腾讯私有定位 SDK 的应用**：腾讯定位 SDK 会优先用 Wi-Fi / 基站网络定位覆盖 GPS，也会主动检查模拟标记。免 Root 下可在「目标应用」页顶部的「微信 / 腾讯系兼容」卡片中，通过 Shizuku（无需 Root，Android 11+ 用无线调试激活）执行：
+
+  ```bash
+  adb shell cmd appops set com.tencent.mm android:coarse_location ignore
+  adb shell cmd appops set com.tencent.mm android:wifi_scan ignore
+  adb shell cmd appops set com.tencent.mm android:fine_location allow
+  adb shell am force-stop com.tencent.mm
+  ```
+
+  这样微信只能读取 GPS 精确位置（即注入的测试提供者），并清掉旧位置缓存；用完后点「恢复默认定位源」还原。若微信仍主动拒绝带模拟标记的 GPS 定位，则纯免 Root 无法绕过，需改用 Hook / 系统模式。若设备恰好也启用了 LSPosed 并勾选了微信，当前版本会在微信进程内自动安装腾讯定位兼容 Hook。
 - 报错信息对照：
   - `Cannot create GPS test provider ... Check app-op ...` → mock_location 未授权或位置权限缺失。
   - `Injection failed: no test provider accepted the location` → 提供者已创建但推送全被拒，常见于系统限制或其他模拟应用冲突，停止后重试或重启设备。
@@ -706,6 +716,7 @@ adb shell am broadcast -a com.myhuanxing.app.action.STOP -p com.myhuanxing.app
 | 开发者模式启动报 `Cannot create GPS test provider` | 没设为模拟位置应用；定位权限没给；刚授权后未重开应用 | 开发者选项里选「My幻行」，或 `appops set … allow`；授予精确定位；重开应用再试 |
 | 开发者模式启动报 `Injection failed` | 测试提供者被拒；其他模拟定位应用冲突；系统限制 | 停掉其他模拟定位软件；强制停止 My幻行后重试；必要时重启手机 |
 | 开发者模式启动后切到目标应用就不动了 | My幻行后台进程被系统回收，或目标应用主动拒绝了带模拟标记的定位 | 设置电池不优化、允许自启动、保持通知可见；查看运行日志中的 `Provider coverage detected` 与 `tick` 行；若注入持续成功仍跳回，则属于目标应用反模拟检测，需 Root + Hook/系统模式 |
+| 开发者模式下微信显示真实位置 | 微信腾讯定位 SDK 用 Wi-Fi / 基站网络定位覆盖 GPS，或拒绝模拟标记 | 在「目标应用」页顶部「微信 / 腾讯系兼容」卡片一键限制微信仅 GPS 并强停重开（或复制 ADB 命令）；仍跳回则说明微信拒绝模拟标记，需 Root + Hook / 系统模式 |
 | 目标应用显示「模拟位置 / 虚拟位置」提示 | 开发者模式系统固定标记；或应用自己检测到 | 纯开发者模式无法隐藏；改用 Hook 模式（LSPosed + 勾选目标应用），Hook 生成的假位置默认不带模拟标记 |
 | 地图上点「开始」提示先选点 | 还没选点 / 选点被清除了 | 在地图上点击落点，或搜索、历史里选一个 |
 | 地图界面没有摇杆图标 / 摇杆不可用 | 还没开始模拟、没有选点、线路播放中 | 先选点并启动模拟；停止线路后再开摇杆 |

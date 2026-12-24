@@ -1,0 +1,96 @@
+package com.myhuanxing.app.manager.mock
+
+import android.content.pm.PackageManager
+import com.myhuanxing.app.manager.log.RunLog
+import moe.shizuku.server.IShizukuService
+import rikka.shizuku.Shizuku
+import java.io.FileInputStream
+
+/**
+ * Root-free privileged shell bridge for apps that need to relax their location sources.
+ *
+ * Shizuku (or Sui) runs a server with shell/root identity without unlocking root on the device:
+ * on non-rooted Android 11+ it is started from Wireless debugging. For Tencent/WeChat SDKs that
+ * fuse Wi-Fi/cell triangulation over GPS, we use the shell app-op commands to restrict the target
+ * app to GPS only (our test provider) and force-stop it so cached real fixes are discarded.
+ *
+ * No root, no Xposed, no modification of system_server. ADB shell has limited privileges, so
+ * failure is reported verbatim to the user instead of pretending success.
+ */
+object ShizukuGate {
+    const val REQUEST_CODE = 0x5A1
+
+    /** WeChat, whose Tencent Location SDK fuses Wi-Fi/cell and is the main compatibility target. */
+    const val WECHAT_PACKAGE = "com.tencent.mm"
+
+    enum class Status { NOT_INSTALLED, UNSUPPORTED, NEED_PERMISSION, READY }
+
+    data class ShellResult(val exitCode: Int, val stdout: String, val stderr: String) {
+        val ok: Boolean get() = exitCode == 0
+        val output: String get() = (stdout + stderr).trim()
+    }
+
+    fun status(): Status = runCatching {
+        if (Shizuku.isPreV11()) return Status.UNSUPPORTED
+        if (!Shizuku.pingBinder()) return Status.NOT_INSTALLED
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            return Status.NEED_PERMISSION
+        }
+        Status.READY
+    }.getOrDefault(Status.NOT_INSTALLED)
+
+    fun requestPermission() {
+        runCatching {
+            if (!Shizuku.isPreV11() && Shizuku.pingBinder()) {
+                Shizuku.requestPermission(REQUEST_CODE)
+            }
+        }
+    }
+
+    /** Commands that force [pkg] to use GPS (fine location) only and clear its cached fix. */
+    fun gpsOnlyCommands(pkg: String): List<String> = listOf(
+        "cmd appops set $pkg android:coarse_location ignore",
+        "cmd appops set $pkg android:wifi_scan ignore",
+        "cmd appops set $pkg android:fine_location allow",
+        "am force-stop $pkg",
+    )
+
+    /** Commands that restore the default network/Wi-Fi location sources for [pkg]. */
+    fun restoreCommands(pkg: String): List<String> = listOf(
+        "cmd appops set $pkg android:coarse_location allow",
+        "cmd appops set $pkg android:wifi_scan allow",
+    )
+
+    /** Copyable adb script for users who prefer running the commands from a computer. */
+    fun adbScript(pkg: String): String = gpsOnlyCommands(pkg).joinToString("\n") { "adb shell $it" }
+
+    fun applyGpsOnly(pkg: String): ShellResult = runAll(gpsOnlyCommands(pkg), "gps-only $pkg")
+
+    fun restore(pkg: String): ShellResult = runAll(restoreCommands(pkg), "restore $pkg")
+
+    private fun runAll(commands: List<String>, label: String): ShellResult {
+        val outputs = mutableListOf<String>()
+        commands.forEach { command ->
+            val result = runShell(command)
+            if (!result.ok) {
+                RunLog.w("Shizuku", "$label failed on `$command`: ${result.output}")
+                return result.copy(stdout = (outputs + result.output).joinToString("\n"))
+            }
+            outputs += result.output
+        }
+        RunLog.i("Shizuku", "$label ok")
+        return ShellResult(0, outputs.filter { it.isNotBlank() }.joinToString("\n"), "")
+    }
+
+    fun runShell(command: String): ShellResult = runCatching {
+        val binder = Shizuku.getBinder()
+            ?: return ShellResult(-1, "", "Shizuku service unavailable")
+        val service = IShizukuService.Stub.asInterface(binder)
+        val process = service.newProcess(arrayOf("sh", "-c", command), null, null)
+        val stdout = FileInputStream(process.inputStream.fileDescriptor).bufferedReader().use { it.readText() }
+        val stderr = FileInputStream(process.errorStream.fileDescriptor).bufferedReader().use { it.readText() }
+        val code = process.waitFor()
+        runCatching { process.destroy() }
+        ShellResult(code, stdout, stderr)
+    }.getOrElse { ShellResult(-1, "", it.message ?: it.javaClass.simpleName) }
+}

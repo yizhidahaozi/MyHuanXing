@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,7 @@ import androidx.navigation.NavController
 import com.myhuanxing.app.R
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -189,6 +191,7 @@ private fun TargetAppsContent(
     var searchActive by remember { mutableStateOf(false) }
     var filterExpanded by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val compatScope = rememberCoroutineScope()
 
     val listState = rememberLazyListState()
     // PullToRefreshBox owns the indicator/refresh animation; we only keep the original
@@ -423,6 +426,16 @@ private fun TargetAppsContent(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                                if (!uiState.isHookMode) {
+                                    item(key = "wechat_compat") {
+                                        WeChatCompatCard(
+                                            onMessage = { msg ->
+                                                compatScope.launch { snackbarHostState.showSnackbar(msg) }
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+                                }
                                 items(uiState.filteredApps, key = { "${it.packageName}@${it.userId}" }) { app ->
                                     Column(modifier = Modifier.animateItem()) {
                                         TargetAppRow(
