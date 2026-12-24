@@ -11,6 +11,11 @@
 开源、免费的 Android 定位调试模块（LSPosed / Xposed），基于 MIT 项目 [XposedFakeLocation](https://github.com/noobexon1/XposedFakeLocation) 独立派生。用于**合法授权**场景下的应用调试与定位链路测试：在地图上选点、用摇杆走动、沿真实道路回放线路，可只作用于指定应用，也可注入系统级。
 
 - 安装包：https://github.com/yizhidahaozi/MyHuanXing/releases/latest
+- 国内加速下载：GitHub 直连慢时，把 Release 里的 APK 下载链接粘贴到以下任一镜像站即可加速（App 内「检查更新」会自动走这些节点并校验 SHA-256）：
+  - https://gh-proxy.com/
+  - https://gh-proxy.org/
+  - https://ghproxy.net/
+  - https://fastgit.cc/
 - 源码：https://github.com/yizhidahaozi/MyHuanXing
 
 > [!IMPORTANT]
