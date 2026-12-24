@@ -192,6 +192,7 @@ My幻行只做**开发调试 / 功能测试 / 个人研究**用途的定位模�
 2. GitHub 直连较慢时，把 Release 的 APK 链接粘贴到 README 列出的国内加速镜像（如 `https://gh-proxy.com/`、`https://ghproxy.net/` 等）下载；应用内「检查更新」也会自动走加速节点并校验文件。
 3. 应用包名为 `com.myhuanxing.app`，LSPosed 列表和桌面显示为「My幻行」。
 4. 如果你是从旧版「My轻路」（`com.myqinglu.app`）升级：两者是不同应用，需先卸载旧版再安装，数据不会迁移，LSPosed 里也要重新启用模块并重新勾选作用域。
+5. 如果你是从 **v2.5.0.32 之前**的 My幻行版本升级：旧版使用 OpenLocus 或 debug 签名，与新版固定签名不同，Android 不允许覆盖安装。请先在旧版「设置 → 导出设置」，卸载旧版后安装新版，再「设置 → 导入设置」。**从 v2.5.0.32 起签名已固定，之后所有更新都可直接点应用内「设置 → 检查更新」在线覆盖安装，无需再卸载。**
 
 #### 首次启动：权限中心
 
@@ -928,8 +929,8 @@ JDK 21 + Android SDK 36 + Gradle Wrapper 8.9（Gradle 8.9 不支持 JDK 25）。
 ```
 
 - 产物：`app/build/outputs/apk/release/app-release.apk`；调试包用 `assembleDebug`。
-- release 读取项目根 `keystore.properties`（已 gitignore）指向的正式密钥；无密钥时回退 debug 签名，不影响编译。构建后自动校验 Gson 模型未被混淆，防止闪退回归。
-- 安装包与校验文件在 `dist/`（按版本分目录），证书指纹见 `dist/CERT_FINGERPRINT.txt`。私钥在仓库外的 `openlocus-signing/`，**务必备份**。
+- release 优先读取项目根 `keystore.properties`（已 gitignore）指向的自定义密钥；未配置时使用仓库内固定的 `signing/myhuanxing-release.jks`（凭据见 `signing/signing.properties`），确保任意克隆与 CI 构建产出**同一张证书**，应用内「检查更新」可始终覆盖安装。该密钥为公开密钥，仅保证升级连续性，不作为发布者身份认证。构建后自动校验 Gson 模型未被混淆，防止闪退回归。
+- 安装包与校验文件在 `dist/`（按版本分目录），证书指纹见 `dist/CERT_FINGERPRINT.txt`（含 v2.5.0.32 起的新证书与历史 OpenLocus 证书）。
 
 > 从 2.0.0 起应用更名为 My幻行、包名改为 `com.myhuanxing.app`，这是一个全新应用：旧版 My轻路（`com.myqinglu.app`）需先卸载再安装，数据不迁移；LSPosed 中需重新启用模块并勾选作用域。
 

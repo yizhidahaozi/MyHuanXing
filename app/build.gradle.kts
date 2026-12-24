@@ -17,7 +17,7 @@ kotlin {
 
 // Version is derived from the release tag in CI (passed via -PappVersionName=vX.Y.Z.B or the
 // APP_VERSION_NAME env var). Local builds fall back to the dev version below.
-val fallbackVersionName = "2.5.0.31"
+val fallbackVersionName = "2.5.0.32"
 
 fun resolveVersionName(): String {
     val provided = (project.findProperty("appVersionName") as String?)
@@ -42,15 +42,26 @@ fun resolveVersionCode(versionName: String): Int {
 val appVersionName = resolveVersionName()
 val appVersionCode = resolveVersionCode(appVersionName)
 
-// Release signing is optional and never committed: keystore.properties (gitignored) points to
-// a keystore kept outside the repository. Clones without it fall back to the debug signature.
-val signingProps = Properties().apply {
-    val file = rootProject.file("keystore.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+// Release signing: a local keystore.properties (gitignored) takes precedence for custom
+// distributor keys. Otherwise use the fixed key committed under signing/ so every clone and CI
+// build produces the same certificate, keeping in-app upgrades installable over each other.
+// Certificate fingerprints are recorded in dist/CERT_FINGERPRINT.txt.
+val signingProps: Properties? = listOf("keystore.properties", "signing/signing.properties")
+    .map { rootProject.file(it) }
+    .filter { it.isFile }
+    .mapNotNull { file ->
+        Properties().apply { file.inputStream().use { load(it) } }.takeIf { props ->
+            props.getProperty("storeFile")?.let { path ->
+                val candidate = File(path)
+                (if (candidate.isAbsolute) candidate else rootProject.file(path)).isFile
+            } == true
+        }
+    }
+    .firstOrNull()
+val releaseKeyFile = signingProps?.getProperty("storeFile")?.let { path ->
+    val candidate = File(path)
+    if (candidate.isAbsolute) candidate else rootProject.file(path)
 }
-val releaseKeyFile = signingProps.getProperty("storeFile")
-    ?.let { File(it) }
-    ?.takeIf { it.isFile }
 
 android {
     namespace = "com.myhuanxing.app"
@@ -70,7 +81,7 @@ android {
 
     signingConfigs {
         create("release") {
-            if (releaseKeyFile != null) {
+            if (releaseKeyFile != null && signingProps != null) {
                 storeFile = releaseKeyFile
                 storePassword = signingProps.getProperty("storePassword")
                 keyAlias = signingProps.getProperty("keyAlias")

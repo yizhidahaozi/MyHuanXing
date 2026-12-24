@@ -18,6 +18,8 @@
 *.jks
 *.p12
 *.keystore
+# Fixed release key committed on purpose so every build produces the same signature
+!signing/myhuanxing-release.jks
 
 # === Android Studio ===
 .idea/

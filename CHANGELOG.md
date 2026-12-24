@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0.32 (versionCode 2050032)
+- **固定 Release 签名，恢复应用内在线升级**：此前 `keystore.properties` 未入库、CI 与克隆环境一律回退 debug 签名，导致历史版本签名多次漂移，同包名覆盖安装报「签名不一致」。现在在无本地 `keystore.properties` 时统一使用仓库内固定密钥 `signing/myhuanxing-release.jks`（凭据在 `signing/signing.properties`），所有克隆与 CI 构建产出同一张证书（`CN=MyHuanXing`，SHA-256 `6C:D0:EE:60:…:7F:90`），应用内「检查更新」可一直在线覆盖安装。该密钥公开，仅用于升级连续性，不作为发布者身份认证。
+- **一次性迁移说明**：从 v2.5.0.32 之前的 OpenLocus / debug 签名版升级时，仍需先导出设置、卸载旧版、安装新版后再导入设置；此后不再需要卸载。`dist/CERT_FINGERPRINT.txt` 与 README 同步更新。
+
 ## 2.5.0.31 (versionCode 2050031)
 - **修复高德约 10 秒弹回真实位置**：高德定位 SDK 会再做一轮 Wi-Fi / 基站融合并用网络定位覆盖注入的 GPS 测试提供者，与微信同源。将免 Root 定位源收敛助手从「微信专用」扩展为**高德地图 / 微信双目标**，可分别通过 Shizuku 一键把目标应用的 `coarse_location`、`wifi_scan` app-op 设为 `ignore`、保留 `fine_location allow` 并强停清缓存（未装 Shizuku 时可一键复制对应 ADB 命令），也支持一键恢复默认定位源。
 - **修复覆盖自愈反向制造注入空洞**：此前每检测到一次 `getLastKnownLocation` 被覆盖就执行 `removeTestProvider` + `addTestProvider`，删建间隙会让高德等应用读并缓存真实位置。现在改为每 500 ms 核对 `gps`/`network`/`fused`，发现覆盖先直接补发 + 120 ms 恢复突发，仅在提供者缺失/被禁用或连续 3 次被覆盖时才重建；稳态注入间隔统一为 300 ms。

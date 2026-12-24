@@ -16,3 +16,25 @@ The SHA-256 digest above must match "Signer #1 certificate SHA-256 digest".
 IMPORTANT: this key is private to the distributor and is NOT in the git repository.
 Back it up; losing it makes future updates uninstallable on top of this build.
 The same certificate signs 1.0.1 and 1.1.0, so 1.1.0 installs as an in-place update.
+
+================================================================================
+Current release certificate (from v2.5.0.32 onwards)
+================================================================================
+Signer DN      : CN=MyHuanXing, O=MyHuanXing Contributors, C=CN
+Key algorithm  : RSA 3072
+Validity       : 10000 days from 2026-12-24
+Signature      : APK Signature Scheme v2 (minSdk 29 = Android 10+)
+
+SHA-256        : 6C:D0:EE:60:EC:68:1B:EA:96:67:5D:CC:1C:44:E8:51:11:EC:7A:A6:A2:67:22:32:79:71:D2:A5:46:C1:7F:90
+SHA-1          : BE:EE:7F:EC:C5:C2:00:BE:08:29:E7:5C:5D:8D:8E:D0:E5:AA:36:36
+
+The keystore is committed at signing/myhuanxing-release.jks with credentials in
+signing/signing.properties, so every clone and CI build produces the same signature
+and in-app "Check for update" can install newer releases over each other.
+A local keystore.properties (gitignored) still takes precedence for custom builds.
+This public key guarantees upgrade continuity, NOT publisher identity.
+
+Migrating from builds signed with the older OpenLocus / debug certificates:
+Android forbids overwriting an app with a different signature, so uninstall the
+old build once (export settings first, then re-import after installing v2.5.0.32+).
+From v2.5.0.32 onwards, no further uninstall is required for updates.
