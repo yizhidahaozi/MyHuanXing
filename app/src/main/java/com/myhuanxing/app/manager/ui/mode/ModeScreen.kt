@@ -1,5 +1,8 @@
 package com.myhuanxing.app.manager.ui.mode
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +50,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import com.myhuanxing.app.R
@@ -88,6 +96,26 @@ fun ModeScreen(navController: NavController) {
 
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
+
+    // Developer-mode readiness is the two things it actually needs (precise location +
+    // mock-location app-op), not the LSPosed module or a target scope. Refresh on resume so
+    // returning from developer options / app details updates the status card immediately.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var locationGranted by remember { mutableStateOf(hasFineLocation(context)) }
+    var mockLocationGranted by remember {
+        mutableStateOf(MockProviderEngine.isMockLocationGranted(context))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                locationGranted = hasFineLocation(context)
+                mockLocationGranted = MockProviderEngine.isMockLocationGranted(context)
+                mockRunning = MockProviderEngine.isRunning()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Switching modes changes the injection path, so any in-flight spoof must stop and the shared
     // isPlaying flag must be reset. Otherwise a running Developer-mode session leaves isPlaying=true
@@ -139,8 +167,11 @@ fun ModeScreen(navController: NavController) {
         }
 
         StatusOverviewCard(
+            isDeveloperMode = SpoofEngine.usesTestProvider(mode),
             moduleActive = moduleActive,
             scopeCount = scopeCount,
+            locationGranted = locationGranted,
+            mockLocationGranted = mockLocationGranted,
             hasPoint = hasPoint,
             onOpenDiagnostics = { navController.navigate(Screen.Diagnostics.route) },
             onOpenScope = { navController.navigate(Screen.TargetApps.route) },
@@ -315,8 +346,11 @@ private fun ModeOption(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StatusOverviewCard(
+    isDeveloperMode: Boolean,
     moduleActive: Boolean,
     scopeCount: Int,
+    locationGranted: Boolean,
+    mockLocationGranted: Boolean,
     hasPoint: Boolean,
     onOpenDiagnostics: () -> Unit,
     onOpenScope: () -> Unit,
@@ -344,8 +378,16 @@ private fun StatusOverviewCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            StatusItem(label = stringResource(R.string.mode_status_module), ready = moduleActive)
-            StatusItem(label = stringResource(R.string.mode_status_scope), ready = scopeCount > 0, suffix = if (scopeCount > 0) "$scopeCount" else null)
+            if (isDeveloperMode) {
+                // Developer mode is root-free and has no LSPosed scope: showing "module not
+                // ready / scope 0" here looked like a broken prerequisite for a mode that
+                // explicitly does not need either.
+                StatusItem(label = stringResource(R.string.mode_status_location), ready = locationGranted)
+                StatusItem(label = stringResource(R.string.mode_status_mock_appop), ready = mockLocationGranted)
+            } else {
+                StatusItem(label = stringResource(R.string.mode_status_module), ready = moduleActive)
+                StatusItem(label = stringResource(R.string.mode_status_scope), ready = scopeCount > 0, suffix = if (scopeCount > 0) "$scopeCount" else null)
+            }
             StatusItem(label = stringResource(R.string.mode_status_point), ready = hasPoint)
         }
     }
@@ -413,3 +455,7 @@ private fun CoordinateOption(
         )
     }
 }
+
+private fun hasFineLocation(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED

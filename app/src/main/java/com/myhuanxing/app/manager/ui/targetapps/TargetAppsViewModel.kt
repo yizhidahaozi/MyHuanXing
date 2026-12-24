@@ -55,7 +55,6 @@ data class TargetAppItem(
     val isPending: Boolean = false,
     val isRelaunching: Boolean = false,
     val isRecommended: Boolean = false,
-    val isStarred: Boolean = false,
 )
 
 /**
@@ -87,8 +86,6 @@ data class TargetAppItem(
 data class TargetAppsUiState(
     val apps: List<TargetAppItem> = emptyList(),
     val selectedPackages: Set<String> = emptySet(),
-    /** Packages starred for best-effort auto-relaunch in Developer mode (local, not LSPosed). */
-    val starredPackages: Set<String> = emptySet(),
     val pendingPackages: Set<String> = emptySet(),
     val relaunchingPackages: Set<String> = emptySet(),
     val filteredApps: List<TargetAppItem> = emptyList(),
@@ -128,6 +125,12 @@ sealed interface TargetAppsEvent {
 
     /** Emitted when a relaunch is attempted but root access is not available. */
     data object RootRequired : TargetAppsEvent
+
+    /** Emitted after a Developer-mode app is brought to the foreground without root. */
+    data class Opened(val appLabel: String) : TargetAppsEvent
+
+    /** Emitted when the app has no launchable activity in Developer mode. */
+    data class OpenFailed(val appLabel: String) : TargetAppsEvent
 
     /**
      * Emitted after an app is first added to the scope and force-stopped once via root,
@@ -240,8 +243,7 @@ internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
                 isSelected = selectedPackages.contains(app.packageName),
                 isPending = pendingPackages.contains(app.packageName),
                 isRelaunching = relaunchingPackages.contains(app.packageName),
-                isRecommended = recommended.contains(app.packageName),
-                isStarred = starredPackages.contains(app.packageName)
+                isRecommended = recommended.contains(app.packageName)
             )
         }
     )
@@ -269,25 +271,6 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
         loadInstalledApps()
         observeService()
         observeRuntimeMode()
-        observeStarred()
-    }
-
-    /** Keeps the local auto-relaunch star set in sync with the repository. */
-    private fun observeStarred() {
-        viewModelScope.launch {
-            preferencesRepository.getAutoRelaunchPackagesFlow().collect { starred ->
-                _uiState.update { it.copy(starredPackages = starred).recompute() }
-            }
-        }
-    }
-
-    /** Stars/unstars [packageName] for best-effort auto-relaunch (no LSPosed scope involved). */
-    fun toggleStarred(packageName: String) {
-        viewModelScope.launch {
-            val current = preferencesRepository.getAutoRelaunchPackages().toMutableSet()
-            if (!current.add(packageName)) current.remove(packageName)
-            preferencesRepository.saveAutoRelaunchPackages(current)
-        }
     }
 
     /**
@@ -364,10 +347,34 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
+     * Opens [packageName] without root for Developer mode. It starts the app's launcher
+     * activity (cold start when not running, foreground when already running) and never asks
+     * for `su`; a running app that cached its first location still has to be force-stopped
+     * from system settings for a full re-read.
+     */
+    fun openApp(packageName: String) {
+        val label = _uiState.value.apps.firstOrNull { it.packageName == packageName }?.label ?: packageName
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (launchIntent == null) {
+            _events.trySend(TargetAppsEvent.OpenFailed(label))
+            return
+        }
+        runCatching { getApplication<Application>().startActivity(launchIntent) }
+            .onSuccess { _events.trySend(TargetAppsEvent.Opened(label)) }
+            .onFailure { _events.trySend(TargetAppsEvent.OpenFailed(label)) }
+    }
+
+    /**
      * Force-stops the target app via root so the module reloads on next launch, then cold-starts
      * it again. Requires the user to grant root (su); failures (e.g. denied prompt) are reported.
+     * Developer mode must stay root-free, so it routes to the non-root [openApp] instead.
      */
     fun relaunchApp(packageName: String) {
+        if (!_uiState.value.isHookMode) {
+            openApp(packageName)
+            return
+        }
         if (_uiState.value.relaunchingPackages.contains(packageName)) return
         val label = _uiState.value.apps.firstOrNull { it.packageName == packageName }?.label ?: packageName
 

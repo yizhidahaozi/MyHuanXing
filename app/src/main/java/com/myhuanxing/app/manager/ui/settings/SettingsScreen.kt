@@ -302,14 +302,11 @@ fun SettingsScreen(
                 add(SettingEntry.Text(SettingKeys.WIFI_RSSI, R.string.setting_wifi_rssi_title, R.string.setting_wifi_rssi_description, R.string.setting_wifi_rssi_label, uiState.wifiRssi.toString(), TextInputKind.SIGNED_NUMBER, settingsViewModel::setWifiRssi, onReset = settingsViewModel::resetWifiRssi))
             }
         },
-        SettingsCategory.EXTERNAL_CONTROL to buildList {
-            add(SettingEntry.Switch(SettingKeys.BROADCAST, R.string.setting_external_broadcast_title, R.string.setting_external_broadcast_description, uiState.enableBroadcastControl, settingsViewModel::setEnableBroadcastControl))
-            // Auto-relaunch only makes sense for Developer mode. Hiding it
-            // in hook modes avoids a dead switch that would do nothing.
-            if (com.myhuanxing.app.manager.mock.SpoofEngine.usesTestProvider(uiState.runtimeMode)) {
-                add(SettingEntry.Switch(SettingKeys.AUTO_RELAUNCH, R.string.setting_auto_relaunch_title, R.string.setting_auto_relaunch_desc, uiState.autoRelaunchTargets, settingsViewModel::setAutoRelaunchTargets))
-            }
-        },
+        SettingsCategory.EXTERNAL_CONTROL to listOf(
+            // Developer mode is root-free, so the old root-powered "auto-relaunch target apps
+            // on start" switch and per-app stars were removed from the UI.
+            SettingEntry.Switch(SettingKeys.BROADCAST, R.string.setting_external_broadcast_title, R.string.setting_external_broadcast_description, uiState.enableBroadcastControl, settingsViewModel::setEnableBroadcastControl)
+        ),
         SettingsCategory.SEARCH to listOf(
             SettingEntry.Text(
                 key = SettingKeys.SEARCH_SERVER,

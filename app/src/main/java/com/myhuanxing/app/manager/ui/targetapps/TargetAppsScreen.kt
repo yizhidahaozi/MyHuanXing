@@ -29,10 +29,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -122,6 +121,10 @@ fun TargetAppsScreen(
                         context.getString(R.string.target_apps_relaunch_failed, event.appLabel)
                     is TargetAppsEvent.RootRequired ->
                         context.getString(R.string.target_apps_root_required)
+                    is TargetAppsEvent.Opened ->
+                        context.getString(R.string.target_apps_opened, event.appLabel)
+                    is TargetAppsEvent.OpenFailed ->
+                        context.getString(R.string.target_apps_open_failed, event.appLabel)
                     is TargetAppsEvent.AutoForceStopped ->
                         context.getString(R.string.target_apps_auto_stopped, event.appLabel)
                     is TargetAppsEvent.AutoForceStopSkipped ->
@@ -140,8 +143,8 @@ fun TargetAppsScreen(
         onNavigateUp = { navController.navigateUp() },
         onSearchQueryChange = viewModel::updateSearchQuery,
         onToggle = viewModel::toggleApp,
-        onToggleStar = viewModel::toggleStarred,
         onRelaunch = viewModel::relaunchApp,
+        onOpen = viewModel::openApp,
         onRefresh = viewModel::refresh,
         onSetShowUserApps = viewModel::setShowUserApps,
         onSetShowSystemApps = viewModel::setShowSystemApps,
@@ -176,8 +179,8 @@ private fun TargetAppsContent(
     onNavigateUp: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggle: (String) -> Unit,
-    onToggleStar: (String) -> Unit,
     onRelaunch: (String) -> Unit,
+    onOpen: (String) -> Unit,
     onRefresh: () -> Unit,
     onSetShowUserApps: (Boolean) -> Unit,
     onSetShowSystemApps: (Boolean) -> Unit,
@@ -364,12 +367,6 @@ private fun TargetAppsContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.target_apps_starred_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
 
                 if (!uiState.isModuleActive && uiState.isHookMode) {
@@ -432,8 +429,8 @@ private fun TargetAppsContent(
                                             app = app,
                                             isHookMode = uiState.isHookMode,
                                             onToggle = { onToggle(app.packageName) },
-                                            onToggleStar = { onToggleStar(app.packageName) },
-                                            onRelaunch = { onRelaunch(app.packageName) }
+                                            onRelaunch = { onRelaunch(app.packageName) },
+                                            onOpen = { onOpen(app.packageName) }
                                         )
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                                     }
@@ -463,13 +460,15 @@ private fun TargetAppRow(
     app: TargetAppItem,
     isHookMode: Boolean,
     onToggle: () -> Unit,
-    onToggleStar: () -> Unit,
-    onRelaunch: () -> Unit
+    onRelaunch: () -> Unit,
+    onOpen: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !app.isPending && isHookMode, onClick = onToggle)
+            .clickable(enabled = !app.isPending && !app.isWorkProfile) {
+                if (isHookMode) onToggle() else onOpen()
+            }
     ) {
         Row(
             modifier = Modifier
@@ -518,21 +517,20 @@ private fun TargetAppRow(
                 )
             }
 
-            // In Developer mode the checkbox is replaced by a star: starred apps that are
-            // running get force-stopped + cold-started on the next spoofing start. This is local
-            // manager behaviour and never requests an LSPosed scope.
-            if (!isHookMode && !app.isWorkProfile) {
-                IconButton(onClick = onToggleStar) {
-                    Icon(
-                        imageVector = if (app.isStarred) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = stringResource(R.string.target_apps_star_cd, app.label),
-                        tint = if (app.isStarred) MaterialTheme.colorScheme.primary
-                               else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            // Developer mode is root-free: it has no LSPosed checkbox and no root-powered
+            // force-stop/relaunch. The trailing button simply opens the app (cold start when
+            // not running). Hook mode keeps the root restart button for selected scope apps.
+            if (!isHookMode) {
+                if (!app.isWorkProfile) {
+                    IconButton(onClick = onOpen) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.target_apps_open_cd, app.label)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
                 }
-            }
-
-            if ((isHookMode && app.isSelected || !isHookMode) && !app.isWorkProfile) {
+            } else if (app.isSelected && !app.isWorkProfile) {
                 if (app.isRelaunching) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),

@@ -57,10 +57,6 @@
     <string name="mode_short_xposed">Hook mode</string>
     <string name="mode_short_system">System mode</string>
     <string name="mode_short_developer">Developer mode</string>
-    <string name="setting_auto_relaunch_title">Relaunch target apps on start</string>
-    <string name="setting_auto_relaunch_desc">When starting spoofing in Developer mode, starred apps that are currently running are closed and reopened (requires root) so they read the new location immediately. Apps that are closed are not launched.</string>
-    <string name="target_apps_star_cd">Star to auto-relaunch on start</string>
-    <string name="target_apps_starred_hint">★ = relaunch on start (only apps that are running)</string>
     <string name="drawer_group_config">Configuration</string>
     <string name="drawer_group_system">System</string>
     <string name="drawer_group_more">More</string>
@@ -334,7 +330,10 @@
     <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
     <string name="target_apps_auto_stopped">%1$s was force-stopped once; it will load the module on next launch</string>
     <string name="target_apps_auto_stop_skipped">Could not force-stop %1$s (%2$s). It will still be spoofed after its next restart</string>
-    <string name="target_apps_test_mode_hint">Developer mode needs no scope. Start spoofing first, then open the target app. If it is already open, tap the restart button.</string>
+    <string name="target_apps_test_mode_hint">Developer mode needs no Root, no LSPosed and no scope. Start spoofing first, then open the target app. If it is already open, force-stop it in system settings and reopen it; tap the button on the right to open the app directly.</string>
+    <string name="target_apps_open_cd">Open %1$s</string>
+    <string name="target_apps_opened">Opened %1$s. If its location did not refresh, force-stop it in system settings and open it again.</string>
+    <string name="target_apps_open_failed">Cannot open %1$s (no launchable activity).</string>
     <string name="hook_not_needed_test_mode">This mode does not use the LSPosed scope; this setting is not needed.</string>
 
     <string name="permissions_activity_error">Error: Unable to access activity.</string>
@@ -523,6 +522,8 @@
     <string name="mode_status_module">Module</string>
     <string name="mode_status_scope">Scope apps</string>
     <string name="mode_status_point">Target point</string>
+    <string name="mode_status_location">Precise location</string>
+    <string name="mode_status_mock_appop">Mock location access</string>
     <string name="mode_status_on">Ready</string>
     <string name="mode_status_off">Not ready</string>
     <string name="mode_status_open_diag">View diagnostics</string>
@@ -617,6 +618,7 @@
     <string name="diag_section_device">Device</string>
     <string name="diag_section_tips">Troubleshooting</string>
     <string name="diag_module">Module active</string>
+    <string name="diag_mock_appop">Mock location access</string>
     <string name="diag_permission_location">Location permission</string>
     <string name="diag_overlay">Overlay permission</string>
     <string name="diag_notification">Notification permission</string>
@@ -651,6 +653,8 @@
     <string name="diag_attention_title">Needs attention</string>
     <string name="diag_attention_desc">Items marked below may prevent spoofing; follow the tips to fix them</string>
     <string name="diag_open_developer">Open developer options →</string>
+    <string name="tip_mock_appop_title">Allow mock locations</string>
+    <string name="tip_mock_appop_body">Select MyHuanXing as the mock-location app in Developer options, or run adb shell appops set com.myhuanxing.app android:mock_location allow.</string>
     <string name="tip_module_title">Activate the module</string>
     <string name="tip_module_body">Enable My幻行 in LSPosed, select the target apps, then force-stop and reopen them.</string>
     <string name="tip_scope_title">Add target apps</string>
@@ -753,12 +757,13 @@
     <string name="perm_notification_desc">Keeps the running spoof/joystick notification visible</string>
     <string name="perm_root_title">ROOT access</string>
     <string name="perm_root_desc_off">Not granted. Tap to grant su in your root manager</string>
-    <string name="perm_root_desc_on">Granted. ROOT access available</string>
+    <string name="perm_root_desc_on">Granted. Used for app management in Hook mode</string>
     <string name="perm_module_title">LSPosed module</string>
     <string name="perm_module_desc_off">Not active. Tap to enable MyHuanXing in LSPosed</string>
     <string name="perm_module_desc_on">Active. Hook mode is available</string>
     <string name="perm_status_set">Set</string>
     <string name="perm_status_not_set">Not set</string>
+    <string name="perm_dev_mode_hint">Developer mode is active: no Root and no LSPosed are needed. Only precise location and selecting this app as the mock-location app in developer options are required.</string>
     <string name="perm_center_hint">Set / Not set is status only — Android does not allow an app to change its own system permissions here. Tap any card to change it in system settings; status updates when you return.</string>
     <string name="perm_enter_app">Enter app</string>
     <string name="perm_open_failed">Could not open this setting: %1$s</string>

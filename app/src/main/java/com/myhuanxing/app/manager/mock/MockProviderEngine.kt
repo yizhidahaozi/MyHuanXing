@@ -1,6 +1,7 @@
 package com.myhuanxing.app.manager.mock
 
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
@@ -8,6 +9,7 @@ import android.location.LocationProvider
 import android.location.provider.ProviderProperties
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import com.myhuanxing.app.data.CoordinateAuto
@@ -179,6 +181,20 @@ object MockProviderEngine {
     }
 
     fun isRunning(): Boolean = running
+
+    /**
+     * True when the system currently lets this app act as the mock-location provider
+     * (`android:mock_location` app-op is allowed). Used by the mode screen readiness card so
+     * Developer mode shows its real prerequisites instead of LSPosed module / scope status.
+     */
+    fun isMockLocationGranted(context: Context): Boolean = runCatching {
+        val appOps = context.getSystemService(AppOpsManager::class.java) ?: return@runCatching false
+        appOps.unsafeCheckOpNoThrow(
+            AppOpsManager.OPSTR_MOCK_LOCATION,
+            Process.myUid(),
+            context.packageName,
+        ) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
 
     /** Disables and removes [provider], continuing to the removal even if disabling failed. */
     @SuppressLint("MissingPermission")

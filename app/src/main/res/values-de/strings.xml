@@ -56,10 +56,6 @@
     <string name="mode_short_xposed">Hook-Modus</string>
     <string name="mode_short_system">Systemmodus</string>
     <string name="mode_short_developer">Entwicklermodus</string>
-    <string name="setting_auto_relaunch_title">Ziel-Apps beim Start neu starten</string>
-    <string name="setting_auto_relaunch_desc">Im Entwicklermodus werden beim Starten laufende markierte Apps geschlossen und neu geöffnet (benötigt Root), damit sie den neuen Standort sofort lesen. Geschlossene Apps werden nicht gestartet.</string>
-    <string name="target_apps_star_cd">Markieren für automatischen Neustart</string>
-    <string name="target_apps_starred_hint">★ = beim Start neu starten (nur laufende Apps)</string>
     <string name="drawer_group_config">Konfiguration</string>
     <string name="drawer_group_system">System</string>
     <string name="drawer_group_more">Mehr</string>
@@ -306,7 +302,10 @@
     <string name="target_apps_filter_no_results">Keine Apps entsprechen dem aktiven Filter</string>
     <string name="cd_filter_apps">Apps filtern</string>
     <string name="target_apps_selected_count">%1$d ausgewählt</string>
-    <string name="target_apps_test_mode_hint">Entwicklermodus benötigt keinen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, tippe auf die Neustart-Schaltfläche.</string>
+    <string name="target_apps_test_mode_hint">Der Entwicklermodus benötigt weder Root noch LSPosed noch einen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, erzwinge in den Systemeinstellungen einen Stopp und öffne sie erneut; über die Schaltfläche rechts öffnest du die App direkt.</string>
+    <string name="target_apps_open_cd">%1$s öffnen</string>
+    <string name="target_apps_opened">%1$s wurde geöffnet. Falls der Standort nicht aktualisiert wird, beende die App in den Systemeinstellungen und öffne sie erneut.</string>
+    <string name="target_apps_open_failed">%1$s kann nicht geöffnet werden (keine startbare Aktivität).</string>
     <string name="hook_not_needed_test_mode">Dieser Modus verwendet keinen LSPosed-Scope; diese Einstellung ist nicht erforderlich.</string>
     <string name="target_apps_module_inactive">Modul ist nicht aktiv. Aktiviere My幻行 in deinem Xposed-Manager, um Ziel-Apps auszuwählen.</string>
     <string name="target_apps_scope_request_failed">Bereich konnte nicht aktualisiert werden: %1$s</string>
@@ -565,6 +564,7 @@
     <string name="diag_missing">Fehlt</string>
     <string name="diag_mock_mask">Mock-Flag ausblenden</string>
     <string name="diag_module">Modul aktiv</string>
+    <string name="diag_mock_appop">Mock-Standort-Berechtigung</string>
     <string name="diag_no">Nein</string>
     <string name="diag_none">Nicht gesetzt</string>
     <string name="diag_not_configured">Nicht konfiguriert</string>
@@ -648,11 +648,14 @@
     <string name="mode_status_open_diag">Diagnose ansehen</string>
     <string name="mode_status_point">Zielpunkt</string>
     <string name="mode_status_scope">Geltungsbereich-Apps</string>
+    <string name="mode_status_location">Präziser Standort</string>
+    <string name="mode_status_mock_appop">Mock-Standort-Berechtigung</string>
     <string name="mode_status_title">Aktueller Status</string>
     <string name="mode_system_desc">Zielt auf die System-Standortkette. System-Hooks in den Einstellungen aktivieren und den Geltungsbereich „system“ hinzufügen. Erfordert Root + LSPosed.</string>
     <string name="mode_system_title">Systemmodus</string>
     <string name="mode_xposed_desc">Standard. Erfordert Root + LSPosed. Modul in LSPosed aktivieren und nur die Apps wählen, die du testen musst.</string>
     <string name="mode_xposed_title">Hook-Modus</string>
+    <string name="perm_dev_mode_hint">Der Entwicklermodus ist aktiv: Root und LSPosed werden nicht benötigt. Es genügen ein präziser Standort und die Auswahl dieser App als Mock-Standort-App in den Entwickleroptionen.</string>
     <string name="perm_center_hint">„Gesetzt / Nicht gesetzt“ ist nur Status — Android erlaubt einer App nicht, hier ihre eigenen Systemberechtigungen zu ändern. Karte antippen, um die Einstellung in den Systemeinstellungen zu ändern; der Status aktualisiert sich beim Zurückkehren.</string>
     <string name="perm_enter_app">App öffnen</string>
     <string name="perm_location_desc">Erforderlich, um einen Punkt zu wählen und den Gerätestandort zu simulieren</string>
@@ -666,7 +669,7 @@
     <string name="perm_overlay_desc">Zeigt den schwebenden Joystick und die Routensteuerung über anderen Apps</string>
     <string name="perm_overlay_title">Über anderen Apps anzeigen</string>
     <string name="perm_root_desc_off">Nicht erteilt. Tippen, um su im Root-Manager zu erteilen</string>
-    <string name="perm_root_desc_on">Erteilt. Root-Zugriff verfügbar</string>
+    <string name="perm_root_desc_on">Erteilt. Wird für die App-Verwaltung im Hook-Modus genutzt</string>
     <string name="perm_root_title">ROOT-Zugriff</string>
     <string name="perm_status_not_set">Nicht gesetzt</string>
     <string name="perm_status_set">Gesetzt</string>
@@ -763,6 +766,8 @@
     <string name="tip_datum_body">Das Injektions-Datum ist nicht WGS-84, was einen ~500-m-Versatz verursachen kann. Koordinatenmodus in den Laufzeitmodi auf „Auto“ setzen.</string>
     <string name="tip_datum_title">Möglicher Koordinatenversatz</string>
     <string name="tip_module_body">My幻行 in LSPosed aktivieren, Ziel-Apps wählen, dann beenden und neu öffnen.</string>
+    <string name="tip_mock_appop_title">Mock-Standort erlauben</string>
+    <string name="tip_mock_appop_body">Wähle MyHuanXing in den Entwickleroptionen als „Mock-Standort-App“ aus oder führe adb shell appops set com.myhuanxing.app android:mock_location allow aus.</string>
     <string name="tip_module_title">Modul aktivieren</string>
     <string name="tip_point_body">Zur Karte zurückkehren und vor dem Start einen Ort antippen oder eine Adresse suchen.</string>
     <string name="tip_point_title">Zuerst einen Punkt wählen</string>

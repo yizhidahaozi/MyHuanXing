@@ -154,41 +154,50 @@ fun DiagnosticsScreen(
             OverallStatusCard(state)
 
             SectionLabel(stringResource(R.string.diag_section_status))
-            StatusCard(listOf(
-                DiagnosticItem(
-                    stringResource(R.string.diag_module),
-                    stringResource(if (state.moduleActive) R.string.diag_on else R.string.diag_off),
-                    if (state.moduleActive) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
-                    action = {
-                        xposedManagerIntent(context)?.let(openExternal)
-                            ?: openExternal(developerOptionsIntent())
-                    }
-                ),
-                DiagnosticItem(
+            StatusCard(buildList {
+                if (state.isDeveloperMode) {
+                    add(DiagnosticItem(
+                        stringResource(R.string.diag_mock_appop),
+                        stringResource(if (state.mockLocationGranted) R.string.diag_granted else R.string.diag_missing),
+                        if (state.mockLocationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
+                        action = { openExternal(developerOptionsIntent()) }
+                    ))
+                } else {
+                    add(DiagnosticItem(
+                        stringResource(R.string.diag_module),
+                        stringResource(if (state.moduleActive) R.string.diag_on else R.string.diag_off),
+                        if (state.moduleActive) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
+                        action = {
+                            xposedManagerIntent(context)?.let(openExternal)
+                                ?: openExternal(developerOptionsIntent())
+                        }
+                    ))
+                }
+                add(DiagnosticItem(
                     stringResource(R.string.diag_permission_location),
                     stringResource(if (state.locationGranted) R.string.diag_granted else R.string.diag_missing),
                     if (state.locationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.OFF,
                     action = { openExternal(appDetailsIntent(context)) }
-                ),
-                DiagnosticItem(
+                ))
+                add(DiagnosticItem(
                     stringResource(R.string.diag_overlay),
                     stringResource(if (state.overlayGranted) R.string.diag_granted else R.string.diag_missing),
                     if (state.overlayGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
                     action = { openExternal(overlaySettingsIntent(context)) }
-                ),
-                DiagnosticItem(
+                ))
+                add(DiagnosticItem(
                     stringResource(R.string.diag_notification),
                     stringResource(if (state.notificationGranted) R.string.diag_granted else R.string.diag_missing),
                     if (state.notificationGranted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
                     action = { openFallback(notificationSettingsIntent(context), appDetailsIntent(context)) }
-                ),
-                DiagnosticItem(
+                ))
+                add(DiagnosticItem(
                     stringResource(R.string.diag_battery),
                     stringResource(if (state.batteryUnrestricted) R.string.diag_unrestricted else R.string.diag_restricted),
                     if (state.batteryUnrestricted) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
                     action = { openFallback(batteryOptimizationIntent(context), appDetailsIntent(context)) }
-                ),
-            ))
+                ))
+            })
 
             SectionLabel(stringResource(R.string.diag_section_location))
             StatusCard(listOf(
@@ -229,38 +238,40 @@ fun DiagnosticsScreen(
             QualityCard(state, onOpenSettings = { goTo(Screen.Settings.route) })
 
             SectionLabel(stringResource(R.string.diag_section_config))
-            StatusCard(listOf(
-                DiagnosticItem(
+            StatusCard(buildList {
+                add(DiagnosticItem(
                     stringResource(R.string.diag_runtime_mode),
                     runtimeModeLabel(state.runtimeMode),
                     DiagnosticItem.Status.INFO,
                     action = { goTo(Screen.Modes.route) }
-                ),
-                DiagnosticItem(
-                    stringResource(R.string.diag_scope_count),
-                    state.scopeCount.toString(),
-                    if (state.scopeCount > 0) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
-                    action = { goTo(Screen.TargetApps.route) }
-                ),
-                DiagnosticItem(
+                ))
+                if (!state.isDeveloperMode) {
+                    add(DiagnosticItem(
+                        stringResource(R.string.diag_scope_count),
+                        state.scopeCount.toString(),
+                        if (state.scopeCount > 0) DiagnosticItem.Status.OK else DiagnosticItem.Status.WARN,
+                        action = { goTo(Screen.TargetApps.route) }
+                    ))
+                }
+                add(DiagnosticItem(
                     stringResource(R.string.diag_map_source),
                     state.mapSource,
                     DiagnosticItem.Status.INFO,
                     action = { goTo(Screen.Settings.route) }
-                ),
-                DiagnosticItem(
+                ))
+                add(DiagnosticItem(
                     stringResource(R.string.diag_system_hooks),
                     stringResource(if (state.systemHooks) R.string.diag_on else R.string.diag_off),
                     if (state.systemHooks) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
                     action = { goTo(Screen.Settings.route) }
-                ),
-                DiagnosticItem(
+                ))
+                add(DiagnosticItem(
                     stringResource(R.string.diag_amap_key),
                     stringResource(if (state.amapKeyConfigured) R.string.diag_configured else R.string.diag_not_configured),
                     if (state.amapKeyConfigured) DiagnosticItem.Status.OK else DiagnosticItem.Status.INFO,
                     action = { goTo(Screen.Settings.route) }
-                ),
-            ))
+                ))
+            })
 
             SectionLabel(stringResource(R.string.diag_section_device))
             StatusCard(listOf(
@@ -390,7 +401,8 @@ private fun QualityCard(state: DiagnosticsUiState, onOpenSettings: () -> Unit) {
 /** Overall pass/attention banner driven by the most important signals. */
 @Composable
 private fun OverallStatusCard(state: DiagnosticsUiState) {
-    val ready = state.moduleActive && state.locationGranted && state.point != null
+    val ready = (if (state.isDeveloperMode) state.mockLocationGranted else state.moduleActive) &&
+        state.locationGranted && state.point != null
     val container = if (ready) MaterialTheme.colorScheme.primaryContainer
     else MaterialTheme.colorScheme.errorContainer
     val content = if (ready) MaterialTheme.colorScheme.onPrimaryContainer
@@ -517,11 +529,17 @@ private fun StatusRow(item: DiagnosticItem) {
 @Composable
 private fun TipsCard(state: DiagnosticsUiState, context: android.content.Context) {
     val tips = mutableListOf<Pair<String, String>>()
-    if (!state.moduleActive) {
-        tips += stringResource(R.string.tip_module_title) to stringResource(R.string.tip_module_body)
-    }
-    if (state.scopeCount == 0) {
-        tips += stringResource(R.string.tip_scope_title) to stringResource(R.string.tip_scope_body)
+    if (state.isDeveloperMode) {
+        if (!state.mockLocationGranted) {
+            tips += stringResource(R.string.tip_mock_appop_title) to stringResource(R.string.tip_mock_appop_body)
+        }
+    } else {
+        if (!state.moduleActive) {
+            tips += stringResource(R.string.tip_module_title) to stringResource(R.string.tip_module_body)
+        }
+        if (state.scopeCount == 0) {
+            tips += stringResource(R.string.tip_scope_title) to stringResource(R.string.tip_scope_body)
+        }
     }
     if (state.point == null) {
         tips += stringResource(R.string.tip_point_title) to stringResource(R.string.tip_point_body)

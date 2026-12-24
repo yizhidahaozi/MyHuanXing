@@ -214,27 +214,39 @@ fun PermissionsScreen(
                     onClick = { openPage(notificationSettingsIntent(context)) },
                 )
 
-                PermissionToggleCard(
-                    icon = Icons.Default.Security,
-                    title = stringResource(R.string.perm_root_title),
-                    description = stringResource(
-                        if (uiState.hasRoot) R.string.perm_root_desc_on else R.string.perm_root_desc_off
-                    ),
-                    granted = uiState.hasRoot,
-                    onClick = { openPage(RootModeHelper.rootManagerIntent(context)) },
-                )
+                // Root and LSPosed are only needed by Hook / System modes. Developer mode is
+                // root-free, so those two cards are omitted there instead of showing two
+                // "not set" warnings for things the active mode never uses.
+                if (!uiState.isDeveloperMode) {
+                    PermissionToggleCard(
+                        icon = Icons.Default.Security,
+                        title = stringResource(R.string.perm_root_title),
+                        description = stringResource(
+                            if (uiState.hasRoot) R.string.perm_root_desc_on else R.string.perm_root_desc_off
+                        ),
+                        granted = uiState.hasRoot,
+                        onClick = { openPage(RootModeHelper.rootManagerIntent(context)) },
+                    )
 
-                PermissionToggleCard(
-                    icon = Icons.Default.Extension,
-                    title = stringResource(R.string.perm_module_title),
-                    description = stringResource(
-                        if (uiState.moduleActive) R.string.perm_module_desc_on else R.string.perm_module_desc_off
-                    ),
-                    granted = uiState.moduleActive,
-                    onClick = {
-                        openPage(xposedManagerIntent(context) ?: developerOptionsIntent())
-                    },
-                )
+                    PermissionToggleCard(
+                        icon = Icons.Default.Extension,
+                        title = stringResource(R.string.perm_module_title),
+                        description = stringResource(
+                            if (uiState.moduleActive) R.string.perm_module_desc_on else R.string.perm_module_desc_off
+                        ),
+                        granted = uiState.moduleActive,
+                        onClick = {
+                            openPage(xposedManagerIntent(context) ?: developerOptionsIntent())
+                        },
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.perm_dev_mode_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
                 Text(

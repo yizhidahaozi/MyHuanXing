@@ -11,6 +11,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
+import com.myhuanxing.app.data.repository.PreferencesRepository
 import com.myhuanxing.app.manager.App
 import com.myhuanxing.app.manager.mock.RootModeHelper
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,8 @@ data class PermissionsUiState(
     val notificationGranted: Boolean = false,
     val hasRoot: Boolean = false,
     val moduleActive: Boolean = false,
+    /** Developer mode needs neither root nor LSPosed; hide those irrelevant cards. */
+    val isDeveloperMode: Boolean = false,
 )
 
 class PermissionsViewModel : ViewModel() {
@@ -67,6 +71,7 @@ class PermissionsViewModel : ViewModel() {
             }
             val root = RootModeHelper.hasRoot()
             val module = App.service != null
+            val developerMode = PreferencesRepository(app).getRuntimeMode() == MODE_MOCK_PROVIDER
 
             _uiState.update {
                 it.copy(
@@ -76,6 +81,7 @@ class PermissionsViewModel : ViewModel() {
                     notificationGranted = notification,
                     hasRoot = root,
                     moduleActive = module,
+                    isDeveloperMode = developerMode,
                 )
             }
         }

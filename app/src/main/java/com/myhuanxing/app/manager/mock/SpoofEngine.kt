@@ -88,15 +88,9 @@ object SpoofEngine {
                 if (error == null) "ok" else "FAILED: $error"
         )
 
-        // After the engine is live, restart any starred apps that were open so cache-happy apps
-        // immediately re-read the new coordinate. Best-effort: failures here never fail the start.
-        val app = context.applicationContext as? android.app.Application
-        if (error == null && app != null) {
-            val summary = AutoRelauncher.relaunchStarredRunning(app, repo)
-            if (summary.relaunched > 0) {
-                RunLog.i("Spoof", "auto-relaunched ${summary.relaunched}/${summary.attempted} starred apps")
-            }
-        }
+        // Developer mode is root-free: no root-powered auto-relaunch of target apps happens
+        // here. Apps that cache their first fix should be opened after the simulation starts,
+        // or force-stopped manually from system settings before reopening.
         Result(error)
     }
 

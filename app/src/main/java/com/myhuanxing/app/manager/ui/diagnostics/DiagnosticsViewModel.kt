@@ -73,6 +73,7 @@ data class DiagnosticsUiState(
     val overlayGranted: Boolean = false,
     val notificationGranted: Boolean = true,
     val batteryUnrestricted: Boolean = false,
+    val mockLocationGranted: Boolean = false,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val device: String = "",
     val androidVersion: String = "",
@@ -101,13 +102,26 @@ data class DiagnosticsUiState(
      */
     val realismSignals: Int
         get() = listOf(
-            useAccuracy, useVerticalAccuracy, useAltitude, useSpeedAccuracy,
-            useRandomize, mockFlagAutoHidden, gnssAvailable
+            useAccuracy,
+            useVerticalAccuracy && !isDeveloperMode,
+            useAltitude,
+            useSpeedAccuracy && !isDeveloperMode,
+            useRandomize && !isDeveloperMode,
+            mockFlagAutoHidden,
+            gnssAvailable
         ).count { it }
 
-    /** Mock flag masking is now automatic in Developer (test-provider) mode. */
-    private val mockFlagAutoHidden: Boolean
+    /** Active mode injects through the public test-provider API rather than LSPosed hooks. */
+    val isDeveloperMode: Boolean
         get() = runtimeMode == MODE_MOCK_PROVIDER
+
+    /**
+     * Mock-flag masking is automatic for Hook / System mode's in-process fake locations.
+     * Pure Developer mode has no LSPosed injection, so the system mock flag is still visible;
+     * never award that score there.
+     */
+    private val mockFlagAutoHidden: Boolean
+        get() = runtimeMode != MODE_MOCK_PROVIDER
 
     /** Coarse tier derived from [realismSignals] for the summary line. */
     val realismTier: Int
@@ -198,6 +212,7 @@ class DiagnosticsViewModel : ViewModel() {
                     },
                     notificationGranted = notificationGranted,
                     batteryUnrestricted = unrestricted,
+                    mockLocationGranted = MockProviderEngine.isMockLocationGranted(app),
                     device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
                     androidVersion = Build.VERSION.RELEASE,
                     sdk = Build.VERSION.SDK_INT,

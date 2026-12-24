@@ -53,10 +53,6 @@
     <string name="mode_short_xposed">Hook 模式</string>
     <string name="mode_short_system">系统模式</string>
     <string name="mode_short_developer">开发者模式</string>
-    <string name="setting_auto_relaunch_title">开始时自动重启目标应用</string>
-    <string name="setting_auto_relaunch_desc">开发者模式下，开始模拟时会关闭并重开正在运行的收藏应用（需 Root），让它立即读取新位置；已关闭的应用不会被启动。</string>
-    <string name="target_apps_star_cd">标星以在开始时自动重启</string>
-    <string name="target_apps_starred_hint">★ = 开始模拟时自动重启（仅对正在运行的应用生效）</string>
     <string name="drawer_group_config">配置</string>
     <string name="drawer_group_system">系统</string>
     <string name="drawer_group_more">更多</string>
@@ -330,7 +326,10 @@
     <string name="target_apps_root_required">重新启动目标应用需要 My幻行 拥有 Root 权限。请在您的 Root 管理器中授予该权限。</string>
     <string name="target_apps_auto_stopped">已强制停止 %1$s 一次，下次启动时将加载模块</string>
     <string name="target_apps_auto_stop_skipped">未能强制停止 %1$s（%2$s），下次自然重启后仍会生效</string>
-    <string name="target_apps_test_mode_hint">开发者模式无需勾选作用域。先开始模拟，再打开目标应用即可；若目标应用已打开，点右侧按钮重启它。</string>
+    <string name="target_apps_test_mode_hint">开发者模式免 Root、无需 LSPosed，也无需勾选作用域：先开始模拟，再打开目标应用即可。若目标应用已打开，请到系统设置里强制停止后再重新打开；点右侧按钮可直接打开应用。</string>
+    <string name="target_apps_open_cd">打开 %1$s</string>
+    <string name="target_apps_opened">已打开 %1$s。若位置没有刷新，请到系统设置里强制停止它再重新打开。</string>
+    <string name="target_apps_open_failed">无法打开 %1$s（该应用没有可启动的界面）。</string>
     <string name="hook_not_needed_test_mode">当前模式不使用 LSPosed 作用域，无需此设置。</string>
 
     <string name="permissions_activity_error">错误：无法访问 Activity。</string>
@@ -518,6 +517,8 @@
     <string name="mode_status_module">模块</string>
     <string name="mode_status_scope">作用域应用</string>
     <string name="mode_status_point">目标坐标</string>
+    <string name="mode_status_location">精确定位</string>
+    <string name="mode_status_mock_appop">模拟位置授权</string>
     <string name="mode_status_on">就绪</string>
     <string name="mode_status_off">未就绪</string>
     <string name="mode_status_open_diag">查看诊断</string>
@@ -612,6 +613,7 @@
     <string name="diag_section_device">设备信息</string>
     <string name="diag_section_tips">排查建议</string>
     <string name="diag_module">模块激活</string>
+    <string name="diag_mock_appop">模拟位置授权</string>
     <string name="diag_permission_location">定位权限</string>
     <string name="diag_overlay">悬浮窗权限</string>
     <string name="diag_notification">通知权限</string>
@@ -646,6 +648,8 @@
     <string name="diag_attention_title">需要检查</string>
     <string name="diag_attention_desc">下方带有提醒的条目可能影响模拟生效，请按排查建议处理</string>
     <string name="diag_open_developer">打开开发者选项 →</string>
+    <string name="tip_mock_appop_title">授权模拟位置</string>
+    <string name="tip_mock_appop_body">在系统开发者选项中将 My幻行 设为「模拟位置信息应用」，或执行 adb shell appops set com.myhuanxing.app android:mock_location allow。</string>
     <string name="tip_module_title">激活模块</string>
     <string name="tip_module_body">在 LSPosed 中启用 My幻行模块，勾选需要模拟的目标应用后重启目标应用。</string>
     <string name="tip_scope_title">添加目标应用</string>
@@ -748,12 +752,13 @@
     <string name="perm_notification_desc">保持模拟 / 摇杆运行通知可见</string>
     <string name="perm_root_title">ROOT 权限</string>
     <string name="perm_root_desc_off">未授予。点击后在 Root 管理器中授权 su</string>
-    <string name="perm_root_desc_on">已授予。可用于自动重启目标应用</string>
+    <string name="perm_root_desc_on">已授予。可用于 Hook 模式下的应用管理</string>
     <string name="perm_module_title">LSPosed 模块</string>
     <string name="perm_module_desc_off">未激活。点击后在 LSPosed 中启用 My幻行</string>
     <string name="perm_module_desc_on">已激活。可使用 Hook 模式</string>
     <string name="perm_status_set">已设置</string>
     <string name="perm_status_not_set">未设置</string>
+    <string name="perm_dev_mode_hint">当前为开发者模式：无需 Root 与 LSPosed，只需精确定位并在开发者选项中将本应用设为模拟位置应用。</string>
     <string name="perm_center_hint">"已设置 / 未设置"仅为状态显示，系统权限无法在本页直接开关；点任意卡片进入对应系统设置页修改，返回后状态自动更新</string>
     <string name="perm_enter_app">进入应用</string>
     <string name="perm_open_failed">无法打开该设置页：%1$s</string>
