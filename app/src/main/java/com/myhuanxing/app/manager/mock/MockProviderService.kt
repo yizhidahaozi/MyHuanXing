@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.myhuanxing.app.R
@@ -26,7 +27,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps MyHuanXing unfrozen while [MockProviderEngine] pushes
- * test-provider locations at 1 Hz.
+ * test-provider locations at high frequency (120 ms startup burst, 300 ms compatibility window,
+ * 400 ms steady state).
  *
  * Developer mode has no LSPosed hook in the target app: its location only stays mocked while
  * this process keeps calling `setTestProviderLocation`. Without a foreground service, switching
@@ -79,6 +81,7 @@ class MockProviderService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -89,6 +92,7 @@ class MockProviderService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        acquireWakeLock()
         if (intent?.action == ACTION_STOP) {
             RunLog.i("Service", "stop action")
             SpoofEngine.stop(this)
@@ -112,8 +116,29 @@ class MockProviderService : Service() {
     override fun onDestroy() {
         RunLog.i("Service", "destroyed engineRunning=${MockProviderEngine.isRunning()}")
         started = false
+        releaseWakeLock()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Keeps the CPU awake so the 120-400 ms injection cadence is not stretched by deep sleep. */
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "MyHuanXing:mock_provider",
+        ).apply {
+            setReferenceCounted(false)
+            runCatching { acquire() }.onFailure {
+                RunLog.w("Service", "wakeLock acquire failed: ${it.javaClass.simpleName}: ${it.message}")
+            }
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching { wakeLock?.let { if (it.isHeld) it.release() } }
+        wakeLock = null
     }
 
     /** Rebuilds the engine in this process when the system restarts the sticky service. */

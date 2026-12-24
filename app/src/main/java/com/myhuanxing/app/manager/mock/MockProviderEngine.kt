@@ -4,9 +4,11 @@ import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.content.Context
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationProvider
 import android.location.provider.ProviderProperties
+import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
@@ -28,11 +30,17 @@ import com.myhuanxing.app.manager.log.RunLog
  * Android will still mark the injected locations as mock. Only one runtime mode should be
  * active at a time.
  *
- * We feed three providers on every tick: GPS, NETWORK and the hidden "fused" provider.
- * Modern Android's Fused Location Provider cross-checks GPS against Wi-Fi/cell scans and can
- * snap the marker back to the real position ("rubber-banding" — seen as the map dot jumping
- * across streets). Fillings all three channels makes FLP accept our fix instead of the real one.
- * A provider that cannot be added/enabled is simply skipped; GPS is the only required one.
+ * Anti-real-location-flash measures (learned from mature open-source mock providers):
+ *  - Register gps/network/fused with zero hardware/network requirements and ACCURACY_FINE so
+ *    Android's fusion layer ranks our test providers highest.
+ *  - Keep an internal LocationListener attached (including passive) so LocationManagerService
+ *    immediately flushes mLastLocation caches for every provider.
+ *  - Burst 30 x 120 ms on start, inject every 300 ms for the first 60 s, then 400 ms steady;
+ *    a detected real-location overwrite triggers a provider rebuild plus a 12-shot recovery burst.
+ *  - Verify getLastKnownLocation periodically: a non-mock fix or a fix >75 m away from the
+ *    target means the real location won, and the affected provider is rebuilt and refilled.
+ *  - Emit crisp GPS fix metadata (accuracy <= 3 m, elapsedRealtimeUncertaintyNanos,
+ *    satellites/Cn0 extras) so third-party SDKs prefer our fix over Wi-Fi/cell triangulation.
  *
  * Lifecycle safety: adding/enabling providers is transactional — a failed start removes every
  * provider it added, and stopping always attempts removal even if disabling one provider fails,
@@ -41,15 +49,30 @@ import com.myhuanxing.app.manager.log.RunLog
 object MockProviderEngine {
     private const val TAG = "MyHuanXing.MockProvider"
 
-    /** Order matters: GPS is the required base; NETWORK/fused are best-effort FLP reinforcements. */
+    /** Order matters: GPS is the required base; NETWORK/fused are FLP reinforcements. */
     private val PROVIDERS = listOf(
         LocationManager.GPS_PROVIDER,
         LocationManager.NETWORK_PROVIDER,
         "fused",
     )
 
-    /** Dedicated ticker thread so the 1 Hz binder calls never run on the main looper. */
+    private const val STARTUP_BURST_COUNT = 30
+    private const val BURST_INTERVAL_MS = 120L
+    private const val COMPATIBILITY_WINDOW_MS = 60_000L
+    private const val COMPATIBILITY_INTERVAL_MS = 300L
+    private const val STEADY_INTERVAL_MS = 400L
+    private const val RECOVERY_BURST_COUNT = 12
+    private const val COVERAGE_CHECK_INTERVAL_MS = 1_000L
+    private const val COVERAGE_DISTANCE_METERS = 75.0
+    private const val PROVIDER_REBUILD_COOLDOWN_MS = 2_000L
+
+    /** Dedicated ticker thread so binder calls never run on the main looper. */
     private val handler = Handler(HandlerThread("MockProviderTicker").apply { start() }.looper)
+
+    /** Keeps AOSP LocationManagerService mLastLocation caches actively flushed. */
+    private val keepAliveListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = Unit
+    }
 
     @Volatile
     private var config: Config? = null
@@ -77,10 +100,19 @@ object MockProviderEngine {
     /** Last reported failure set size so provider-specific errors are logged on transition only. */
     private var lastFailureCount = 0
 
+    private var burstRemaining = 0
+    private var recoveryBurstRemaining = 0
+    private var compatibilityUntilMillis = 0L
+    private var lastRebuildAttemptMillis = 0L
+    private var lastCoverageCheckMillis = 0L
+    private var keepAliveAttached = false
+    private var activeProviders = emptyList<String>()
+
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
             val current = config ?: return
+            val now = System.currentTimeMillis()
             val error = push(current)
             tickCount++
             if (tickCount <= 5L || tickCount % 60L == 0L) {
@@ -90,10 +122,28 @@ object MockProviderEngine {
                         (error?.let { " error=$it" } ?: ""),
                 )
             }
-            if (running) {
-                handler.postDelayed(this, current.intervalMs.coerceAtLeast(100L))
+            if (!running) return
+            val manager = appContext?.getSystemService(LocationManager::class.java)
+            if (manager != null && now - lastCoverageCheckMillis >= COVERAGE_CHECK_INTERVAL_MS) {
+                lastCoverageCheckMillis = now
+                verifyAndRecover(manager, current, now)
             }
+            if (!running) return
+            handler.postDelayed(this, nextDelayMillis(now, current))
         }
+    }
+
+    private fun nextDelayMillis(now: Long, current: Config): Long = when {
+        recoveryBurstRemaining > 0 -> {
+            recoveryBurstRemaining--
+            BURST_INTERVAL_MS
+        }
+        burstRemaining > 0 -> {
+            burstRemaining--
+            BURST_INTERVAL_MS
+        }
+        now < compatibilityUntilMillis -> COMPATIBILITY_INTERVAL_MS
+        else -> STEADY_INTERVAL_MS.coerceAtMost(current.intervalMs.coerceAtLeast(100L))
     }
 
     /** Starts injecting. Returns null on success or a human-readable error. */
@@ -106,6 +156,11 @@ object MockProviderEngine {
         stopInternal(context)
         tickCount = 0L
         lastFailureCount = 0
+        burstRemaining = STARTUP_BURST_COUNT
+        recoveryBurstRemaining = 0
+        compatibilityUntilMillis = System.currentTimeMillis() + COMPATIBILITY_WINDOW_MS
+        lastRebuildAttemptMillis = 0L
+        lastCoverageCheckMillis = 0L
         appContext = context.applicationContext
         val prefs = com.myhuanxing.app.data.repository.PreferencesRepository(context.applicationContext)
         // Same derivation used when the pick's datum was saved (saveLastClickedLocation).
@@ -120,43 +175,8 @@ object MockProviderEngine {
         val addedProviders = mutableListOf<String>()
         val providerResults = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
-            val added = runCatching {
-                manager.addTestProvider(
-                    provider,
-                    false, // requiresNetwork
-                    provider == LocationManager.GPS_PROVIDER, // requiresSatellite: only GPS
-                    false, // requiresCell
-                    false, // hasMonetaryCost
-                    true,  // supportsAltitude
-                    true,  // supportsSpeed
-                    true,  // supportsBearing
-                    ProviderProperties.POWER_USAGE_LOW, // powerRequirement: POWER_LOW
-                    ProviderProperties.ACCURACY_FINE, // accuracy: ACCURACY_FINE
-                )
-            }.onFailure {
-                RunLog.w(
-                    "Provider",
-                    "$provider add failed: ${it.javaClass.simpleName}: ${it.message}"
-                )
-            }.isSuccess
-            if (added) {
-                addedProviders += provider
-                // Android 11+ OEM ROMs may treat a newly added test provider as unavailable
-                // until its status is explicitly set, so clients silently keep the real fix.
-                // Status/enable failures are non-fatal once the provider itself exists; location
-                // delivery is verified by the initial push below.
-                runCatching {
-                    manager.setTestProviderStatus(
-                        provider,
-                        LocationProvider.AVAILABLE,
-                        null,
-                        System.currentTimeMillis(),
-                    )
-                    manager.setTestProviderEnabled(provider, true)
-                }.onFailure {
-                    RunLog.w("Provider", "$provider enable failed: ${it.javaClass.simpleName}: ${it.message}")
-                }
-            }
+            val added = registerProvider(manager, provider)
+            if (added) addedProviders += provider
             providerResults += "$provider=${if (added) "ok" else "FAIL"}"
         }
         RunLog.i("Provider", "addTestProvider ${providerResults.joinToString(", ")}")
@@ -169,21 +189,25 @@ object MockProviderEngine {
                 "Check app-op: cmd appops get ${context.packageName} android:mock_location"
         }
 
+        activeProviders = addedProviders
+        attachKeepAlive(manager, addedProviders)
         config = initial
         running = true
         val pushError = push(initial)
         if (pushError != null) {
             running = false
             config = null
+            detachKeepAlive(manager)
+            activeProviders = emptyList()
             cleanupProviders(manager, addedProviders)
             MockProviderService.stop(context)
             return pushError
         }
         handler.removeCallbacks(tick)
-        handler.postDelayed(tick, initial.intervalMs.coerceAtLeast(100L))
+        handler.postDelayed(tick, BURST_INTERVAL_MS)
         // Keep this process unfrozen while the user is in a target app. Without a foreground
-        // service the OS freezes MyHuanXing shortly after it leaves the screen, the 1 Hz push
-        // stops, and the target app falls back to the real location within about a second.
+        // service the OS freezes MyHuanXing shortly after it leaves the screen, the push stops,
+        // and the target app falls back to the real location within about a second.
         MockProviderService.start(context.applicationContext)
         Log.i(TAG, "Mock provider started at ${initial.latitude}, ${initial.longitude} on ${PROVIDERS.size} providers")
         return null
@@ -210,8 +234,12 @@ object MockProviderEngine {
         running = false
         handler.removeCallbacks(tick)
         config = null
+        burstRemaining = 0
+        recoveryBurstRemaining = 0
         val manager = context.getSystemService(LocationManager::class.java)
         if (manager != null) {
+            detachKeepAlive(manager)
+            activeProviders = emptyList()
             PROVIDERS.forEach { removeProviderQuietly(manager, it) }
         }
         appContext = null
@@ -247,19 +275,111 @@ object MockProviderEngine {
         providers.forEach { removeProviderQuietly(manager, it) }
     }
 
+    /** Registers one test provider with zero hardware requirements so FLP ranks it highest. */
+    @SuppressLint("MissingPermission")
+    private fun registerProvider(manager: LocationManager, provider: String): Boolean {
+        runCatching { manager.removeTestProvider(provider) }
+        val added = runCatching {
+            manager.addTestProvider(
+                provider,
+                false, // requiresNetwork
+                false, // requiresSatellite
+                false, // requiresCell
+                false, // hasMonetaryCost
+                true,  // supportsAltitude
+                true,  // supportsSpeed
+                true,  // supportsBearing
+                ProviderProperties.POWER_USAGE_LOW,
+                ProviderProperties.ACCURACY_FINE,
+            )
+        }.onFailure {
+            RunLog.w("Provider", "$provider add failed: ${it.javaClass.simpleName}: ${it.message}")
+        }.isSuccess
+        if (added) {
+            // Some OEM ROMs treat a newly added test provider as unavailable until status is set.
+            runCatching {
+                manager.setTestProviderStatus(
+                    provider,
+                    LocationProvider.AVAILABLE,
+                    null,
+                    System.currentTimeMillis(),
+                )
+                manager.setTestProviderEnabled(provider, true)
+            }.onFailure {
+                RunLog.w("Provider", "$provider enable failed: ${it.javaClass.simpleName}: ${it.message}")
+            }
+        }
+        return added
+    }
+
+    /** Keeps AOSP and passive last-known caches flushed while injecting. */
+    @SuppressLint("MissingPermission")
+    private fun attachKeepAlive(manager: LocationManager, providers: List<String>) {
+        if (keepAliveAttached) return
+        (providers + LocationManager.PASSIVE_PROVIDER).distinct().forEach { provider ->
+            runCatching {
+                manager.requestLocationUpdates(provider, 0L, 0f, keepAliveListener, handler.looper)
+            }.onFailure {
+                RunLog.w("Provider", "$provider keep-alive listener failed: ${it.javaClass.simpleName}")
+            }
+        }
+        keepAliveAttached = true
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun detachKeepAlive(manager: LocationManager) {
+        if (!keepAliveAttached) return
+        runCatching { manager.removeUpdates(keepAliveListener) }
+        keepAliveAttached = false
+    }
+
+    /**
+     * Detects a real-location overwrite via getLastKnownLocation and repairs the provider.
+     * A fresh last-known fix that is not marked mock, or sits >75 m from the target, means the
+     * real provider won the fusion race; rebuilding the test provider and refilling immediately
+     * restores the mock fix (matching the recovery strategy used by mature mock-location apps).
+     */
+    @SuppressLint("MissingPermission")
+    private fun verifyAndRecover(manager: LocationManager, current: Config, now: Long) {
+        val (lat, lon) = injectedCoordinates(current)
+        val candidates = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        for (provider in candidates) {
+            val observed = runCatching { manager.getLastKnownLocation(provider) }.getOrNull() ?: continue
+            val age = now - observed.time
+            if (age < -1_000L || age > 5_000L) continue
+            val isMock = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                observed.isMock
+            } else {
+                @Suppress("DEPRECATION")
+                observed.isFromMockProvider
+            }
+            val distance = distanceMeters(observed.latitude, observed.longitude, lat, lon)
+            val overwritten = !isMock || distance > COVERAGE_DISTANCE_METERS
+            if (!overwritten) continue
+            RunLog.w(
+                "Provider",
+                "coverage detected on $provider: mock=$isMock distance=${distance.toInt()}m",
+            )
+            if (now - lastRebuildAttemptMillis < PROVIDER_REBUILD_COOLDOWN_MS) return
+            lastRebuildAttemptMillis = now
+            if (registerProvider(manager, provider)) {
+                if (provider !in activeProviders) activeProviders = activeProviders + provider
+                detachKeepAlive(manager)
+                attachKeepAlive(manager, activeProviders)
+                push(current)
+                recoveryBurstRemaining = RECOVERY_BURST_COUNT
+                RunLog.i("Provider", "recovered $provider + $RECOVERY_BURST_COUNT recovery bursts")
+            } else {
+                RunLog.w("Provider", "recovery failed: cannot rebuild $provider")
+            }
+            return
+        }
+    }
+
     @SuppressLint("MissingPermission")
     @Synchronized
     private fun push(value: Config): String? {
-        // A picked coordinate is in the datum of the tiles it was picked on (AMap = GCJ-02,
-        // OpenFreeMap = WGS-84), but setTestProviderLocation writes into Android's system
-        // Location API, which is WGS-84 by contract. The target map SDK converts WGS-84 to its
-        // own tile datum when drawing. Convert here in AUTO mode so a GCJ-02 pick isn't offset
-        // a second time (~500 m, seen as the marker jumping across streets on AMap).
-        // This is the app-process counterpart of the Xposed-side LocationUtil calibration,
-        // so developer mode and hook mode agree on the injected datum.
-        val datum = CoordinateSystem.fromTag(mapDatumTag)
-        val target = CoordinateAuto.injectionTarget(coordinateTag)
-        val (lat, lon) = CoordinateTransform.convert(value.latitude, value.longitude, datum, target)
+        val (lat, lon) = injectedCoordinates(value)
         val manager = appContext?.getSystemService(LocationManager::class.java)
             ?: return "LocationManager unavailable"
         val now = System.currentTimeMillis()
@@ -268,19 +388,17 @@ object MockProviderEngine {
         var delivered = 0
         val failures = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
-            val location = Location(provider).apply {
-                latitude = lat
-                longitude = lon
-                accuracy = value.accuracy
-                altitude = value.altitude
-                speed = value.speed
-                bearing = value.bearing
-                time = now
-                elapsedRealtimeNanos = elapsedNanos
+            val location = buildLocation(provider, lat, lon, value, now, elapsedNanos)
+            var ok = runCatching { manager.setTestProviderLocation(provider, location) }.isSuccess
+            if (!ok) {
+                // OEM ROMs occasionally drop a test provider in the background; recover once.
+                val dropped = runCatching { manager.getLastKnownLocation(provider) }.isFailure
+                if (dropped && registerProvider(manager, provider)) {
+                    RunLog.w("Provider", "$provider was dropped by ROM, rebuilt")
+                    ok = runCatching { manager.setTestProviderLocation(provider, location) }.isSuccess
+                }
             }
-            runCatching { manager.setTestProviderLocation(provider, location) }
-                .onSuccess { delivered++ }
-                .onFailure { failures += "$provider=${it.javaClass.simpleName}" }
+            if (ok) delivered++ else failures += "$provider=${providerFailureKind(manager, provider)}"
         }
         lastDelivered = delivered
         if (failures.size != lastFailureCount) {
@@ -295,6 +413,77 @@ object MockProviderEngine {
         // Only GPS is required; a missing NETWORK/fused provider is a normal no-op on some ROMs.
         return if (delivered == 0) "Injection failed: no test provider accepted the location" else null
     }
+
+    /** Converts a picked coordinate into the system (WGS-84) datum. */
+    private fun injectedCoordinates(value: Config): Pair<Double, Double> {
+        // A picked coordinate is in the datum of the tiles it was picked on (AMap = GCJ-02,
+        // OpenFreeMap = WGS-84), but setTestProviderLocation writes into Android's system
+        // Location API, which is WGS-84 by contract. The target map SDK converts WGS-84 to its
+        // own tile datum when drawing. Convert here in AUTO mode so a GCJ-02 pick isn't offset
+        // a second time (~500 m, seen as the marker jumping across streets on AMap).
+        // This is the app-process counterpart of the Xposed-side LocationUtil calibration,
+        // so developer mode and hook mode agree on the injected datum.
+        val datum = CoordinateSystem.fromTag(mapDatumTag)
+        val target = CoordinateAuto.injectionTarget(coordinateTag)
+        return CoordinateTransform.convert(value.latitude, value.longitude, datum, target)
+    }
+
+    /** Crisp fix metadata so third-party SDKs rank our mock fix above Wi-Fi/cell fusion. */
+    private fun buildLocation(
+        provider: String,
+        lat: Double,
+        lon: Double,
+        value: Config,
+        now: Long,
+        elapsedNanos: Long,
+    ): Location = Location(provider).apply {
+        latitude = lat
+        longitude = lon
+        accuracy = value.accuracy.coerceAtMost(if (provider == LocationManager.GPS_PROVIDER) 3f else 5f)
+        altitude = value.altitude
+        speed = value.speed
+        bearing = value.bearing
+        time = now
+        elapsedRealtimeNanos = elapsedNanos
+        elapsedRealtimeUncertaintyNanos = 1_000_000.0
+        verticalAccuracyMeters = (accuracy * 1.4f).coerceAtLeast(1.5f)
+        speedAccuracyMetersPerSecond = 0.5f
+        bearingAccuracyDegrees = 5.0f
+        extras = Bundle().apply {
+            putInt("satellites", 14)
+            putFloat("meanCn0", 36.0f)
+            putFloat("maxCn0", 42.0f)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun providerFailureKind(manager: LocationManager, provider: String): String {
+        val enabled = runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
+        val exists = runCatching { manager.allProviders.contains(provider) }.getOrDefault(false)
+        return when {
+            !exists -> "missing"
+            !enabled -> "disabled"
+            else -> "rejected"
+        }
+    }
+
+    private fun distanceMeters(
+        startLat: Double,
+        startLon: Double,
+        endLat: Double,
+        endLon: Double,
+    ): Double {
+        val radius = 6_371_000.0
+        val lat1 = Math.toRadians(startLat)
+        val lat2 = Math.toRadians(endLat)
+        val dLat = Math.toRadians(endLat - startLat)
+        val dLon = Math.toRadians(endLon - startLon)
+        val a = sinHalf(dLat) * sinHalf(dLat) +
+            kotlin.math.cos(lat1) * kotlin.math.cos(lat2) * sinHalf(dLon) * sinHalf(dLon)
+        return 2.0 * radius * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1.0 - a))
+    }
+
+    private fun sinHalf(x: Double): Double = kotlin.math.sin(x / 2.0)
 
     /** Application context retained while running so the recurring tick can reach LocationManager. */
     @Volatile
