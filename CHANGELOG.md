@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0.21 (versionCode 2050021)
+- **清理残留 ROOT 表述**：删除 ROOT 模式后，几处用户可见文案（场景「最大兼容」描述、目标应用页测试模式提示、自动重启引导条目）仍把 ROOT 当作现存模式，现统一改为只提及开发者模式；自动重启条目标题把权限标注改为小写「(Root)」。
+- 清理代码注释中约 20 处过时的「Developer / ROOT modes」「ROOT/developer」「ROOT mode」表述；保留迁移逻辑注释（「ROOT mode was removed」）与「Root 权限 / Root + LSPosed」等仍真实存在的权限需求文案。
+
+## 2.5.0.20 (versionCode 2050020)
+- **同步更新文档**：删除 ROOT 模式后，README、应用内「使用指南」与 changelog 中所有 ROOT 相关描述均已移除或改写，运行模式统一为 Hook / 系统 / 开发者三种。
+- 应用内引导不再推荐 ROOT 模式；清理不再使用的 `mode_short_root`、`tile_root_required` 文案，并更新「线路模式不可用」「ROOT 访问状态」「自动重启目标应用」等提示。
+
 ## 2.5.0.19 (versionCode 2050019)
 - **删除 ROOT 运行模式**：ROOT 模式与「开发者模式」共用同一套系统测试位置提供者，却无法隐藏模拟标记、也打不过 Fused/多源交叉校验，收益有限。现从运行模式界面移除，仅保留 Hook / 系统 / 开发者三种；旧的「ROOT」选择会在读取时自动迁移为「开发者模式」，并同步清理相关代码与三语文案。
 
