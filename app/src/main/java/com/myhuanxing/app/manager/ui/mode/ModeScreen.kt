@@ -89,7 +89,7 @@ fun ModeScreen(navController: NavController) {
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
 
-    // Switching modes must stop a leftover test-provider engine (ROOT/developer -> Hook) and
+    // Switching modes must stop a leftover test-provider engine (Developer -> Hook) and
     // keep the system-hook preference in sync with SYSTEM_HOOK mode, otherwise the mode is a
     // label with no effect. See SpoofEngine / ModuleEntry.onSystemServerStarting.
     val selectMode: (String) -> Unit = { selected ->

@@ -187,7 +187,7 @@ class DiagnosticsViewModel : ViewModel() {
                     useSpeedAccuracy = quality.useSpeedAccuracy,
                     useRandomize = quality.useRandomize,
                     // GNSS/NMEA simulation lives in the Xposed module. Without an active module
-                    // binding (pure ROOT / developer mode) the hooks are not loaded, so claiming
+                    // binding (pure Developer mode) the hooks are not loaded, so claiming
                     // the signal here would inflate the realism score with a false positive.
                     gnssAvailable = moduleActive,
                     locationGranted = fineGranted,

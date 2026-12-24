@@ -115,7 +115,7 @@ sealed interface SystemHooksEvent {
     data class ScopeRequestFailed(val message: String) : SystemHooksEvent
 
     /**
-     * The user toggled system hooks while ROOT/developer mode is active. Those modes inject via
+     * The user toggled system hooks while Developer mode is active. It injects via
      * the system test-provider and need no LSPosed scope, so no request is sent.
      */
     data object NotNeededInTestMode : SystemHooksEvent
@@ -342,7 +342,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferencesRepository::saveEnableBroadcastControl
     )
 
-    // ---- ROOT auto-relaunch (local, manager-only) -------------------------------------------
+    // ---- auto-relaunch (local, manager-only, needs root) -------------------------------------------
 
     private val _autoRelaunchTargets = Preference(
         com.myhuanxing.app.data.DEFAULT_AUTO_RELAUNCH_TARGETS,
@@ -834,7 +834,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * @param enabled `true` to add the system scope; `false` to remove it.
      */
     fun setEnableSystemHooks(enabled: Boolean) {
-        // ROOT / developer mode injects via the system test-provider and installs no LSPosed
+        // Developer mode injects via the system test-provider and installs no LSPosed
         // hooks, so adding system_server to the scope is pointless — and requestScope would pop
         // an authorization dialog that looks like a bug. Inform instead of requesting.
         if (SpoofEngine.usesTestProvider(preferencesRepository.getRuntimeMode())) {

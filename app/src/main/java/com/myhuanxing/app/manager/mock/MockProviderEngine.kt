@@ -203,7 +203,7 @@ object MockProviderEngine {
         // own tile datum when drawing. Convert here in AUTO mode so a GCJ-02 pick isn't offset
         // a second time (~500 m, seen as the marker jumping across streets on AMap).
         // This is the app-process counterpart of the Xposed-side LocationUtil calibration,
-        // so developer mode, ROOT mode and hook mode all agree on the injected datum.
+        // so developer mode and hook mode agree on the injected datum.
         val datum = CoordinateSystem.fromTag(mapDatumTag)
         val target = CoordinateAuto.injectionTarget(coordinateTag)
         val (lat, lon) = CoordinateTransform.convert(value.latitude, value.longitude, datum, target)

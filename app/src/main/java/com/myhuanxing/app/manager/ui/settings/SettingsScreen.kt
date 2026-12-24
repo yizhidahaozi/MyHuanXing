@@ -304,7 +304,7 @@ fun SettingsScreen(
         },
         SettingsCategory.EXTERNAL_CONTROL to buildList {
             add(SettingEntry.Switch(SettingKeys.BROADCAST, R.string.setting_external_broadcast_title, R.string.setting_external_broadcast_description, uiState.enableBroadcastControl, settingsViewModel::setEnableBroadcastControl))
-            // Auto-relaunch only makes sense for test-provider modes (ROOT / developer). Hiding it
+            // Auto-relaunch only makes sense for Developer mode. Hiding it
             // in hook modes avoids a dead switch that would do nothing.
             if (com.myhuanxing.app.manager.mock.SpoofEngine.usesTestProvider(uiState.runtimeMode)) {
                 add(SettingEntry.Switch(SettingKeys.AUTO_RELAUNCH, R.string.setting_auto_relaunch_title, R.string.setting_auto_relaunch_desc, uiState.autoRelaunchTargets, settingsViewModel::setAutoRelaunchTargets))

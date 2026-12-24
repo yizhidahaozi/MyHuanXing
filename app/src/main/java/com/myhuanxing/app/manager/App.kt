@@ -39,7 +39,7 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
     /**
      * The mock-provider engine is in-memory and does not survive a process restart, while
      * `isPlaying` is persisted. Restore the engine on app start so the UI never shows "on"
-     * while nothing is actually being injected in developer / ROOT mode.
+     * while nothing is actually being injected in Developer mode.
      */
     private fun restoreTestProviderEngine() {
         appScope.launch {
@@ -64,7 +64,7 @@ class App : Application(), XposedServiceHelper.OnServiceListener {
     override fun onServiceBind(service: XposedService) {
         _serviceState.value = service
         val repository = PreferencesRepository(this@App)
-        // Settings made while running in Developer / ROOT mode live only in the local mirror;
+        // Settings made while running in Developer mode live only in the local mirror;
         // push them across so the hooks observe the same state when the module is enabled.
         repository.syncMirrorToRemote()
         repository.migrateLegacyToastPreference()

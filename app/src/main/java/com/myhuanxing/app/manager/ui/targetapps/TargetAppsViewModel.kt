@@ -87,7 +87,7 @@ data class TargetAppItem(
 data class TargetAppsUiState(
     val apps: List<TargetAppItem> = emptyList(),
     val selectedPackages: Set<String> = emptySet(),
-    /** Packages starred for best-effort auto-relaunch in ROOT/developer mode (local, not LSPosed). */
+    /** Packages starred for best-effort auto-relaunch in Developer mode (local, not LSPosed). */
     val starredPackages: Set<String> = emptySet(),
     val pendingPackages: Set<String> = emptySet(),
     val relaunchingPackages: Set<String> = emptySet(),
@@ -99,7 +99,7 @@ data class TargetAppsUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isModuleActive: Boolean = true,
-    /** False in ROOT/developer mode, where injection uses the system test-provider, not LSPosed hooks. */
+    /** False in Developer mode, where injection uses the system test-provider, not LSPosed hooks. */
     val isHookMode: Boolean = true
 )
 
@@ -142,7 +142,7 @@ sealed interface TargetAppsEvent {
     data class AutoForceStopSkipped(val appLabel: String, val reason: String) : TargetAppsEvent
 
     /**
-     * Emitted when the user taps a row while in ROOT/developer mode. Those modes inject through
+     * Emitted when the user taps a row while in Developer mode. It injects through
      * the system test-provider and have no LSPosed scope, so no scope request is sent.
      */
     data object ScopeNotNeededInTestMode : TargetAppsEvent
@@ -150,7 +150,7 @@ sealed interface TargetAppsEvent {
 
 /**
  * Framework packages that only matter in hook mode: hooking system_server / phone covers apps
- * that use fused / cell / Wi-Fi location. In ROOT / developer mode no scope is used at all, so
+ * that use fused / cell / Wi-Fi location. In Developer mode no scope is used at all, so
  * showing these as "recommended" is meaningless noise — they are excluded there.
  */
 private val RECOMMENDED_SYSTEM_PACKAGES = listOf(
@@ -292,7 +292,7 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
 
     /**
      * Keeps [TargetAppsUiState.isHookMode] in sync with the selected runtime mode so the UI can
-     * hide LSPosed-scope controls while ROOT/developer mode is active. These modes inject through
+     * hide LSPosed-scope controls while Developer mode is active. It injects through
      * [SpoofEngine]'s test-provider and never need a scope, yet `requestScope` would still pop the
      * LSPosed authorization dialog — which looked like a bug to the user.
      */
@@ -303,7 +303,7 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
                 _uiState.update { state ->
                     val next = state.copy(isHookMode = hookMode)
                     // Re-rank so the recommended set (and its badge) matches the new mode:
-                    // ROOT/developer modes drop the framework entries, hook mode keeps them.
+                    // Developer mode drops the framework entries, hook mode keeps them.
                     next.copy(
                         apps = if (next.apps.isNotEmpty())
                             next.apps.sortedBySelection(next.selectedPackages, hookMode)
@@ -342,7 +342,7 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
     fun toggleApp(packageName: String) {
         if (_uiState.value.pendingPackages.contains(packageName)) return
 
-        // ROOT / developer mode injects via the system test-provider and has no LSPosed scope.
+        // Developer mode injects via the system test-provider and has no LSPosed scope.
         // Never call requestScope here — it would trigger an authorization dialog for a scope
         // that is not even used. Tell the user why instead.
         if (!_uiState.value.isHookMode) {

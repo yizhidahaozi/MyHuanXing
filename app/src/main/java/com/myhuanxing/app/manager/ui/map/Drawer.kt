@@ -91,7 +91,7 @@ private object DrawerDimensions {
  * @param onNavigate Callback invoked before navigating to a *different* screen. Used by
  *   [MapScreen] to set the drawer-reopen flag so the drawer is restored when the user goes back.
  * @param showScopeConfig Whether to expose the LSPosed-only scope-config screen. It is hidden in
- *   ROOT / Developer modes where the page has no effect.
+ *   Developer mode where the page has no effect.
  * @param updateTag Non-blank when an update is available; shown as a badge by the version footer.
  */
 @Composable

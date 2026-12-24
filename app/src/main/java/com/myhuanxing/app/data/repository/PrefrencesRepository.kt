@@ -190,7 +190,7 @@ class PreferencesRepository(context: Context) {
     /**
      * Local mirror of the hook-shared preferences.
      *
-     * Developer and ROOT modes deliberately run without LSPosed, so [remotePrefs] is null there.
+     * Developer mode deliberately runs without LSPosed, so [remotePrefs] is null there.
      * Without a mirror every manager-side write (isPlaying, marker, joystick frames, quality)
      * would be silently dropped and those two modes would look enabled but do nothing. All
      * remote writes are therefore mirrored locally, and reads fall back to the mirror whenever
@@ -213,7 +213,7 @@ class PreferencesRepository(context: Context) {
         App.serviceState.flatMapLatest { service ->
             val prefs = service?.getRemotePreferences(REMOTE_PREFS_GROUP)
             if (prefs == null) {
-                // No Xposed service (Developer / ROOT mode or module disabled): observe the
+                // No Xposed service (Developer mode or module disabled): observe the
                 // mirror instead of emitting a frozen default forever.
                 prefsChangeFlow(remoteMirror, setOf(key)) { read(remoteMirror) }
             } else {
@@ -245,7 +245,7 @@ class PreferencesRepository(context: Context) {
     // region Write helpers
 
     private inline fun editRemote(action: SharedPreferences.Editor.() -> Unit) {
-        // Always write the mirror first: developer / ROOT modes have no remote preferences at
+        // Always write the mirror first: Developer mode has no remote preferences at
         // all, and hook modes must keep the mirror current so a later rebind can restore state.
         remoteMirror.edit(action = action)
         val prefs = remotePrefs()
@@ -1088,7 +1088,7 @@ class PreferencesRepository(context: Context) {
         normalizeRuntimeMode(localPrefs.getString(KEY_RUNTIME_MODE, null))
     suspend fun saveRuntimeMode(mode: String) {
         editLocal { putString(KEY_RUNTIME_MODE, mode) }
-        // Mirror to the module side so it can skip location hooks in Developer / ROOT mode.
+        // Mirror to the module side so it can skip location hooks in Developer mode.
         editRemote { putString(KEY_RUNTIME_MODE, mode) }
     }
     // endregion

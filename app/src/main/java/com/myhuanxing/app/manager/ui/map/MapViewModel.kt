@@ -126,7 +126,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(lastClickedLocation = geoPoint) }
 
                 // Joystick and route playback publish frames through this preference. Keep the
-                // test-provider engine in sync so Developer / ROOT modes move as well, even
+                // test-provider engine in sync so Developer mode moves as well, even
                 // when the map screen itself is not being interacted with.
                 if (location != null && _uiState.value.isPlaying) {
                     SpoofEngine.update(

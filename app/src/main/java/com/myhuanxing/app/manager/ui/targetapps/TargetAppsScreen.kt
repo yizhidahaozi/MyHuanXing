@@ -518,7 +518,7 @@ private fun TargetAppRow(
                 )
             }
 
-            // In ROOT/developer mode the checkbox is replaced by a star: starred apps that are
+            // In Developer mode the checkbox is replaced by a star: starred apps that are
             // running get force-stopped + cold-started on the next spoofing start. This is local
             // manager behaviour and never requests an LSPosed scope.
             if (!isHookMode && !app.isWorkProfile) {

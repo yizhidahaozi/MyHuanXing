@@ -105,7 +105,7 @@ class JoystickOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private fun beginSession() {
         val start = repository.getLastClickedLocation()
         val mode = repository.getRuntimeMode()
-        // Hook modes need the LSPosed service; Developer / ROOT modes inject locally and must
+        // Hook modes need the LSPosed service; Developer mode injects locally and must
         // still be able to use the joystick.
         val injectionReady = App.service != null || SpoofEngine.usesTestProvider(mode)
         if (!injectionReady || start == null || !repository.getIsPlaying() ||

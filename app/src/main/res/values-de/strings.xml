@@ -306,7 +306,7 @@
     <string name="target_apps_filter_no_results">Keine Apps entsprechen dem aktiven Filter</string>
     <string name="cd_filter_apps">Apps filtern</string>
     <string name="target_apps_selected_count">%1$d ausgewählt</string>
-    <string name="target_apps_test_mode_hint">ROOT / Entwicklermodus benötigt keinen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, tippe auf die Neustart-Schaltfläche.</string>
+    <string name="target_apps_test_mode_hint">Entwicklermodus benötigt keinen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, tippe auf die Neustart-Schaltfläche.</string>
     <string name="hook_not_needed_test_mode">Dieser Modus verwendet keinen LSPosed-Scope; diese Einstellung ist nicht erforderlich.</string>
     <string name="target_apps_module_inactive">Modul ist nicht aktiv. Aktiviere My幻行 in deinem Xposed-Manager, um Ziel-Apps auszuwählen.</string>
     <string name="target_apps_scope_request_failed">Bereich konnte nicht aktualisiert werden: %1$s</string>
@@ -521,8 +521,8 @@
     <string name="guide_g10_i8_b">Der Suchserver treibt die Adresssuche; ein AMap-Key verbessert Ergebnisse in China. Die Kartenquelle steht auf Automatisch: AMap in China, OpenFreeMap anderswo. Der Standard-Renderer reicht; Offline-Gebiete erlauben das Vorab-Downloaden von Karten.</string>
     <string name="guide_g10_i9_t">Sprache und Design</string>
     <string name="guide_g10_i9_b">Chinesisch, Englisch und Deutsch werden unterstützt und sofort übernommen. Das Design folgt dem System oder bleibt hell/dunkel. Die Oberfläche bleibt aufgeräumt, Einstellungen sind standardmäßig eingeklappt.</string>
-    <string name="guide_g10_i10_t">Ziel-Apps automatisch neu starten (ROOT)</string>
-    <string name="guide_g10_i10_b">Im ROOT-/Entwicklermodus markiere zuerst die gewünschten Apps auf dem Ziel-Apps-Bildschirm mit einem Stern, dann aktiviere diesen Schalter. Ab dann schließt und öffnet „Start“ die markierten, gerade laufenden Apps, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet. Benötigt Root, läuft vollständig lokal und ohne LSPosed-Scope.</string>
+    <string name="guide_g10_i10_t">Ziel-Apps automatisch neu starten (Root)</string>
+    <string name="guide_g10_i10_b">Im Entwicklermodus markiere zuerst die gewünschten Apps auf dem Ziel-Apps-Bildschirm mit einem Stern, dann aktiviere diesen Schalter. Ab dann schließt und öffnet „Start“ die markierten, gerade laufenden Apps, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet. Benötigt Root, läuft vollständig lokal und ohne LSPosed-Scope.</string>
     <string name="diag_log_copy">Kopieren</string>
     <string name="diag_log_copy_empty">Kein Protokoll zum Kopieren</string>
     <string name="diag_log_copy_failed">Zwischenablage nicht verfügbar</string>
@@ -684,7 +684,7 @@
     <string name="scene_commute">Täglicher Arbeitsweg</string>
     <string name="scene_commute_desc">Hook-Modus mit ausgewogenen Metadaten und gemütlichem Gehtempo. Am besten für alltägliche Check-in-Apps.</string>
     <string name="scene_compatibility">Maximale Kompatibilität</string>
-    <string name="scene_compatibility_desc">Entwickler-/ROOT-Test-Provider mit minimalen Metadaten — kein LSPosed nötig, breiteste App-Unterstützung.</string>
+    <string name="scene_compatibility_desc">Entwickler-Test-Provider mit minimalen Metadaten — kein LSPosed nötig, breiteste App-Unterstützung.</string>
     <string name="scene_current">Aktuell</string>
     <string name="scene_custom">Benutzerdefiniert</string>
     <string name="scene_detail_coordinate">Koordinaten</string>

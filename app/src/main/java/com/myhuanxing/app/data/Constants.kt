@@ -188,7 +188,7 @@ const val ROUTE_POINT_LABEL_MAX_LENGTH = 200
 // Optional local-only diagnostic run log. Off by default; never uploaded.
 const val KEY_RUN_LOG_ENABLED = "run_log_enabled"
 
-// When enabled, starting spoofing in ROOT / developer modes force-stops and cold-starts every
+// When enabled, starting spoofing in Developer mode force-stops and cold-starts every
 // app in the local target list so cache-happy apps re-read the injected location immediately.
 // Local-only: does not touch the LSPosed scope and never requests authorization.
 const val KEY_AUTO_RELAUNCH_TARGETS = "auto_relaunch_targets"

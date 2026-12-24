@@ -145,7 +145,7 @@ object PreferencesUtil {
     }
 
     /**
-     * Runtime mode selected in the manager. Developer / ROOT modes inject through Android's
+     * Runtime mode selected in the manager. Developer mode injects through Android's
      * test provider in the manager process, so hook installation must be suppressed in apps
      * that are still (accidentally) in the LSPosed scope.
      */

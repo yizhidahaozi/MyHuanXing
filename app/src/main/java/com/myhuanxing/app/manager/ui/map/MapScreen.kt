@@ -132,7 +132,7 @@ fun MapScreen(
     val mapStyleUrl by mapViewModel.mapStyleUrl.collectAsStateWithLifecycle()
     val mapSource by mapViewModel.mapSource.collectAsStateWithLifecycle()
     val runtimeMode by mapViewModel.runtimeMode.collectAsStateWithLifecycle()
-    // Scope config only affects LSPosed hook modes. ROOT / Developer use the in-process
+    // Scope config only affects LSPosed hook modes. Developer mode uses the in-process
     // test-provider engine and never read these preferences, so hide the entry there.
     val showScopeConfig = !SpoofEngine.usesTestProvider(runtimeMode)
     val updateTag by mapViewModel.updateAvailableTag.collectAsStateWithLifecycle("")

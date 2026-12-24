@@ -334,7 +334,7 @@
     <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
     <string name="target_apps_auto_stopped">%1$s was force-stopped once; it will load the module on next launch</string>
     <string name="target_apps_auto_stop_skipped">Could not force-stop %1$s (%2$s). It will still be spoofed after its next restart</string>
-    <string name="target_apps_test_mode_hint">ROOT / developer mode needs no scope. Start spoofing first, then open the target app. If it is already open, tap the restart button.</string>
+    <string name="target_apps_test_mode_hint">Developer mode needs no scope. Start spoofing first, then open the target app. If it is already open, tap the restart button.</string>
     <string name="hook_not_needed_test_mode">This mode does not use the LSPosed scope; this setting is not needed.</string>
 
     <string name="permissions_activity_error">Error: Unable to access activity.</string>
@@ -722,7 +722,7 @@
     <string name="scene_driving">Driving navigation</string>
     <string name="scene_driving_desc">Realistic fix metadata with constant driving-speed motion for map navigation.</string>
     <string name="scene_compatibility">Max compatibility</string>
-    <string name="scene_compatibility_desc">Developer / ROOT test provider with minimal metadata — no LSPosed required, widest app support.</string>
+    <string name="scene_compatibility_desc">Developer test provider with minimal metadata — no LSPosed required, widest app support.</string>
     <string name="scene_custom">Custom</string>
     <string name="scene_apply">Apply</string>
     <string name="scene_applied">Applied</string>
@@ -791,8 +791,8 @@
     <string name="guide_g10_i8_b">The search server powers address search; an AMap key improves results in China. Map source defaults to Auto: AMap in China, OpenFreeMap elsewhere. The default renderer is fine; offline areas let you download maps ahead of time and pick points without a connection.</string>
     <string name="guide_g10_i9_t">Language and theme</string>
     <string name="guide_g10_i9_b">Chinese, English and German are supported and apply immediately. The theme can follow the system or stay light/dark. The UI stays clean and settings are collapsed by default so it never floods one screen with switches.</string>
-    <string name="guide_g10_i10_t">Auto-relaunch target apps (ROOT)</string>
-    <string name="guide_g10_i10_b">In ROOT / developer mode, first star the apps you care about on the Target Apps screen, then enable this switch. From then on, tapping Start closes and reopens the starred apps that are currently running so they read the new location immediately. Closed apps are not launched. Needs root and runs entirely on-device; no LSPosed scope involved.</string>
+    <string name="guide_g10_i10_t">Auto-relaunch target apps (Root)</string>
+    <string name="guide_g10_i10_b">In Developer mode, first star the apps you care about on the Target Apps screen, then enable this switch. From then on, tapping Start closes and reopens the starred apps that are currently running so they read the new location immediately. Closed apps are not launched. Needs root and runs entirely on-device; no LSPosed scope involved.</string>
     <string name="diag_log_copy">Copy</string>
     <string name="diag_log_copy_empty">No log to copy</string>
     <string name="diag_log_copy_failed">Clipboard unavailable</string>

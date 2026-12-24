@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Best-effort auto-relaunch of starred target apps after spoofing starts in a test-provider mode
- * (ROOT / developer). The point is to defeat apps that cache the location once at launch: a
+ * (Developer). The point is to defeat apps that cache the location once at launch: a
  * force-stop + cold-start makes them re-read the freshly injected coordinate without any manual
  * intervention from the user.
  *

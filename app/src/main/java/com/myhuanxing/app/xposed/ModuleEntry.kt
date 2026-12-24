@@ -33,7 +33,6 @@ private const val TAG = "[ModuleEntry]"
  * - Wire loggers into [LocationUtil] and [PreferencesUtil] on module load.
  * - Initialize remote preferences and install the appropriate hook set for each process:
  *   - Regular target apps → [LocationApiHooks] + [LocationManagerApiHooks] + [AppWifiHooks] + [GnssApiHooks] + [GnssStatusApiHooks] + [GnssNmeaApiHooks]
- *     (also active in ROOT mode so private location SDKs are covered alongside the system test provider).
  *   - `com.android.phone` → [PhoneServicesHooks] only (telephony cell/Wi-Fi spoofing).
  *   - `system` (system_server, when opted in) → [SystemServicesHooks], skipped in test-provider modes.
  */
@@ -46,7 +45,7 @@ class ModuleEntry : XposedModule() {
      * Guards the Tencent/WeChat compatibility hook separately from [hooksInstalled].
      *
      * Unlike the Android location hooks, the Tencent SDK hook must also be installed in
-     * developer / ROOT (test-provider) modes: WeChat reads its location through the private
+     * Developer (test-provider) mode: WeChat reads its location through the private
      * Tencent SDK, which does not necessarily mirror the system test provider. Installing it
      * is harmless there because the hook reads the same shared spoof coordinate and is a no-op
      * when spoofing is not active.
@@ -57,7 +56,7 @@ class ModuleEntry : XposedModule() {
     /**
      * Guards the mock-location flag mask separately from [hooksInstalled].
      *
-     * Flag masking must also run in developer / ROOT (test-provider) modes: those inject the
+     * Flag masking must also run in Developer (test-provider) mode: it injects the
      * coordinate from the manager process, so scoped apps still receive Location objects whose
      * mock flag is set by the system. Clearing that flag inside the target app does not change
      * the coordinate and cannot conflict with the test-provider engine. Idempotent per process.
@@ -112,23 +111,23 @@ class ModuleEntry : XposedModule() {
         LocationUtil.currentPackageName = param.packageName
 
         // WeChat/Tencent compatibility hook is installed regardless of runtime mode. Developer
-        // and ROOT modes skip the Android location hooks below (they inject via test-provider),
+        // mode skips the Android location hooks below (it injects via test-provider),
         // but WeChat reads location through the private Tencent SDK, which the test-provider does
         // not reliably override. Fail-safe: the hook is a no-op unless spoofing is active.
         installTencentHook(param.classLoader, param.packageName)
 
-        // Mock-location flag masking is useful in every mode, including ROOT / Developer where
+        // Mock-location flag masking is useful in every mode, including Developer mode where
         // the coordinate comes from the system test-provider but the Location still carries the
         // mock flag. Installed before the mode guard for that reason.
         installMockMaskHook(param.classLoader, param.packageName)
 
-        if (!hooksAllowed()) return // Developer / ROOT modes inject from the manager process.
+        if (!hooksAllowed()) return // Developer mode injects from the manager process.
 
         if (param.packageName == "com.android.phone") {
             initPhoneServiceHooks(param.classLoader)
         } else {
             if (shouldInstallLate()) installHooks(param.classLoader, param.packageName)
-            // Activation toast removed entirely: it leaked in ROOT mode whenever the target
+            // Activation toast removed entirely: it leaked in test-provider mode whenever the target
             // stayed in the LSPosed scope and an old `hide=false` preference survived. Spoofing
             // never needs this toast, so it is no longer shown under any runtime mode.
         }
@@ -173,14 +172,10 @@ class ModuleEntry : XposedModule() {
      * [GnssStatusApiHooks] and [GnssNmeaApiHooks] into the target app process.
      */
     /**
-     * Developer (test-provider) mode has no root and injects solely through the public test-provider
-     * API, so app-process hooks are suppressed there to avoid double spoofing.
-     *
-     * ROOT mode also injects through the test-provider API, but private location SDKs (e.g. AMap)
-     * can ignore system test providers and keep reporting the real position. When the app is in
-     * the LSPosed scope, installing the app-process hooks as well makes ROOT mode effective for
-     * those apps: both paths read the same shared coordinate and datum, so they agree rather than
-     * conflict. system_server hooks are still skipped in ROOT mode (see onSystemServerStarting).
+     * Developer (test-provider) mode injects solely through the public test-provider API, so
+     * app-process hooks are suppressed there to avoid double spoofing. Hook and System modes
+     * install the Android location hooks instead. system_server hooks are skipped in
+     * test-provider mode (see onSystemServerStarting).
      */
     private fun hooksAllowed(): Boolean {
         val mode = PreferencesUtil.getRuntimeMode()
@@ -217,12 +212,12 @@ class ModuleEntry : XposedModule() {
         GnssNmeaApiHooks(this, classLoader).init()
 
         // WeChat/Tencent compatibility and mock-flag masking are installed independently via
-        // installTencentHook() / installMockMaskHook() so they also work in developer / ROOT modes.
+        // installTencentHook() / installMockMaskHook() so they also work in Developer mode.
     }
 
     /**
      * Installs mock-location flag masking per process, driven automatically by the runtime mode.
-     * - ROOT / Developer (test-provider) modes: the coordinate comes from Android's system test
+     * - Developer (test-provider) mode: the coordinate comes from Android's system test
      *   provider, so the Location object still carries the system mock flag. Clearing it inside
      *   the target app process is required.
      * - Hook modes: the fake Location is built in-process and already had its mock flag cleared
