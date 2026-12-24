@@ -156,6 +156,10 @@ object MockProviderEngine {
         }
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, initial.intervalMs.coerceAtLeast(100L))
+        // Keep this process unfrozen while the user is in a target app. Without a foreground
+        // service the OS freezes MyHuanXing shortly after it leaves the screen, the 1 Hz push
+        // stops, and the target app falls back to the real location within about a second.
+        MockProviderService.start(context.applicationContext)
         Log.i(TAG, "Mock provider started at ${initial.latitude}, ${initial.longitude} on ${PROVIDERS.size} providers")
         return null
     }
@@ -177,6 +181,7 @@ object MockProviderEngine {
         if (manager != null) {
             PROVIDERS.forEach { removeProviderQuietly(manager, it) }
         }
+        MockProviderService.stop(context)
         appContext = null
     }
 

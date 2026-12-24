@@ -352,6 +352,10 @@
     <string name="cd_joystick_expand">展开摇杆</string>
     <string name="cd_joystick_close">关闭摇杆</string>
     <string name="cd_joystick_speed">当前速度：%1$d 公里/小时</string>
+    <string name="mock_notification_channel">模拟位置运行中</string>
+    <string name="mock_notification_title">My幻行 正在模拟位置</string>
+    <string name="mock_notification_text">保持后台运行以持续刷新位置。点按回到应用，或点“停止”结束模拟。</string>
+    <string name="mock_notification_stop">停止模拟</string>
     <string name="joystick_notification_channel">摇杆悬浮窗</string>
     <string name="joystick_notification_title">摇杆已启用</string>
     <string name="joystick_notification_text">点击打开应用。点击“停止”关闭摇杆。</string>

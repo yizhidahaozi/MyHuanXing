@@ -75,6 +75,15 @@
         </receiver>
 
         <service
+            android:name=".manager.mock.MockProviderService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the mock-location test provider updating while the user uses a target app" />
+        </service>
+
+        <service
             android:name=".manager.joystick.JoystickOverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
