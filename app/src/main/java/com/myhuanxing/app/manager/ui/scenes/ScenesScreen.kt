@@ -62,6 +62,7 @@ import com.myhuanxing.app.data.Scenes
 import com.myhuanxing.app.data.model.JoystickMode
 import com.myhuanxing.app.data.model.JoystickPreset
 import com.myhuanxing.app.data.repository.PreferencesRepository
+import com.myhuanxing.app.manager.mock.SpoofEngine
 import com.myhuanxing.app.manager.ui.theme.SignalSoft
 import com.myhuanxing.app.manager.ui.theme.brandGradient
 import com.myhuanxing.app.manager.ui.theme.glassSurface
@@ -117,6 +118,13 @@ fun ScenesScreen(navController: NavController) {
             fun apply(scene: Scene, values: SceneValues, label: String) {
                 scope.launch {
                     applying = scene
+                    // A scene that changes the runtime mode also changes the injection path, so
+                    // stop any in-flight spoof and reset isPlaying first — otherwise switching
+                    // to/from the test-provider scene leaves a stale isPlaying or double-injects.
+                    if (values.runtimeMode != repository.getRuntimeMode()) {
+                        SpoofEngine.stop(context)
+                        repository.saveIsPlaying(false)
+                    }
                     repository.applyScene(values)
                     activeScene = Scenes.detect(repository.currentSceneValues())
                     applying = null

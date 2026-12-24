@@ -89,18 +89,20 @@ fun ModeScreen(navController: NavController) {
     var status by remember { mutableStateOf("") }
     var mockRunning by remember { mutableStateOf(MockProviderEngine.isRunning()) }
 
-    // Switching modes must stop a leftover test-provider engine (Developer -> Hook) and
-    // keep the system-hook preference in sync with SYSTEM_HOOK mode, otherwise the mode is a
-    // label with no effect. See SpoofEngine / ModuleEntry.onSystemServerStarting.
+    // Switching modes changes the injection path, so any in-flight spoof must stop and the shared
+    // isPlaying flag must be reset. Otherwise a running Developer-mode session leaves isPlaying=true
+    // after the engine is stopped, and Hook mode would start injecting immediately without the user
+    // pressing Start. See SpoofEngine / ModuleEntry.onSystemServerStarting.
     val selectMode: (String) -> Unit = { selected ->
-        scope.launch {
-            if (!SpoofEngine.usesTestProvider(selected)) {
+        if (selected != mode) {
+            scope.launch {
                 SpoofEngine.stop(context)
                 mockRunning = false
+                repository.saveIsPlaying(false)
+                repository.saveRuntimeMode(selected)
+                repository.saveEnableSystemHooks(selected == MODE_SYSTEM_HOOK)
+                status = context.getString(R.string.mode_selected_hint)
             }
-            repository.saveRuntimeMode(selected)
-            repository.saveEnableSystemHooks(selected == MODE_SYSTEM_HOOK)
-            status = context.getString(R.string.mode_selected_hint)
         }
     }
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.0.23 (versionCode 2050023)
+- **修复切换运行模式时 `isPlaying` 残留**：切走开发者模式只停止测试提供者引擎、未重置 `isPlaying`，导致切到 Hook 模式后目标 App 未点「开始」就自动注入；或切到开发者模式后界面显示「运行中」但引擎未启动。现在「运行模式」页切换模式、以及「场景预设」应用会改变运行模式的场景时，都会先停止模拟并重置 `isPlaying`，同时避免测试提供者与 Hook 双重注入。
+
 ## 2.5.0.22 (versionCode 2050022)
 - **修正数据仓库文件名拼写**：`PrefrencesRepository.kt` → `PreferencesRepository.kt`（类名原本就正确，仅文件名笔误）。
 - **更新检查改用 Gson 解析**：`UpdateChecker` 的 Release JSON 解析从 `org.json` 改为 Gson，与项目其余 JSON 解析保持一致，并使其可在 JVM 单测中验证。
