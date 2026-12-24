@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0.29 (versionCode 2050029)
+- **借鉴成熟免 Root 项目，强化开发者模式防「闪回真实位置」**：注入节奏、缓存刷新与覆盖自愈全面升级，均无需 Root、无需新增依赖。
+  - **启动突发 + 高频兼容窗口**：启动先 30 次 ×120 ms 突发注入，前 60 秒 300 ms 高频兼容，稳态 400 ms（不慢于调用方设定的间隔）；检测到覆盖后再追加 12 次恢复突发。
+  - **常驻监听刷缓存 + passive 通道**：附加内部 `LocationListener`（覆盖 gps/network/fused 与 passive），持续刷新系统 `mLastLocation` 缓存；测试 provider 改为零硬件/网络需求 + `ACCURACY_FINE`，并输出 ≤3 m 精度、`elapsedRealtimeUncertaintyNanos` 与卫星数/Cn0 extras，使融合层优先选择模拟定位。
+  - **覆盖检测与自愈**：每秒通过 `getLastKnownLocation` 校验，若近期定位不带模拟标记或距目标超过 75 m，判定真实定位覆盖，自动重建 provider、立即补发并写入运行日志；OEM ROM 后台丢弃 provider 时也会自动重建。
+  - **PARTIAL_WAKE_LOCK**：保活前台服务持有部分唤醒锁，避免 CPU 深睡拉长注入周期。
+- 同步更新 README 开发者模式的注入与保活说明，修正「普通模拟无前台服务」的旧表述。
+
 ## 2.5.0.28 (versionCode 2050028)
 - **继续修复开发者模式切到目标应用后一秒跳回真实位置**：排查发现重新打开应用时引擎是由 `Application.onCreate` 恢复的，此时 Android 12+ 可能拒绝启动前台服务（`ForegroundServiceStartNotAllowedException` 被静默吞掉），保活服务实际没有起来；切到目标应用后进程很快被系统回收，测试提供者随进程消失，目标应用立即回退真实定位（日志表现为反复出现 `App restore engine`）。
   - `MockProviderService.start` 失败不再静默，写入运行日志；主界面 `onResume` 时若引擎在运行会补启动保活服务，确保在前台真正拉起通知。
