@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.0.44 (versionCode 2050044)
+- **修复后台保活唤醒锁失效（日志暴露）**：运行日志里每次启动前台保活服务都报 `wakeLock acquire failed: SecurityException: ... android.permission.WAKE_LOCK`——清单漏声明 `WAKE_LOCK` 权限，导致免 Root 七层防御里的「唤醒锁防冻结」实际从未生效，深度休眠/待机时注入节奏会被系统拉长。现已补上 `android.permission.WAKE_LOCK`，`PARTIAL_WAKE_LOCK` 可正常持有（服务销毁时释放），200 ms 注入节奏在息屏下也能保持。
+
 ## 2.5.0.43 (versionCode 2050043)
 - **去掉「仅显示」标签与显示名说明**：创建者卡片第二行（刘梓涵）不再带灰色「仅显示」角标，介绍文案恢复为「由 yizhidahaozi 创建维护。基于 MIT 项目 XposedFakeLocation 二次开发。」；双行布局与头像保持不变。
 
