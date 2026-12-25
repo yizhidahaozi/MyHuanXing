@@ -36,6 +36,7 @@ object UpdateChecker {
     enum class DownloadSource { DIRECT, ACCELERATED }
 
     private const val APK_ASSET_SUFFIX = "-release.apk"
+    private const val APK_FALLBACK_SUFFIX = ".apk"
 
     sealed interface UpdateStatus {
         data object UpToDate : UpdateStatus
@@ -68,14 +69,29 @@ object UpdateChecker {
 
             var downloadUrl = ""
             var digest = ""
+            var fallbackUrl = ""
+            var fallbackDigest = ""
             for (element in assets) {
                 val asset = element.asJsonObject
-                if (!asset.get("name")?.asString.orEmpty().endsWith(APK_ASSET_SUFFIX)) continue
+                val name = asset.get("name")?.asString.orEmpty()
                 val url = asset.get("browser_download_url")?.asString
                 if (url.isNullOrBlank()) continue
-                downloadUrl = url
-                digest = asset.get("digest")?.asString.orEmpty()
-                break
+                val assetDigest = asset.get("digest")?.asString.orEmpty()
+                // Prefer the canonical *-release.apk name; remember any other .apk as a
+                // fallback so a release whose asset was misnamed still offers an update.
+                if (name.endsWith(APK_ASSET_SUFFIX)) {
+                    downloadUrl = url
+                    digest = assetDigest
+                    break
+                }
+                if (fallbackUrl.isBlank() && name.endsWith(APK_FALLBACK_SUFFIX)) {
+                    fallbackUrl = url
+                    fallbackDigest = assetDigest
+                }
+            }
+            if (downloadUrl.isBlank()) {
+                downloadUrl = fallbackUrl
+                digest = fallbackDigest
             }
             if (downloadUrl.isBlank()) return@runCatching null
 

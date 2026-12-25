@@ -102,6 +102,44 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun parseReleaseAcceptsMisnamedApkAssetAsFallback() {
+        // Regression: releases whose asset was uploaded without the "-release" infix
+        // (e.g. "MyHuanXing-v2.5.0.40.apk") must still offer the update.
+        val hex = "d".repeat(64)
+        val json = """
+            {
+              "tag_name": "v2.5.0.40",
+              "assets": [
+                {"name": "MyHuanXing-v2.5.0.40.apk", "browser_download_url": "https://example.com/misnamed.apk", "digest": "sha256:$hex"}
+              ]
+            }
+        """.trimIndent()
+
+        val info = UpdateChecker.parseRelease(json)
+        assertEquals("2.5.0.40", info?.tagName)
+        assertEquals("https://example.com/misnamed.apk", info?.downloadUrl)
+        assertEquals(hex, info?.sha256)
+    }
+
+    @Test
+    fun parseReleasePrefersCanonicalNameOverMisnamedFallback() {
+        val hex = "e".repeat(64)
+        val json = """
+            {
+              "tag_name": "v2.5.0.41",
+              "assets": [
+                {"name": "MyHuanXing-v2.5.0.41.apk", "browser_download_url": "https://example.com/misnamed.apk", "digest": "sha256:${"f".repeat(64)}"},
+                {"name": "MyHuanXing-2.5.0.41-release.apk", "browser_download_url": "https://example.com/canonical.apk", "digest": "sha256:$hex"}
+              ]
+            }
+        """.trimIndent()
+
+        val info = UpdateChecker.parseRelease(json)
+        assertEquals("https://example.com/canonical.apk", info?.downloadUrl)
+        assertEquals(hex, info?.sha256)
+    }
+
+    @Test
     fun parseReleaseReturnsNullForMalformedInput() {
         assertNull(UpdateChecker.parseRelease("not json"))
         assertNull(UpdateChecker.parseRelease("""{"tag_name": ""}"""))
