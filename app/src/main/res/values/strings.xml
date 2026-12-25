@@ -645,7 +645,8 @@
     <string name="location_history_empty">No recent locations yet</string>
     <string name="location_history_clear">Clear history</string>
     <string name="about_author_label">About the creator</string>
-    <string name="about_author_intro">Created and maintained by 刘梓涵 (GitHub: yizhidahaozi). Forked from the MIT project XposedFakeLocation.</string>
+    <string name="about_author_intro">Original creator: yizhidahaozi; 刘梓涵 is a display-only name. Forked from the MIT project XposedFakeLocation.</string>
+    <string name="about_display_only">Display only</string>
     <string name="about_upstream_label">Built on open source</string>
     <string name="about_upstream_intro">My幻行 stands on these MIT-licensed projects. Thanks to their authors and contributors.</string>
     <string name="about_upstream_view">View project →</string>

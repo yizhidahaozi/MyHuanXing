@@ -86,6 +86,7 @@ fun AboutScreen(
                 .padding(innerPadding),
             contributorsState = contributorsState,
             developerFallback = viewModel.developerFallback,
+            creatorDisplay = viewModel.creatorDisplay,
             upstreamCredits = upstreamCredits,
             onRetry = { viewModel.loadContributors(forceRefresh = true) },
         )
@@ -129,11 +130,13 @@ private fun AboutTopAppBar(navController: NavController) {
  * Renders the [AppHeroSection] (app icon, name, version badge, description) followed by two
  * [AboutSectionCard]s — one for the developer and one for the contributor list. The developer
  * shown in the first card is resolved from [contributorsState] when a [ContributorsUiState.Success]
- * is available, falling back to [developerFallback] during loading or on error.
+ * is available, falling back to [developerFallback] during loading or on error. Below the
+ * original creator row, [creatorDisplay] renders the real-name entry as a display-only row.
  *
  * @param modifier Applied to the root [Column]; should include `fillMaxSize` and inset padding.
  * @param contributorsState The current fetch state forwarded from [AboutViewModel.contributorsState].
  * @param developerFallback A pre-built [Contributor] displayed while the API response is pending.
+ * @param creatorDisplay Display-only real-name entry rendered under the original creator row.
  * @param onRetry Called when the user taps "Retry" after a failed fetch.
  */
 @Composable
@@ -141,6 +144,7 @@ private fun AboutContent(
     modifier: Modifier = Modifier,
     contributorsState: ContributorsUiState,
     developerFallback: Contributor,
+    creatorDisplay: Contributor,
     upstreamCredits: List<UpstreamCredit>,
     onRetry: () -> Unit,
 ) {
@@ -162,6 +166,8 @@ private fun AboutContent(
             icon = Icons.Outlined.Person,
         ) {
             ContributorRow(developer)
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            DisplayOnlyContributorRow(creatorDisplay)
         }
 
         AboutSectionCard(
@@ -379,6 +385,48 @@ private fun ContributorRow(contributor: Contributor) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/**
+ * A non-clickable row for the display-only real-name creator entry.
+ *
+ * Visually matches [ContributorRow] (avatar + name) but carries a muted "display only" tag
+ * instead of the chevron and opens no link, signalling that the original creator row above is
+ * the authoritative entry.
+ */
+@Composable
+private fun DisplayOnlyContributorRow(contributor: Contributor) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = contributor.avatarRes ?: contributor.avatarUrl,
+            contentDescription = contributor.name,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = contributor.name,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f)
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.about_display_only),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
     }
 }
 

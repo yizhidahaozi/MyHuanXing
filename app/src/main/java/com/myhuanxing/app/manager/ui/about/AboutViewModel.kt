@@ -99,9 +99,24 @@ class AboutViewModel : ViewModel() {
      * A pre-built [Contributor] for the developer that is displayed immediately while the live
      * data is loading, or as a permanent fallback when the API request fails and the developer's
      * entry cannot be extracted from the response.
+     *
+     * The original creator keeps the GitHub login and avatar; the real-name entry below is
+     * display-only and never replaces the creator row.
      */
     val developerFallback = Contributor(
-        name = DEVELOPER_DISPLAY_NAME,
+        name = DEVELOPER,
+        githubUrl = "https://github.com/$DEVELOPER",
+        avatarUrl = "https://github.com/$DEVELOPER.png",
+        contributions = 0,
+    )
+
+    /**
+     * Display-only entry for the real-name creator shown under the original creator row.
+     * Bundles the creator's headshot ([R.drawable.creator_avatar]); it is not clickable and
+     * does not affect contributor data loaded from the GitHub API.
+     */
+    val creatorDisplay = Contributor(
+        name = CREATOR_DISPLAY_NAME,
         githubUrl = "https://github.com/$DEVELOPER",
         avatarUrl = "https://github.com/$DEVELOPER.png",
         contributions = 0,
@@ -182,12 +197,9 @@ class AboutViewModel : ViewModel() {
      */
     private fun splitContributors(all: List<Contributor>): ContributorsUiState.Success {
         val developerInApi = all.firstOrNull { it.name.equals(DEVELOPER, ignoreCase = true) }
-        // Always present the owner as the developer, preferring the live API entry but falling
-        // back to an offline-built one with a bundled avatar so the card never looks empty.
-        // The API login is replaced with the real-name display; the GitHub link is kept.
-        val developer = developerInApi
-            ?.copy(name = DEVELOPER_DISPLAY_NAME, avatarRes = R.drawable.creator_avatar)
-            ?: developerFallback
+        // Always present the owner as the developer, preferring the live API entry. The API
+        // login is kept as-is — the real-name row in the UI is a separate display-only entry.
+        val developer = developerInApi ?: developerFallback
         // The owner counts as a contributor too (this repo's commits are attributed to the
         // owner, so the API contributor list is often empty). Others come from the API.
         val others = all.filterNot { it.name.equals(DEVELOPER, ignoreCase = true) }
@@ -272,8 +284,8 @@ class AboutViewModel : ViewModel() {
             "https://api.github.com/repos/yizhidahaozi/MyHuanXing/contributors?per_page=100"
         const val DEVELOPER = "yizhidahaozi"
 
-        /** Real-name label shown for the developer; the GitHub login stays [DEVELOPER]. */
-        const val DEVELOPER_DISPLAY_NAME = "刘梓涵"
+        /** Real-name label shown as a display-only entry under the original creator row. */
+        const val CREATOR_DISPLAY_NAME = "刘梓涵"
 
         /** Display name to GitHub "owner/repo" mapping for the MIT upstream projects. */
         val UPSTREAM_REPOS = listOf(
