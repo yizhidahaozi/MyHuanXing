@@ -101,7 +101,7 @@ class AboutViewModel : ViewModel() {
      * entry cannot be extracted from the response.
      */
     val developerFallback = Contributor(
-        name = DEVELOPER,
+        name = DEVELOPER_DISPLAY_NAME,
         githubUrl = "https://github.com/$DEVELOPER",
         avatarUrl = "https://github.com/$DEVELOPER.png",
         contributions = 0,
@@ -184,7 +184,10 @@ class AboutViewModel : ViewModel() {
         val developerInApi = all.firstOrNull { it.name.equals(DEVELOPER, ignoreCase = true) }
         // Always present the owner as the developer, preferring the live API entry but falling
         // back to an offline-built one with a bundled avatar so the card never looks empty.
-        val developer = developerInApi?.copy(avatarRes = R.drawable.creator_avatar) ?: developerFallback
+        // The API login is replaced with the real-name display; the GitHub link is kept.
+        val developer = developerInApi
+            ?.copy(name = DEVELOPER_DISPLAY_NAME, avatarRes = R.drawable.creator_avatar)
+            ?: developerFallback
         // The owner counts as a contributor too (this repo's commits are attributed to the
         // owner, so the API contributor list is often empty). Others come from the API.
         val others = all.filterNot { it.name.equals(DEVELOPER, ignoreCase = true) }
@@ -268,6 +271,9 @@ class AboutViewModel : ViewModel() {
         const val CONTRIBUTORS_URL =
             "https://api.github.com/repos/yizhidahaozi/MyHuanXing/contributors?per_page=100"
         const val DEVELOPER = "yizhidahaozi"
+
+        /** Real-name label shown for the developer; the GitHub login stays [DEVELOPER]. */
+        const val DEVELOPER_DISPLAY_NAME = "刘梓涵"
 
         /** Display name to GitHub "owner/repo" mapping for the MIT upstream projects. */
         val UPSTREAM_REPOS = listOf(
