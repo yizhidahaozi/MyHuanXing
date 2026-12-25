@@ -514,8 +514,7 @@
     <string name="location_history_empty">Noch keine letzten Standorte</string>
     <string name="location_history_clear">Verlauf löschen</string>
     <string name="about_author_label">Über den Ersteller</string>
-    <string name="about_author_intro">Originalersteller: yizhidahaozi; 刘梓涵 ist ein reiner Anzeigename. Basierend auf dem MIT-Projekt XposedFakeLocation.</string>
-    <string name="about_display_only">Nur Anzeige</string>
+    <string name="about_author_intro">Erstellt und gepflegt von yizhidahaozi. Basierend auf dem MIT-Projekt XposedFakeLocation.</string>
 
     <!-- Optional local diagnostic run log -->
     <string name="diag_log_title">Diagnose-Laufprotokoll</string>

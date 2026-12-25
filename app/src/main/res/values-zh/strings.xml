@@ -640,8 +640,7 @@
     <string name="location_history_empty">暂无历史选点</string>
     <string name="location_history_clear">清空历史</string>
     <string name="about_author_label">关于创建者</string>
-    <string name="about_author_intro">原始创建者 yizhidahaozi；刘梓涵仅为界面显示名。基于 MIT 项目 XposedFakeLocation 二次开发。</string>
-    <string name="about_display_only">仅显示</string>
+    <string name="about_author_intro">由 yizhidahaozi 创建维护。基于 MIT 项目 XposedFakeLocation 二次开发。</string>
     <string name="about_upstream_label">站在开源之上</string>
     <string name="about_upstream_intro">My幻行建立在以下 MIT 开源项目之上，感谢各位作者与贡献者。</string>
     <string name="about_upstream_view">查看项目 →</string>

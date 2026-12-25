@@ -389,11 +389,10 @@ private fun ContributorRow(contributor: Contributor) {
 }
 
 /**
- * A non-clickable row for the display-only real-name creator entry.
+ * A non-clickable row for the second creator entry (real-name display with the headshot).
  *
- * Visually matches [ContributorRow] (avatar + name) but carries a muted "display only" tag
- * instead of the chevron and opens no link, signalling that the original creator row above is
- * the authoritative entry.
+ * Visually matches [ContributorRow] (avatar + name) but opens no link; the original creator
+ * row above remains the authoritative entry.
  */
 @Composable
 private fun DisplayOnlyContributorRow(contributor: Contributor) {
@@ -416,17 +415,6 @@ private fun DisplayOnlyContributorRow(contributor: Contributor) {
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.weight(1f)
         )
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(6.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.about_display_only),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-            )
-        }
     }
 }
 
