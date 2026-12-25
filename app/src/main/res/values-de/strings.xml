@@ -812,6 +812,7 @@
     <string name="update_downloading_direct">Update wird von GitHub heruntergeladen, bitte warten…</string>
     <string name="update_check_failed_hint">Update-Server nicht erreichbar. Du kannst unten trotzdem eine Download-Adresse kopieren und manuell installieren.</string>
     <string name="update_copy_hint">Manueller Download: Adresse kopieren und im Browser oder Downloader öffnen.</string>
+    <string name="update_reinstall_hint">Bereits aktuell. Du kannst die aktuelle Version unten trotzdem neu installieren oder eine Adresse kopieren.</string>
     <string name="update_copy_direct">Original-URL kopieren</string>
     <string name="update_copy_accelerated">Spiegel-URL kopieren</string>
     <string name="update_copy_label">MyHuanXing Download-URL</string>

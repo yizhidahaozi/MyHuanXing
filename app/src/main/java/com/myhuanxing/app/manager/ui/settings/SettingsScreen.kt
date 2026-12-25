@@ -464,17 +464,16 @@ fun SettingsScreen(
         }
 
         fun startDownload(source: UpdateChecker.DownloadSource) {
-            if (available == null) return
             installError = null
             downloadCancelled = false
             downloadSource = source
-            val candidateCount = UpdateChecker.downloadCandidates(available.downloadUrl, source).size
+            val candidateCount = UpdateChecker.downloadCandidates(directUrl, source).size
             downloadProgress = UpdateChecker.DownloadProgress(0L, -1L, -1, candidateCount)
             scope.launch {
                 val error = UpdateChecker.downloadAndInstall(
                     context,
-                    available.downloadUrl,
-                    sha256 = available.sha256,
+                    directUrl,
+                    sha256 = available?.sha256,
                     source = source,
                     onProgress = { progress ->
                         downloadProgress = progress
@@ -581,44 +580,53 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                         }
+                        // In-app download buttons are always shown first, even when already up to
+                        // date (reinstall current version) or when the check failed, so they are
+                        // never hidden behind a long release-note scroll area.
+                        if (updateResult is UpdateChecker.UpdateStatus.UpToDate) {
+                            Text(
+                                text = stringResource(R.string.update_reinstall_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        Text(
+                            text = stringResource(R.string.update_download_source_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { startDownload(UpdateChecker.DownloadSource.DIRECT) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.update_download_direct), maxLines = 2)
+                            }
+                            Button(
+                                onClick = { startDownload(UpdateChecker.DownloadSource.ACCELERATED) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.update_download_accelerated), maxLines = 2)
+                            }
+                        }
                         if (updateResult is UpdateChecker.UpdateStatus.CheckFailed) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.update_check_failed_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(8.dp))
                         }
                         if (available?.notes?.isNotBlank() == true) {
+                            Spacer(Modifier.height(10.dp))
                             Text(
                                 text = available.notes,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 10,
+                                maxLines = 6,
                             )
-                        }
-                        if (available != null) {
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = stringResource(R.string.update_download_source_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = { startDownload(UpdateChecker.DownloadSource.DIRECT) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(stringResource(R.string.update_download_direct), maxLines = 2)
-                                }
-                                Button(
-                                    onClick = { startDownload(UpdateChecker.DownloadSource.ACCELERATED) },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(stringResource(R.string.update_download_accelerated), maxLines = 2)
-                                }
-                            }
                         }
                         // Manual download links are always available, including when already up to
                         // date or when the GitHub API check fails. No need to show the raw URLs:

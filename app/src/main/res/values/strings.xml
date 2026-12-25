@@ -615,6 +615,7 @@
     <string name="update_downloading_direct">Downloading update from GitHub, please wait…</string>
     <string name="update_check_failed_hint">Couldn\'t reach the update server. You can still copy a download address below to install manually.</string>
     <string name="update_copy_hint">Manual download — tap to copy either address and open it in your browser or downloader.</string>
+    <string name="update_reinstall_hint">Already on the latest version. You can still reinstall it below or copy a download address.</string>
     <string name="update_copy_direct">Copy original URL</string>
     <string name="update_copy_accelerated">Copy domestic mirror URL</string>
     <string name="update_copy_label">MyHuanXing download URL</string>
