@@ -58,6 +58,7 @@ import com.myhuanxing.app.data.DEFAULT_WIFI_BSSID
 import com.myhuanxing.app.data.DEFAULT_WIFI_RSSI
 import com.myhuanxing.app.data.DEFAULT_WIFI_SSID
 import com.myhuanxing.app.data.MAX_WIFI_RSSI
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
 import com.myhuanxing.app.data.MIN_WIFI_RSSI
 import com.myhuanxing.app.data.SYSTEM_HOOK_PACKAGES
 import com.myhuanxing.app.data.normalizeMapStyleUrl
@@ -933,15 +934,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             routingServerUrl = ui.routingServerUrl,
             mapRenderer = ui.mapRenderer.tag,
             mapStyleUrl = ui.mapStyleUrl,
+            runtimeMode = ui.runtimeMode,
+            coordinateSystem = preferencesRepository.getCoordinateSystem(),
+            mapSource = ui.mapSource.tag,
         )
     }
 
     /**
      * Serialises the current configuration to [uri]. Blocked (emits [SettingsBackupEvent.ModuleNotActive])
-     * when the Xposed service is unbound, because spoofing values would just be defaults.
+     * only in Hook modes when the Xposed service is unbound, because remote spoofing values would
+     * just be defaults there. Developer mode stores its settings in the local remote-mirror, so
+     * root-free users can export and restore their settings normally.
      */
     fun exportTo(uri: Uri) {
-        if (App.service == null) {
+        if (App.service == null && preferencesRepository.getRuntimeMode() != MODE_MOCK_PROVIDER) {
             _backupEvents.trySend(SettingsBackupEvent.ModuleNotActive)
             return
         }
@@ -965,8 +971,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Reads, validates, and applies a settings file from [uri] with replace semantics. Local parts
-     * (favorites + appearance) always apply; spoofing parts apply only when the module is active,
-     * otherwise [SettingsBackupEvent.ImportPartial] is emitted.
+     * always apply; spoofing values apply whenever the Xposed service is bound OR the active mode
+     * is Developer mode (whose settings live in the local remote-mirror), otherwise
+     * [SettingsBackupEvent.ImportPartial] is emitted.
      */
     fun importFrom(uri: Uri) {
         viewModelScope.launch {
@@ -982,7 +989,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     _backupEvents.trySend(SettingsBackupEvent.InvalidFile)
                     return@launch
                 }
-                val canWriteRemote = App.service != null
+                val effectiveMode = backup.runtimeMode ?: preferencesRepository.getRuntimeMode()
+                val canWriteRemote = App.service != null || effectiveMode == MODE_MOCK_PROVIDER
                 backupManager.apply(backup, canWriteRemote)
                 _backupEvents.trySend(
                     if (canWriteRemote) SettingsBackupEvent.ImportSuccess

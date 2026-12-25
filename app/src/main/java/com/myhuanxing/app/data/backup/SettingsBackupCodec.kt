@@ -1,7 +1,12 @@
 package com.myhuanxing.app.data.backup
 
 import com.google.gson.Gson
+import com.myhuanxing.app.data.CoordinateSystem
+import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
+import com.myhuanxing.app.data.MODE_SYSTEM_HOOK
+import com.myhuanxing.app.data.MODE_XPOSED_HOOK
 import com.myhuanxing.app.data.model.MapRenderer
+import com.myhuanxing.app.data.model.MapSource
 import com.myhuanxing.app.data.model.RouteJson
 import com.myhuanxing.app.data.model.SETTINGS_BACKUP_VERSION
 import com.myhuanxing.app.data.model.SettingsBackup
@@ -80,6 +85,9 @@ class SettingsBackupCodec(
         val safeSpoofing: SpoofingBackup = spoofing!!.copy(
             targetApps = sanitizeTargetApps(spoofing.targetApps),
         )
+        val validRuntimeModes = setOf(MODE_XPOSED_HOOK, MODE_SYSTEM_HOOK, MODE_MOCK_PROVIDER)
+        val validCoordinateTags = CoordinateSystem.entries.map { it.tag }.toSet()
+        val validMapSources = MapSource.entries.map { it.tag }.toSet()
         parsed.copy(
             spoofing = safeSpoofing,
             favorites = favorites,
@@ -89,6 +97,9 @@ class SettingsBackupCodec(
             routingServerUrl = normalizeRoutingServerUrl(parsed.routingServerUrl),
             mapRenderer = parsed.mapRenderer?.takeIf { tag -> MapRenderer.entries.any { it.tag == tag } },
             mapStyleUrl = normalizeMapStyleUrl(parsed.mapStyleUrl),
+            runtimeMode = parsed.runtimeMode?.trim()?.takeIf { it in validRuntimeModes },
+            coordinateSystem = parsed.coordinateSystem?.trim()?.takeIf { it in validCoordinateTags },
+            mapSource = parsed.mapSource?.trim()?.takeIf { it in validMapSources },
         )
     }
 }

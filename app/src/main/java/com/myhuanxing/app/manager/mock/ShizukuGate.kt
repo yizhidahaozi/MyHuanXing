@@ -1,5 +1,6 @@
 package com.myhuanxing.app.manager.mock
 
+import android.content.Context
 import android.content.pm.PackageManager
 import com.myhuanxing.app.manager.log.RunLog
 import moe.shizuku.server.IShizukuService
@@ -69,6 +70,12 @@ object ShizukuGate {
 
     /** Copyable adb script for users who prefer running the commands from a computer. */
     fun adbScript(pkg: String): String = gpsOnlyCommands(pkg).joinToString("\n") { "adb shell $it" }
+
+    /** Guards against reporting success for a target app that is not installed. */
+    fun isPackageInstalled(context: Context, pkg: String): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        context.packageManager.getApplicationInfo(pkg, 0).enabled
+    }.getOrDefault(false)
 
     fun applyGpsOnly(pkg: String): ShellResult = runAll(gpsOnlyCommands(pkg), "gps-only $pkg")
 

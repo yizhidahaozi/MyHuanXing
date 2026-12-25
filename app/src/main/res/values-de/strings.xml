@@ -117,7 +117,7 @@
     <string name="guide_g8_i2_b">Koordinatensystem auf Auto stellen.</string>
     <string name="guide_g8_i3_t">Ziel-App zeigt weiter den echten Standort</string>
     <string name="guide_g8_i3_b">In der Reihenfolge zuerst starten, dann öffnen wiederholen oder ↻ in Ziel-Apps tippen.</string>
-    <string name="guide_g8_i4_t">支持 alle Apps und Geräte</string>
+    <string name="guide_g8_i4_t">Kann es alle Apps und Geräte unterstützen</string>
     <string name="guide_g8_i4_b">Nein. Apps haben mehrere Wege, den Standort zu lesen, und Hersteller ändern das System — kein einzelner Schalter deckt alles ab. Hook-System-Modus deckt am meisten ab, doch private SDKs können widerstehen.</string>
     <string name="guide_g9_title">Datenschutz und Compliance</string>
     <string name="guide_g9_i1_t">Datenschutz und Compliance</string>
@@ -318,6 +318,7 @@
     <string name="compat_apply_ok_for">%1$s auf GPS beschränkt und gestoppt. Bitte erneut öffnen.</string>
     <string name="compat_restore_ok_for">Ortungsquellen von %1$s wiederhergestellt.</string>
     <string name="compat_adb_copied_for">ADB-Befehle für %1$s kopiert. Auf einem PC ausführen und die App neu öffnen.</string>
+    <string name="compat_target_not_installed">%1$s ist auf diesem Gerät nicht installiert.</string>
     <string name="compat_failed">Befehl fehlgeschlagen: %1$s</string>
     <string name="target_apps_test_mode_hint">Der Entwicklermodus benötigt weder Root noch LSPosed noch einen Scope. Starte zuerst die Standortsimulation und öffne dann die Ziel-App. Ist sie bereits geöffnet, erzwinge in den Systemeinstellungen einen Stopp und öffne sie erneut; über die Schaltfläche rechts öffnest du die App direkt.</string>
     <string name="target_apps_open_cd">%1$s öffnen</string>
@@ -541,8 +542,8 @@
     <string name="guide_g10_i8_b">Der Suchserver treibt die Adresssuche; ein AMap-Key verbessert Ergebnisse in China. Die Kartenquelle steht auf Automatisch: AMap in China, OpenFreeMap anderswo. Der Standard-Renderer reicht; Offline-Gebiete erlauben das Vorab-Downloaden von Karten.</string>
     <string name="guide_g10_i9_t">Sprache und Design</string>
     <string name="guide_g10_i9_b">Chinesisch, Englisch und Deutsch werden unterstützt und sofort übernommen. Das Design folgt dem System oder bleibt hell/dunkel. Die Oberfläche bleibt aufgeräumt, Einstellungen sind standardmäßig eingeklappt.</string>
-    <string name="guide_g10_i10_t">Ziel-Apps automatisch neu starten (Root)</string>
-    <string name="guide_g10_i10_b">Im Entwicklermodus markiere zuerst die gewünschten Apps auf dem Ziel-Apps-Bildschirm mit einem Stern, dann aktiviere diesen Schalter. Ab dann schließt und öffnet „Start“ die markierten, gerade laufenden Apps, damit sie sofort den neuen Standort lesen. Geschlossene Apps werden nicht gestartet. Benötigt Root, läuft vollständig lokal und ohne LSPosed-Scope.</string>
+    <string name="guide_g10_i10_t">Ortungsquellen-Kompatibilität (ohne Root)</string>
+    <string name="guide_g10_i10_b">Die Ortungs-SDKs von AMap und WeChat können den injizierten GPS-Fix etwa 10 Sekunden nach dem Start mit WLAN-/Funkzellen-Ortung überschreiben. Wähle die App auf dem Ziel-Apps-Bildschirm in der Kompatibilitätskarte oben und beschränke sie per Shizuku (unter Android 11+ über Wireless Debugging, ohne Root/Xposed) auf reine GPS-Feinortung plus Zwangsstopp zum Leeren des Caches — oder kopiere die äquivalenten ADB-Befehle. Danach lassen sich die Standardquellen wiederherstellen. Ohne Root bleibt das System-Mock-Flag sichtbar; lehnt eine App GPS mit diesem Flag aktiv ab, verwende den Hook-/Systemmodus.</string>
     <string name="diag_log_copy">Kopieren</string>
     <string name="diag_log_copy_empty">Kein Protokoll zum Kopieren</string>
     <string name="diag_log_copy_failed">Zwischenablage nicht verfügbar</string>

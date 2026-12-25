@@ -318,4 +318,35 @@ class SettingsBackupCodecTest {
         val restored = codec.fromJson(codec.toJson(sampleBackup().copy(spoofing = spoofing))).getOrThrow()
         assertEquals(listOf("com.example.ok"), restored.spoofing.targetApps)
     }
+
+    @Test
+    fun runtimeModeCoordinateSystemAndMapSourceRoundTrip() {
+        val backup = sampleBackup().copy(
+            runtimeMode = "MOCK_PROVIDER",
+            coordinateSystem = "GCJ02",
+            mapSource = "AMAP",
+        )
+        assertEquals(backup, codec.fromJson(codec.toJson(backup)).getOrThrow())
+    }
+
+    @Test
+    fun invalidModeFieldsAreDroppedOnImport() {
+        val backup = sampleBackup().copy(
+            runtimeMode = "ROOT",
+            coordinateSystem = "MARS",
+            mapSource = "BAIDU",
+        )
+        val restored = codec.fromJson(codec.toJson(backup)).getOrThrow()
+        assertNull(restored.runtimeMode)
+        assertNull(restored.coordinateSystem)
+        assertNull(restored.mapSource)
+    }
+
+    @Test
+    fun backupWithoutModeFieldsImportsWithNulls() {
+        val restored = codec.fromJson(codec.toJson(sampleBackup())).getOrThrow()
+        assertNull(restored.runtimeMode)
+        assertNull(restored.coordinateSystem)
+        assertNull(restored.mapSource)
+    }
 }

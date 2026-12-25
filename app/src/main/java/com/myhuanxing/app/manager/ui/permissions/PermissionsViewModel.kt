@@ -69,9 +69,11 @@ class PermissionsViewModel : ViewModel() {
             } else {
                 NotificationManagerCompat.from(app).areNotificationsEnabled()
             }
-            val root = RootModeHelper.hasRoot()
-            val module = App.service != null
             val developerMode = PreferencesRepository(app).getRuntimeMode() == MODE_MOCK_PROVIDER
+            // Developer mode needs neither root nor LSPosed; probing `su` there can trigger a
+            // root-manager prompt on every visit for no benefit.
+            val root = if (developerMode) false else RootModeHelper.hasRoot()
+            val module = App.service != null
 
             _uiState.update {
                 it.copy(

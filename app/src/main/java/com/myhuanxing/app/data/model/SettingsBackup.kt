@@ -26,6 +26,16 @@ data class SettingsBackup(
     val mapRenderer: String? = null,
     /** Absent in older files. Blank means the default OpenFreeMap styles. */
     val mapStyleUrl: String? = null,
+    /**
+     * Absent in files exported before v2.5.0.36; import then leaves the current runtime mode
+     * untouched. Preserving this across uninstall/reinstall is essential for root-free users:
+     * otherwise the default Hook mode would silently stop injecting after a settings restore.
+     */
+    val runtimeMode: String? = null,
+    /** Absent in older files; import then leaves the current coordinate system untouched. */
+    val coordinateSystem: String? = null,
+    /** Absent in older files; import then leaves the current map source untouched. */
+    val mapSource: String? = null,
 )
 
 /** All spoofing-related values (LSPosed remote prefs). */

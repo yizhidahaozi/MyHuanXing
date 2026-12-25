@@ -24,10 +24,12 @@ class SettingsBackupManager(
     /**
      * Writes [backup] into the repository with **replace** semantics.
      *
-     * Favorites, appearance, joystick settings, saved routes, the search and routing servers, and the map renderer and style URL
-     * (local prefs) are always applied; a missing joystick, routes, search or routing server, map renderer or style URL section
-     * leaves those untouched. Spoofing values (remote prefs) are applied only
-     * when [canWriteRemote] is `true`; otherwise they are skipped so the caller can tell the user to re-import once the module is active.
+     * Favorites, appearance, joystick settings, saved routes, the search and routing servers, the
+     * map renderer, style URL, map source and runtime mode (local prefs) are always applied; a
+     * missing joystick, routes, search or routing server, map renderer, style URL, map source or
+     * runtime mode section leaves that field untouched. Spoofing values and the coordinate system
+     * (remote prefs) are applied only when [canWriteRemote] is `true`; in Developer mode the
+     * repository writes to its local remote-mirror, so the caller passes `true` there too.
      */
     suspend fun apply(backup: SettingsBackup, canWriteRemote: Boolean) {
         // Local parts — always safe to write.
@@ -40,10 +42,13 @@ class SettingsBackupManager(
         backup.routingServerUrl?.let { repository.saveRoutingServerUrl(it) }
         backup.mapRenderer?.let { repository.saveMapRenderer(MapRenderer.fromTag(it)) }
         backup.mapStyleUrl?.let { repository.saveMapStyleUrl(it) }
+        backup.mapSource?.let { repository.saveMapSource(it) }
+        backup.runtimeMode?.let { repository.saveRuntimeMode(it) }
 
         if (!canWriteRemote) return
 
         // One transaction for every hook-side value; see PreferencesRepository.applySpoofingBackup.
         repository.applySpoofingBackup(backup.spoofing)
+        backup.coordinateSystem?.let { repository.saveCoordinateSystem(it) }
     }
 }

@@ -37,6 +37,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.myhuanxing.app.R
 import com.myhuanxing.app.manager.mock.ShizukuGate
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +63,7 @@ import rikka.shizuku.Shizuku
 @Composable
 fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf(ShizukuGate.status()) }
     var busy by remember { mutableStateOf(false) }
@@ -81,7 +85,7 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
             }
         }
     }
-    DisposableEffect(permissionListener) {
+    DisposableEffect(lifecycleOwner, permissionListener) {
         var registered = false
         // The Shizuku binder is delivered asynchronously by ShizukuProvider after process start.
         val init = CoroutineScope(Dispatchers.Main.immediate).launch {
@@ -92,12 +96,25 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
             }
             status = ShizukuGate.status()
         }
+        // Returning from another screen (or from Shizuku's own authorization UI) may have
+        // changed the binder/permission state without going through our permission listener.
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) status = ShizukuGate.status()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             init.cancel()
             if (registered) {
                 runCatching { Shizuku.removeRequestPermissionResultListener(permissionListener) }
             }
         }
+    }
+
+    fun requireInstalled(pkg: String): Boolean {
+        if (ShizukuGate.isPackageInstalled(context, pkg)) return true
+        onMessage(context.getString(R.string.compat_target_not_installed, labelFor(pkg)))
+        return false
     }
 
     Card(
@@ -176,8 +193,9 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
                             enabled = !busy,
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                busy = true
                                 val pkg = selectedPkg
+                                if (!requireInstalled(pkg)) return@Button
+                                busy = true
                                 scope.launch {
                                     val result = withContext(Dispatchers.IO) {
                                         ShizukuGate.applyGpsOnly(pkg)
@@ -205,8 +223,9 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
                 OutlinedButton(
                     enabled = !busy && status == ShizukuGate.Status.READY,
                     onClick = {
-                        busy = true
                         val pkg = selectedPkg
+                        if (!requireInstalled(pkg)) return@OutlinedButton
+                        busy = true
                         scope.launch {
                             val result = withContext(Dispatchers.IO) {
                                 ShizukuGate.restore(pkg)
@@ -227,7 +246,9 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
             TextButton(
                 enabled = !busy,
                 onClick = {
-                    val script = ShizukuGate.adbScript(selectedPkg)
+                    val pkg = selectedPkg
+                    if (!requireInstalled(pkg)) return@TextButton
+                    val script = ShizukuGate.adbScript(pkg)
                     runCatching {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("adb", script))

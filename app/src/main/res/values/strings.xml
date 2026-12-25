@@ -346,6 +346,7 @@
     <string name="compat_apply_ok_for">%1$s restricted to GPS and force-stopped. Reopen it and test.</string>
     <string name="compat_restore_ok_for">%1$s location sources restored to default.</string>
     <string name="compat_adb_copied_for">ADB commands for %1$s copied. Run them on a computer, then reopen the app.</string>
+    <string name="compat_target_not_installed">%1$s is not installed on this device.</string>
     <string name="compat_failed">Command failed: %1$s</string>
     <string name="target_apps_test_mode_hint">Developer mode needs no Root, no LSPosed and no scope. Start spoofing first, then open the target app. If it is already open, force-stop it in system settings and reopen it; tap the button on the right to open the app directly.</string>
     <string name="target_apps_open_cd">Open %1$s</string>
@@ -832,8 +833,8 @@
     <string name="guide_g10_i8_b">The search server powers address search; an AMap key improves results in China. Map source defaults to Auto: AMap in China, OpenFreeMap elsewhere. The default renderer is fine; offline areas let you download maps ahead of time and pick points without a connection.</string>
     <string name="guide_g10_i9_t">Language and theme</string>
     <string name="guide_g10_i9_b">Chinese, English and German are supported and apply immediately. The theme can follow the system or stay light/dark. The UI stays clean and settings are collapsed by default so it never floods one screen with switches.</string>
-    <string name="guide_g10_i10_t">Auto-relaunch target apps (Root)</string>
-    <string name="guide_g10_i10_b">In Developer mode, first star the apps you care about on the Target Apps screen, then enable this switch. From then on, tapping Start closes and reopens the starred apps that are currently running so they read the new location immediately. Closed apps are not launched. Needs root and runs entirely on-device; no LSPosed scope involved.</string>
+    <string name="guide_g10_i10_t">Location-source compatibility (root-free)</string>
+    <string name="guide_g10_i10_b">AMap and WeChat location SDKs can fuse Wi-Fi/cell fixes over the injected GPS roughly 10 seconds after launch. On the Target Apps screen, pick the app in the compatibility card at the top and use Shizuku (started from Wireless debugging on Android 11+, no Root or Xposed) to restrict it to GPS fine location only and force-stop it to clear cached fixes, or copy the equivalent ADB commands. Restore the default sources when done. Root-free mode cannot remove the system mock flag; if an app actively rejects mock-marked GPS, use Hook / System mode instead.</string>
     <string name="diag_log_copy">Copy</string>
     <string name="diag_log_copy_empty">No log to copy</string>
     <string name="diag_log_copy_failed">Clipboard unavailable</string>

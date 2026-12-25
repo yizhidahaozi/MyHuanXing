@@ -86,6 +86,18 @@ class MockProviderService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Handle the notification's Stop action before the foreground gate: even if the system
+        // refuses to start a foreground service from the background, the running engine and its
+        // persisted `isPlaying` flag must still be cleared when the user taps Stop.
+        if (intent?.action == ACTION_STOP) {
+            RunLog.i("Service", "stop action")
+            SpoofEngine.stop(this)
+            scope.launch { PreferencesRepository(applicationContext).saveIsPlaying(false) }
+            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+            started = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
         started = true
         if (!startInForeground()) {
             started = false
@@ -93,15 +105,6 @@ class MockProviderService : Service() {
             return START_NOT_STICKY
         }
         acquireWakeLock()
-        if (intent?.action == ACTION_STOP) {
-            RunLog.i("Service", "stop action")
-            SpoofEngine.stop(this)
-            scope.launch { PreferencesRepository(applicationContext).saveIsPlaying(false) }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            started = false
-            stopSelf()
-            return START_NOT_STICKY
-        }
         if (intent == null) {
             // START_STICKY restart after the process was reclaimed: bring the test-provider
             // engine back from prefs instead of leaving a notification with nothing running.

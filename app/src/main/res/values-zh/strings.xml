@@ -342,6 +342,7 @@
     <string name="compat_apply_ok_for">已将%1$s限制为仅 GPS 并强制停止，请重新打开测试。</string>
     <string name="compat_restore_ok_for">已恢复%1$s默认定位源。</string>
     <string name="compat_adb_copied_for">已复制%1$s的 ADB 命令，在电脑终端执行后重新打开应用。</string>
+    <string name="compat_target_not_installed">此设备未安装%1$s。</string>
     <string name="compat_failed">执行失败：%1$s</string>
     <string name="target_apps_test_mode_hint">开发者模式免 Root、无需 LSPosed，也无需勾选作用域：先开始模拟，再打开目标应用即可。若目标应用已打开，请到系统设置里强制停止后再重新打开；点右侧按钮可直接打开应用。</string>
     <string name="target_apps_open_cd">打开 %1$s</string>
@@ -827,8 +828,8 @@
     <string name="guide_g10_i8_b">搜索服务器用于地址搜索，高德 Key 可提升国内搜索结果。地图源默认自动：国内自动用高德，其他地区用 OpenFreeMap。地图渲染器默认即可；离线区域可提前下载地图，没网也能选点。</string>
     <string name="guide_g10_i9_t">语言与主题</string>
     <string name="guide_g10_i9_b">支持中文、英文、德文，切换后立即生效。主题可选跟随系统或固定明暗。界面默认简洁，设置项默认折叠，避免一屏堆满开关。</string>
-    <string name="guide_g10_i10_t">自动重启目标应用 (Root)</string>
-    <string name="guide_g10_i10_b">开发者模式下，先在目标应用页给需要的应用点星标，再打开这个开关。之后每次点「开始」，会自动关闭并重新打开那些你标了星、且当前正在运行的应用，让它们立刻读到新位置。没打开的应用不会被启动。此功能需要 root，且完全在本机进行，不涉及 LSPosed 作用域。</string>
+    <string name="guide_g10_i10_t">定位源兼容收敛（免 Root）</string>
+    <string name="guide_g10_i10_b">高德地图、微信等应用的定位 SDK 会在启动约 10 秒后用 Wi-Fi / 基站网络定位覆盖模拟 GPS。在「目标应用」页顶部的兼容卡片选中对应应用，通过 Shizuku（Android 11+ 无线调试激活，无需 Root / Xposed）一键将其限制为「仅 GPS 精确位置」并强停清缓存，或复制等价 ADB 命令手动执行；测完可一键恢复默认定位源。免 Root 无法抹除系统模拟标记，若目标应用主动拒绝带标记的 GPS，需改用 Hook / 系统模式。</string>
     <string name="diag_log_copy">复制</string>
     <string name="diag_log_copy_empty">暂无可复制的日志</string>
     <string name="diag_log_copy_failed">剪贴板不可用</string>
