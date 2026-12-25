@@ -610,6 +610,8 @@
     <string name="update_download_direct">Original (GitHub)</string>
     <string name="update_download_accelerated">Domestic mirror (recommended)</string>
     <string name="update_download_source_hint">Choose either source. Mirrors fall back to GitHub automatically; both verify SHA-256.</string>
+    <string name="update_current_version">Current version: %1$s</string>
+    <string name="update_release_notes_label">What\'s new</string>
     <string name="update_later">Later</string>
     <string name="update_install_error">Download failed: %1$s. Please try the other source or retry.</string>
     <string name="update_downloading">Downloading update (accelerated), please wait…</string>

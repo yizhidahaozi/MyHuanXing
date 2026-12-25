@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,12 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -503,82 +510,150 @@ fun SettingsScreen(
                 if (progress == null) showUpdateDialog = false
             },
             title = {
-                Text(
-                    when (updateResult) {
-                        is UpdateChecker.UpdateStatus.UpdateAvailable ->
-                            stringResource(R.string.update_available, available!!.version)
-                        is UpdateChecker.UpdateStatus.UpToDate ->
-                            stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
-                        else -> stringResource(R.string.update_check_failed)
-                    },
-                )
+                val (statusIcon, statusTint) = when (updateResult) {
+                    is UpdateChecker.UpdateStatus.UpdateAvailable ->
+                        Icons.Outlined.NewReleases to MaterialTheme.colorScheme.primary
+                    is UpdateChecker.UpdateStatus.UpToDate ->
+                        Icons.Outlined.CheckCircle to MaterialTheme.colorScheme.tertiary
+                    else ->
+                        Icons.Outlined.ErrorOutline to MaterialTheme.colorScheme.error
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = statusTint.copy(alpha = 0.12f),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = statusIcon,
+                                contentDescription = null,
+                                tint = statusTint,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = when (updateResult) {
+                                is UpdateChecker.UpdateStatus.UpdateAvailable ->
+                                    stringResource(R.string.update_available, available!!.version)
+                                is UpdateChecker.UpdateStatus.UpToDate ->
+                                    stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
+                                else -> stringResource(R.string.update_check_failed)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (progress != null) {
                         val downloaded = progress.downloaded
                         val total = progress.total
-                        Text(
-                            text = stringResource(
-                                if (downloadSource == UpdateChecker.DownloadSource.DIRECT) {
-                                    R.string.update_downloading_direct
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(
+                                            if (downloadSource == UpdateChecker.DownloadSource.DIRECT) {
+                                                R.string.update_downloading_direct
+                                            } else {
+                                                R.string.update_downloading
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                // Show which node is serving the download; when a mirror fails the app
+                                // automatically retries the next one, so label attempts after the first.
+                                if (progress.attempt > 0 && progress.attempt < progress.candidateCount - 1) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.update_download_retry,
+                                            progress.attempt,
+                                            progress.candidateCount - 1,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                val percent = if (total > 0) (downloaded * 100 / total).coerceIn(0, 100) else -1
+                                if (percent >= 0) {
+                                    LinearProgressIndicator(
+                                        progress = { percent / 100f },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.update_download_progress,
+                                            formatDownloadBytes(downloaded),
+                                            formatDownloadBytes(total),
+                                            percent,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 } else {
-                                    R.string.update_downloading
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        // Show which node is serving the download; when a mirror fails the app
-                        // automatically retries the next one, so label attempts after the first.
-                        if (progress.attempt > 0 && progress.attempt < progress.candidateCount - 1) {
-                            Text(
-                                text = stringResource(
-                                    R.string.update_download_retry,
-                                    progress.attempt,
-                                    progress.candidateCount - 1,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.tertiary,
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        val percent = if (total > 0) (downloaded * 100 / total).coerceIn(0, 100) else -1
-                        if (percent >= 0) {
-                            LinearProgressIndicator(
-                                progress = { percent / 100f },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(
-                                    R.string.update_download_progress,
-                                    formatDownloadBytes(downloaded),
-                                    formatDownloadBytes(total),
-                                    percent,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(
-                                    R.string.update_download_progress_unknown,
-                                    formatDownloadBytes(downloaded),
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.update_download_progress_unknown,
+                                            formatDownloadBytes(downloaded),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     } else {
                         if (installError != null) {
-                            Text(
-                                text = stringResource(R.string.update_install_error, installError!!),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                            Spacer(Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.update_install_error, installError!!),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
                         }
                         // In-app download buttons are always shown first, even when already up to
                         // date (reinstall current version) or when the check failed, so they are
@@ -591,24 +666,53 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                         }
-                        Text(
-                            text = stringResource(R.string.update_download_source_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { startDownload(UpdateChecker.DownloadSource.DIRECT) },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(stringResource(R.string.update_download_direct), maxLines = 2)
-                            }
-                            Button(
-                                onClick = { startDownload(UpdateChecker.DownloadSource.ACCELERATED) },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(stringResource(R.string.update_download_accelerated), maxLines = 2)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CloudDownload,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.update_download_source_hint),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { startDownload(UpdateChecker.DownloadSource.DIRECT) },
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.CloudDownload,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.update_download_direct), maxLines = 2)
+                                    }
+                                    Button(
+                                        onClick = { startDownload(UpdateChecker.DownloadSource.ACCELERATED) },
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Speed,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.update_download_accelerated), maxLines = 2)
+                                    }
+                                }
                             }
                         }
                         if (updateResult is UpdateChecker.UpdateStatus.CheckFailed) {
@@ -621,12 +725,31 @@ fun SettingsScreen(
                         }
                         if (available?.notes?.isNotBlank() == true) {
                             Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = available.notes,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 6,
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 150.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.update_release_notes_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = available.notes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                         // Manual download links are always available, including when already up to
                         // date or when the GitHub API check fails. No need to show the raw URLs:
@@ -643,17 +766,31 @@ fun SettingsScreen(
                                 onClick = { copyDownloadUrl(directUrl, R.string.update_copied_direct) },
                                 modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ContentCopy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.update_copy_direct), maxLines = 2)
                             }
                             OutlinedButton(
                                 onClick = { copyDownloadUrl(acceleratedUrl, R.string.update_copied_accelerated) },
                                 modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ContentCopy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.update_copy_accelerated), maxLines = 2)
                             }
                         }
-                        TextButton(onClick = { openInBrowser() }) {
-                            Text(stringResource(R.string.update_open_browser))
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { openInBrowser() }) {
+                                Text(stringResource(R.string.update_open_browser))
+                            }
                         }
                     }
                 }

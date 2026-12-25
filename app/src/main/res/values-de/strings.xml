@@ -806,6 +806,8 @@
     <string name="update_download_direct">Original (GitHub)</string>
     <string name="update_download_accelerated">Inländischer Spiegel (empfohlen)</string>
     <string name="update_download_source_hint">Quelle frei wählen. Fällt ein Spiegel aus, wird automatisch GitHub verwendet; beide prüfen SHA-256.</string>
+    <string name="update_current_version">Aktuelle Version: %1$s</string>
+    <string name="update_release_notes_label">Neuerungen</string>
     <string name="update_download_progress">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_unknown">%1$s heruntergeladen</string>
     <string name="update_download_retry">Spiegel nicht verfügbar, wechsle zu Backup (%1$d/%2$d)</string>
