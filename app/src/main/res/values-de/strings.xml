@@ -778,6 +778,9 @@
     <string name="target_apps_auto_stop_skipped">Konnte %1$s (%2$s) nicht beenden. Sie wird nach dem nächsten Neustart trotzdem simuliert</string>
     <string name="target_apps_auto_stopped">%1$s wurde einmal beendet; das Modul wird beim nächsten Start geladen</string>
     <string name="target_apps_recommended">Empfohlen</string>
+    <string name="target_apps_add_recommended">Empfohlene hinzufügen (%1$d)</string>
+    <string name="target_apps_recommended_added">%1$d empfohlene Apps zum LSPosed-Bereich hinzugefügt</string>
+    <string name="target_apps_no_recommended_missing">Alle empfohlenen Apps sind bereits im Bereich</string>
     <string name="tile_cd">Tippen, um Standort-Spoofing zu starten</string>
     <string name="tile_cd_active">Tippen, um Standort-Spoofing zu stoppen</string>
     <string name="tile_label">Standort simulieren</string>

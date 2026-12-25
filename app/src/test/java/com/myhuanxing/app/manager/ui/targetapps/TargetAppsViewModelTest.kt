@@ -99,4 +99,62 @@ class TargetAppsViewModelTest {
         assertEquals(2, chromeRows.size)
         assertTrue(chromeRows.all { it.isSelected })
     }
+
+    @Test
+    fun `missingRecommended lists installed recommended apps not in scope`() {
+        val state = TargetAppsUiState(
+            apps = allApps + TargetAppItem(
+                label = "WeChat",
+                packageName = "com.tencent.mm",
+            ) + TargetAppItem(
+                label = "Amap",
+                packageName = "com.autonavi.minimap",
+            ),
+            showWorkApps = true,
+            showUserApps = true,
+            showSystemApps = true,
+            isHookMode = true,
+        ).recompute()
+
+        // 微信 and 高德 are in the recommended list, installed, and not selected → missing.
+        assertEquals(
+            listOf("com.autonavi.minimap", "com.tencent.mm"),
+            state.missingRecommended.sorted(),
+        )
+        // Chrome / Maps are not recommended at all.
+        assertTrue(state.missingRecommended.none { it.contains("chrome") })
+        assertTrue(state.missingRecommended.none { it.contains("google.android.maps") })
+    }
+
+    @Test
+    fun `missingRecommended excludes selected and pending packages`() {
+        val apps = listOf(
+            TargetAppItem(label = "WeChat", packageName = "com.tencent.mm"),
+            TargetAppItem(label = "QQ", packageName = "com.tencent.mobileqq"),
+        )
+        val state = TargetAppsUiState(
+            apps = apps,
+            showWorkApps = true,
+            showUserApps = true,
+            showSystemApps = true,
+            selectedPackages = setOf("com.tencent.mm"),
+            pendingPackages = setOf("com.tencent.mobileqq"),
+            isHookMode = true,
+        ).recompute()
+
+        assertTrue(state.missingRecommended.isEmpty())
+    }
+
+    @Test
+    fun `missingRecommended empty when no recommended apps installed`() {
+        val state = TargetAppsUiState(
+            apps = allApps,
+            showWorkApps = true,
+            showUserApps = true,
+            showSystemApps = true,
+            isHookMode = true,
+        ).recompute()
+
+        assertTrue(state.missingRecommended.isEmpty())
+    }
 }

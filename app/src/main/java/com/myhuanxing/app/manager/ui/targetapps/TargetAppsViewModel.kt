@@ -97,7 +97,13 @@ data class TargetAppsUiState(
     val isRefreshing: Boolean = false,
     val isModuleActive: Boolean = true,
     /** False in Developer mode, where injection uses the system test-provider, not LSPosed hooks. */
-    val isHookMode: Boolean = true
+    val isHookMode: Boolean = true,
+    /**
+     * Recommended packages that are installed but not yet in the LSPosed scope. Drives the
+     * "add recommended" one-tap button; empty means everything recommended is already scoped
+     * (or the recommended apps are not installed).
+     */
+    val missingRecommended: List<String> = emptyList(),
 )
 
 /** One-shot messages surfaced to the UI as snackbars. */
@@ -149,6 +155,15 @@ sealed interface TargetAppsEvent {
      * the system test-provider and have no LSPosed scope, so no scope request is sent.
      */
     data object ScopeNotNeededInTestMode : TargetAppsEvent
+
+    /**
+     * Emitted after a batch requestScope for all missing recommended apps is approved.
+     * @property count How many packages were added to the scope.
+     */
+    data class RecommendedScopeAdded(val count: Int) : TargetAppsEvent
+
+    /** Emitted when the user taps "add recommended" but nothing is missing from the scope. */
+    data object NoRecommendedAppsMissing : TargetAppsEvent
 }
 
 /**
@@ -245,7 +260,12 @@ internal fun TargetAppsUiState.recompute(): TargetAppsUiState {
                 isRelaunching = relaunchingPackages.contains(app.packageName),
                 isRecommended = recommended.contains(app.packageName)
             )
-        }
+        },
+        // Recommended-but-unscoped packages that are actually installed on this device.
+        // Selected + pending entries are excluded so the button only offers what is actionable.
+        missingRecommended = apps
+            .map { it.packageName }
+            .filter { recommended.contains(it) && !selectedPackages.contains(it) && !pendingPackages.contains(it) },
     )
 }
 
@@ -343,6 +363,68 @@ class TargetAppsViewModel(application: Application) : AndroidViewModel(applicati
             removeFromScope(service, packageName)
         } else {
             addToScope(service, packageName)
+        }
+    }
+
+    /**
+     * One-tap scope request for every installed recommended app that is not scoped yet.
+     *
+     * Emits [TargetAppsEvent.NoRecommendedAppsMissing] when there is nothing to add,
+     * [TargetAppsEvent.ModuleNotActive] when the Xposed service is disconnected, and
+     * [TargetAppsEvent.RecommendedScopeAdded] once LSPosed approves the batch. Unlike a manual
+     * single-app add, no per-app auto force-stop runs here — the user relaunches targets from
+     * the row buttons once the batch is approved.
+     */
+    fun addRecommendedApps() {
+        if (!_uiState.value.isHookMode) return
+        val missing = _uiState.value.missingRecommended
+        if (missing.isEmpty()) {
+            _events.trySend(TargetAppsEvent.NoRecommendedAppsMissing)
+            return
+        }
+        val service = App.service
+        if (service == null) {
+            _events.trySend(TargetAppsEvent.ModuleNotActive)
+            return
+        }
+
+        missing.forEach { setPending(it, true) }
+
+        val callback = object : XposedService.OnScopeEventListener {
+            override fun onScopeRequestApproved(approved: List<String>) {
+                viewModelScope.launch {
+                    missing.forEach { setPending(it, false) }
+                    refreshScope()
+                    _events.trySend(TargetAppsEvent.RecommendedScopeAdded(approved.size))
+                }
+            }
+
+            override fun onScopeRequestFailed(message: String) {
+                viewModelScope.launch {
+                    missing.forEach { setPending(it, false) }
+                    _events.trySend(TargetAppsEvent.ScopeRequestFailed(message))
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { service.requestScope(missing, callback) }
+            } catch (e: XposedService.ServiceException) {
+                missing.forEach { setPending(it, false) }
+                _events.trySend(TargetAppsEvent.ScopeRequestFailed(e.message ?: e.toString()))
+            }
+        }
+
+        // Same guarantee as the single-app flow: never leave rows spinning if the
+        // framework drops the request; re-read the authoritative scope after the timeout.
+        viewModelScope.launch {
+            delay(SCOPE_REQUEST_TIMEOUT_MS)
+            val stillPending = missing.filter { _uiState.value.pendingPackages.contains(it) }
+            if (stillPending.isNotEmpty()) {
+                stillPending.forEach { setPending(it, false) }
+                refreshScope()
+            }
         }
     }
 

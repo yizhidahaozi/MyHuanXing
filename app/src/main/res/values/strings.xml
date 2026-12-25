@@ -783,6 +783,9 @@
 
     <!-- Recommended setup, ROOT capability and shared engine messages -->
     <string name="target_apps_recommended">Recommended</string>
+    <string name="target_apps_add_recommended">Add recommended (%1$d)</string>
+    <string name="target_apps_recommended_added">%1$d recommended apps added to the LSPosed scope</string>
+    <string name="target_apps_no_recommended_missing">All recommended apps are already in the scope</string>
     <string name="spoof_started">Location spoofing started</string>
     <string name="spoof_stopped">Location spoofing stopped</string>
     <string name="spoof_pick_point">Pick a location on the map first</string>

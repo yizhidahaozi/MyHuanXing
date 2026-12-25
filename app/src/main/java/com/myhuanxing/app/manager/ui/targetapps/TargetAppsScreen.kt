@@ -133,6 +133,10 @@ fun TargetAppsScreen(
                         context.getString(R.string.target_apps_auto_stop_skipped, event.appLabel, event.reason)
                     is TargetAppsEvent.ScopeNotNeededInTestMode ->
                         context.getString(R.string.hook_not_needed_test_mode)
+                    is TargetAppsEvent.RecommendedScopeAdded ->
+                        context.getString(R.string.target_apps_recommended_added, event.count)
+                    is TargetAppsEvent.NoRecommendedAppsMissing ->
+                        context.getString(R.string.target_apps_no_recommended_missing)
                 }
                 snackbarHostState.showSnackbar(message)
             }
@@ -148,6 +152,7 @@ fun TargetAppsScreen(
         onRelaunch = viewModel::relaunchApp,
         onOpen = viewModel::openApp,
         onRefresh = viewModel::refresh,
+        onAddRecommended = viewModel::addRecommendedApps,
         onSetShowUserApps = viewModel::setShowUserApps,
         onSetShowSystemApps = viewModel::setShowSystemApps,
         onSetShowWorkApps = viewModel::setShowWorkApps,
@@ -184,6 +189,7 @@ private fun TargetAppsContent(
     onRelaunch: (String) -> Unit,
     onOpen: (String) -> Unit,
     onRefresh: () -> Unit,
+    onAddRecommended: () -> Unit,
     onSetShowUserApps: (Boolean) -> Unit,
     onSetShowSystemApps: (Boolean) -> Unit,
     onSetShowWorkApps: (Boolean) -> Unit,
@@ -359,11 +365,35 @@ private fun TargetAppsContent(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (uiState.isHookMode) {
-                    Text(
-                        text = stringResource(R.string.target_apps_selected_count, uiState.selectedPackages.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.target_apps_selected_count, uiState.selectedPackages.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (uiState.missingRecommended.isNotEmpty()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.clickable(onClick = onAddRecommended),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.target_apps_add_recommended,
+                                        uiState.missingRecommended.size,
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
+                    }
                 } else {
                     Text(
                         text = stringResource(R.string.target_apps_test_mode_hint),
