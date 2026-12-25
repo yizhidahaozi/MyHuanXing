@@ -32,6 +32,9 @@ object UpdateChecker {
     private fun latestReleaseUrl(): String =
         "$LATEST_RELEASE_URL?nocache=${System.currentTimeMillis()}"
 
+    /** User-selectable download channel for the update APK. */
+    enum class DownloadSource { DIRECT, ACCELERATED }
+
     private const val APK_ASSET_SUFFIX = "-release.apk"
 
     sealed interface UpdateStatus {
@@ -184,11 +187,38 @@ object UpdateChecker {
     )
 
     /**
-     * Downloads the release APK through the first working mirror (or the original URL) and hands
-     * it to the system installer. Requires "install unknown apps" permission for MyHuanXing.
+     * Original GitHub APK URL for the currently installed version. Used when the update check
+     * reports "up to date" so the user can still copy or open a working download link.
+     */
+    fun currentVersionApkUrl(): String {
+        val version = BuildConfig.VERSION_NAME
+        return "https://github.com/yizhidahaozi/MyHuanXing/releases/download/v$version/MyHuanXing-$version-release.apk"
+    }
+
+    /** Domestic accelerated URL for the given original release URL. */
+    fun acceleratedUrl(downloadUrl: String): String = MIRROR_PREFIXES.first() + downloadUrl
+
+    /**
+     * Returns the ordered candidate URLs for the chosen channel:
+     * - [DownloadSource.DIRECT]: the original GitHub release URL only.
+     * - [DownloadSource.ACCELERATED]: domestic mirrors in order, with the original GitHub URL
+     *   as the final fallback so a mirror outage never leaves the user stuck.
+     */
+    internal fun downloadCandidates(
+        downloadUrl: String,
+        source: DownloadSource,
+    ): List<String> = when (source) {
+        DownloadSource.DIRECT -> listOf(downloadUrl)
+        DownloadSource.ACCELERATED -> MIRROR_PREFIXES.map { it + downloadUrl } + downloadUrl
+    }
+
+    /**
+     * Downloads the release APK through the selected source and hands it to the system installer.
+     * Requires "install unknown apps" permission for MyHuanXing.
      *
-     * Each candidate's result is validated as a real APK (ZIP magic + minimum size) so that an
-     * HTML error page returned with HTTP 200 is rejected and the next mirror is tried.
+     * Each candidate's result is validated as a real APK (ZIP magic + minimum size) and, when
+     * GitHub published a digest, against SHA-256; an HTML error page returned with HTTP 200 is
+     * rejected so the next candidate is tried.
      *
      * @param onProgress called on the Main dispatcher; return `false` to cancel the download.
      */
@@ -196,6 +226,7 @@ object UpdateChecker {
         context: Context,
         downloadUrl: String,
         sha256: String? = null,
+        source: DownloadSource = DownloadSource.ACCELERATED,
         onProgress: suspend (DownloadProgress) -> Boolean = { true },
     ): String? = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "MyHuanXing-update.apk")
@@ -210,9 +241,9 @@ object UpdateChecker {
             proceed
         }
 
-        val candidates = MIRROR_PREFIXES.map { it + downloadUrl } + downloadUrl
+        val candidates = downloadCandidates(downloadUrl, source)
         var lastError: String = "download failed"
-        RunLog.i("Update", "download start, ${candidates.size} mirror candidates")
+        RunLog.i("Update", "download start via ${source.name}, ${candidates.size} candidate(s)")
 
         for ((index, url) in candidates.withIndex()) {
             if (cancelled) return@withContext DOWNLOAD_CANCELLED
@@ -240,14 +271,14 @@ object UpdateChecker {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     withContext(Dispatchers.Main) { context.startActivity(intent) }
-                    RunLog.i("Update", "download ok via mirror $index")
+                    RunLog.i("Update", "download ok via ${source.name} candidate #$index")
                     return@withContext null
                 }
                 lastError = validationError
             } else {
                 lastError = error
             }
-            RunLog.w("Update", "mirror $index failed: $lastError")
+            RunLog.w("Update", "candidate $index failed: $lastError")
             if (file.exists()) file.delete()
         }
         RunLog.e("Update", "download FAILED: $lastError")

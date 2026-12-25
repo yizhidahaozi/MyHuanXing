@@ -1,9 +1,13 @@
 package com.myhuanxing.app.manager.ui.settings
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
@@ -37,6 +41,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
@@ -48,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -236,6 +242,7 @@ fun SettingsScreen(
     // Non-null means a download is in progress and the dialog should render its progress view.
     var downloadProgress by remember { mutableStateOf<UpdateChecker.DownloadProgress?>(null) }
     var downloadCancelled by remember { mutableStateOf(false) }
+    var downloadSource by remember { mutableStateOf<UpdateChecker.DownloadSource?>(null) }
 
     fun onCheckUpdate() {
         if (updateChecking) return
@@ -244,12 +251,15 @@ fun SettingsScreen(
         updateResult = null
         downloadProgress = null
         downloadCancelled = false
+        downloadSource = null
         scope.launch {
             val result = UpdateChecker.checkForUpdate()
             updateResult = result
             updateChecking = false
+            // Always show the update dialog: even when up to date (or the check fails), the user
+            // can copy or open both download URLs for manual / external-browser installation.
+            showUpdateDialog = true
             if (result is UpdateChecker.UpdateStatus.UpdateAvailable) {
-                showUpdateDialog = true
                 updateCacheRepo.saveUpdateAvailableTag(result.version)
             } else if (result is UpdateChecker.UpdateStatus.UpToDate) {
                 // Clear a stale badge once the user confirms they are on the latest version.
@@ -425,36 +435,98 @@ fun SettingsScreen(
         OfflineAreasDialog(onDismiss = { showOfflineAreas = false })
     }
 
-    // Status feedback for the update check (snackbar). Download/install progress and errors
-    // are rendered inside the update dialog itself so the user always sees what is happening.
-    // The in-progress state is shown by the button's spinner, so only react to a finished result:
-    // showing a "checking" snackbar here would suspend and delay the real result message.
-    LaunchedEffect(updateResult) {
-        when (updateResult) {
-            is UpdateChecker.UpdateStatus.UpToDate ->
-                snackbarHostState.showSnackbar(context.getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME))
-            is UpdateChecker.UpdateStatus.CheckFailed ->
-                snackbarHostState.showSnackbar(context.getString(R.string.update_check_failed))
-            else -> Unit
-        }
-    }
+    // Update check status, download progress and URL-copy feedback are all rendered inside the
+    // update dialog, which now opens for every check result (including "already up to date").
 
-    val available = updateResult as? UpdateChecker.UpdateStatus.UpdateAvailable
-    if (showUpdateDialog && available != null) {
+    if (showUpdateDialog && updateResult != null) {
+        val available = updateResult as? UpdateChecker.UpdateStatus.UpdateAvailable
+        val directUrl = available?.downloadUrl ?: UpdateChecker.currentVersionApkUrl()
+        val acceleratedUrl = UpdateChecker.acceleratedUrl(directUrl)
+
+        fun copyDownloadUrl(url: String, @StringRes successMessage: Int) {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            if (clipboard == null) {
+                Toast.makeText(context, R.string.update_copy_failed, Toast.LENGTH_SHORT).show()
+                return
+            }
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(context.getString(R.string.update_copy_label), url)
+            )
+            Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+        }
+
+        fun openInBrowser() {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(directUrl)))
+            }.onFailure {
+                Toast.makeText(context, R.string.update_open_browser_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        fun startDownload(source: UpdateChecker.DownloadSource) {
+            if (available == null) return
+            installError = null
+            downloadCancelled = false
+            downloadSource = source
+            val candidateCount = UpdateChecker.downloadCandidates(available.downloadUrl, source).size
+            downloadProgress = UpdateChecker.DownloadProgress(0L, -1L, -1, candidateCount)
+            scope.launch {
+                val error = UpdateChecker.downloadAndInstall(
+                    context,
+                    available.downloadUrl,
+                    sha256 = available.sha256,
+                    source = source,
+                    onProgress = { progress ->
+                        downloadProgress = progress
+                        !downloadCancelled
+                    },
+                )
+                when (error) {
+                    null, UpdateChecker.DOWNLOAD_CANCELLED -> {
+                        // Installer opened (null) or user cancelled: close the dialog.
+                        showUpdateDialog = false
+                        downloadProgress = null
+                        downloadSource = null
+                    }
+                    else -> {
+                        // Keep the dialog open so the error and both download options stay visible.
+                        installError = error
+                        downloadProgress = null
+                    }
+                }
+            }
+        }
+
         val progress = downloadProgress
         AlertDialog(
             onDismissRequest = {
                 // Don't let a back swipe lose an ongoing download silently.
                 if (progress == null) showUpdateDialog = false
             },
-            title = { Text(stringResource(R.string.update_available, available.version)) },
+            title = {
+                Text(
+                    when (updateResult) {
+                        is UpdateChecker.UpdateStatus.UpdateAvailable ->
+                            stringResource(R.string.update_available, available!!.version)
+                        is UpdateChecker.UpdateStatus.UpToDate ->
+                            stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
+                        else -> stringResource(R.string.update_check_failed)
+                    },
+                )
+            },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (progress != null) {
                         val downloaded = progress.downloaded
                         val total = progress.total
                         Text(
-                            text = stringResource(R.string.update_downloading),
+                            text = stringResource(
+                                if (downloadSource == UpdateChecker.DownloadSource.DIRECT) {
+                                    R.string.update_downloading_direct
+                                } else {
+                                    R.string.update_downloading
+                                },
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         // Show which node is serving the download; when a mirror fails the app
@@ -509,7 +581,15 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                         }
-                        if (available.notes.isNotBlank()) {
+                        if (updateResult is UpdateChecker.UpdateStatus.CheckFailed) {
+                            Text(
+                                text = stringResource(R.string.update_check_failed_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (available?.notes?.isNotBlank() == true) {
                             Text(
                                 text = available.notes,
                                 style = MaterialTheme.typography.bodySmall,
@@ -517,43 +597,62 @@ fun SettingsScreen(
                                 maxLines = 10,
                             )
                         }
-                    }
-                }
-            },
-            confirmButton = {
-                if (progress == null) {
-                    TextButton(onClick = {
-                        installError = null
-                        downloadCancelled = false
-                        downloadProgress = UpdateChecker.DownloadProgress(0L, -1L, -1, 4)
-                        scope.launch {
-                            val error = UpdateChecker.downloadAndInstall(
-                                context,
-                                available.downloadUrl,
-                                sha256 = available.sha256,
-                                onProgress = { progress -> 
-                                    downloadProgress = progress
-                                    !downloadCancelled
-                                },
+                        if (available != null) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.update_download_source_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            when (error) {
-                                null, UpdateChecker.DOWNLOAD_CANCELLED -> {
-                                    // Installer opened (null) or user cancelled: close the dialog.
-                                    showUpdateDialog = false
-                                    downloadProgress = null
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { startDownload(UpdateChecker.DownloadSource.DIRECT) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.update_download_direct), maxLines = 2)
                                 }
-                                else -> {
-                                    // Keep the dialog open so the error and a retry button are visible.
-                                    installError = error
-                                    downloadProgress = null
+                                Button(
+                                    onClick = { startDownload(UpdateChecker.DownloadSource.ACCELERATED) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.update_download_accelerated), maxLines = 2)
                                 }
                             }
                         }
-                    }) {
-                        Text(stringResource(R.string.update_download))
+                        // Manual download links are always available, including when already up to
+                        // date or when the GitHub API check fails. No need to show the raw URLs:
+                        // one tap copies either address to the clipboard for a browser or downloader.
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = stringResource(R.string.update_copy_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { copyDownloadUrl(directUrl, R.string.update_copied_direct) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.update_copy_direct), maxLines = 2)
+                            }
+                            OutlinedButton(
+                                onClick = { copyDownloadUrl(acceleratedUrl, R.string.update_copied_accelerated) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.update_copy_accelerated), maxLines = 2)
+                            }
+                        }
+                        TextButton(onClick = { openInBrowser() }) {
+                            Text(stringResource(R.string.update_open_browser))
+                        }
                     }
                 }
             },
+            // Both download buttons live in the scrollable content so they never crowd the
+            // dialog's action row; the action row only carries Later / Cancel.
+            confirmButton = {},
             dismissButton = {
                 if (progress != null) {
                     TextButton(onClick = { downloadCancelled = true }) {

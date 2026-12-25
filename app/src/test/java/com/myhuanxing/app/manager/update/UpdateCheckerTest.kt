@@ -116,6 +116,30 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun manualDownloadUrlsAreWellFormed() {
+        val direct = UpdateChecker.currentVersionApkUrl()
+        assertTrue(direct.startsWith("https://github.com/yizhidahaozi/MyHuanXing/releases/download/v"))
+        assertTrue(direct.endsWith("-release.apk"))
+
+        val accelerated = UpdateChecker.acceleratedUrl(direct)
+        assertTrue(accelerated.startsWith("https://"))
+        assertTrue(accelerated.endsWith(direct))
+        assertTrue(accelerated != direct)
+    }
+
+    @Test
+    fun downloadCandidatesRespectSelectedSource() {
+        val original = "https://github.com/yizhidahaozi/MyHuanXing/releases/download/v2.5.0.33/MyHuanXing-2.5.0.33-release.apk"
+        val direct = UpdateChecker.downloadCandidates(original, UpdateChecker.DownloadSource.DIRECT)
+        assertEquals(listOf(original), direct)
+
+        val accelerated = UpdateChecker.downloadCandidates(original, UpdateChecker.DownloadSource.ACCELERATED)
+        assertTrue(accelerated.size > 1)
+        assertEquals(original, accelerated.last())
+        assertTrue(accelerated.dropLast(1).all { it.endsWith(original) && it != original })
+    }
+
+    @Test
     fun parseReleaseAllowsMissingDigest() {
         val json = """{"tag_name": "v1.0.0", "assets": [{"name": "app-release.apk", "browser_download_url": "https://x/app.apk"}]}"""
         val info = UpdateChecker.parseRelease(json)

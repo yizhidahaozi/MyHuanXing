@@ -802,11 +802,25 @@
     <string name="update_check_title">Nach Updates suchen</string>
     <string name="update_checking">Suche nach Updates…</string>
     <string name="update_download">Herunterladen und installieren</string>
+    <string name="update_download_direct">Original (GitHub)</string>
+    <string name="update_download_accelerated">Inländischer Spiegel (empfohlen)</string>
+    <string name="update_download_source_hint">Quelle frei wählen. Fällt ein Spiegel aus, wird automatisch GitHub verwendet; beide prüfen SHA-256.</string>
     <string name="update_download_progress">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_unknown">%1$s heruntergeladen</string>
     <string name="update_download_retry">Spiegel nicht verfügbar, wechsle zu Backup (%1$d/%2$d)</string>
     <string name="update_downloading">Update wird heruntergeladen (beschleunigt), bitte warten…</string>
-    <string name="update_install_error">Download fehlgeschlagen: %1$s. Bitte erneut versuchen.</string>
+    <string name="update_downloading_direct">Update wird von GitHub heruntergeladen, bitte warten…</string>
+    <string name="update_check_failed_hint">Update-Server nicht erreichbar. Du kannst unten trotzdem eine Download-Adresse kopieren und manuell installieren.</string>
+    <string name="update_copy_hint">Manueller Download: Adresse kopieren und im Browser oder Downloader öffnen.</string>
+    <string name="update_copy_direct">Original-URL kopieren</string>
+    <string name="update_copy_accelerated">Spiegel-URL kopieren</string>
+    <string name="update_copy_label">MyHuanXing Download-URL</string>
+    <string name="update_copied_direct">Original-Download-URL kopiert</string>
+    <string name="update_copied_accelerated">Spiegel-URL kopiert</string>
+    <string name="update_copy_failed">Zwischenablage nicht verfügbar</string>
+    <string name="update_open_browser">Im Browser öffnen</string>
+    <string name="update_open_browser_failed">Kein Browser verfügbar</string>
+    <string name="update_install_error">Download fehlgeschlagen: %1$s. Bitte andere Quelle wählen oder erneut versuchen.</string>
     <string name="update_later">Später</string>
     <string name="update_up_to_date">Du bist auf der neuesten Version (%1$s)</string>
 </resources>
