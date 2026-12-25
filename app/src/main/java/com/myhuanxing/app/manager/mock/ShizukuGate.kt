@@ -27,8 +27,15 @@ object ShizukuGate {
     /** AMap, whose location SDK fuses Wi-Fi/cell over GPS after ~10 s without source restriction. */
     const val AMAP_PACKAGE = "com.autonavi.minimap"
 
+    /** QQ, whose Tencent Location SDK fuses Wi-Fi/cell like WeChat's. */
+    const val QQ_PACKAGE = "com.tencent.mobileqq"
+
+    /** DingTalk, whose Alibaba location SDK fuses Wi-Fi/cell over GPS. */
+    const val DINGTALK_PACKAGE = "com.alibaba.android.rimet"
+
     /** Presets offered by the root-free location-source compatibility card. */
-    val COMPAT_TARGETS: List<String> = listOf(AMAP_PACKAGE, WECHAT_PACKAGE)
+    val COMPAT_TARGETS: List<String> =
+        listOf(AMAP_PACKAGE, WECHAT_PACKAGE, QQ_PACKAGE, DINGTALK_PACKAGE)
 
     enum class Status { NOT_INSTALLED, UNSUPPORTED, NEED_PERMISSION, READY }
 

@@ -302,11 +302,13 @@
     <string name="target_apps_filter_no_results">Keine Apps entsprechen dem aktiven Filter</string>
     <string name="cd_filter_apps">Apps filtern</string>
     <string name="target_apps_selected_count">%1$d ausgewählt</string>
-    <string name="compat_wechat_title">Ortungsquellen-Kompatibilität (ohne Root)</string>
-    <string name="compat_wechat_body">AMap und WeChat bevorzugen WLAN-/Funkzellen-Ortung gegenüber GPS (AMap springt nach ca. 10 s auf die echte Position zurück). Diese Option beschränkt die ausgewählte App auf reine GPS-Feinortung (unseren injizierten Test-Provider) und erzwingt einen Stopp, um zwischengespeicherte echte Koordinaten zu löschen. Danach die App erneut öffnen.</string>
+    <string name="compat_card_title">Ortungsquellen-Kompatibilität (ohne Root)</string>
+    <string name="compat_wechat_body">AMap, WeChat, QQ und DingTalk bevorzugen WLAN-/Funkzellen-Ortung gegenüber GPS (AMap springt nach ca. 10 s auf die echte Position zurück). Diese Option beschränkt die ausgewählte App auf reine GPS-Feinortung (unseren injizierten Test-Provider) und erzwingt einen Stopp, um zwischengespeicherte echte Koordinaten zu löschen. Danach die App erneut öffnen.</string>
     <string name="compat_note">Kein Root, kein Xposed: Shizuku (shizuku.rikka.app) installieren und unter Android 11+ über Wireless Debugging starten. Lehnt die App den Mock-Marker weiterhin ab, ist das eine Grenze des Root-freien Modus; verwende Hook- / Systemmodus.</string>
     <string name="compat_target_amap">AMap</string>
     <string name="compat_target_wechat">WeChat</string>
+    <string name="compat_target_qq">QQ</string>
+    <string name="compat_target_dingtalk">DingTalk</string>
     <string name="compat_shizuku_ready">Shizuku bereit (Shell-Rechte)</string>
     <string name="compat_shizuku_missing">Shizuku nicht erkannt</string>
     <string name="compat_shizuku_permission">Shizuku-Berechtigung erforderlich</string>

@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps MyHuanXing unfrozen while [MockProviderEngine] pushes
- * test-provider locations at high frequency (120 ms startup burst, then 300 ms continuous
+ * test-provider locations at high frequency (120 ms startup burst, then 200 ms continuous
  * injection with 120 ms recovery bursts).
  *
  * Developer mode has no LSPosed hook in the target app: its location only stays mocked while
@@ -124,7 +124,7 @@ class MockProviderService : Service() {
         super.onDestroy()
     }
 
-    /** Keeps the CPU awake so the 120-400 ms injection cadence is not stretched by deep sleep. */
+    /** Keeps the CPU awake so the 120-200 ms injection cadence is not stretched by deep sleep. */
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         val powerManager = getSystemService(PowerManager::class.java) ?: return

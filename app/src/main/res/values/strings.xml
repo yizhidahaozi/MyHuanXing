@@ -330,11 +330,13 @@
     <string name="target_apps_root_required">Relaunching a target app requires My幻行 to have root access. Please grant it in your root manager.</string>
     <string name="target_apps_auto_stopped">%1$s was force-stopped once; it will load the module on next launch</string>
     <string name="target_apps_auto_stop_skipped">Could not force-stop %1$s (%2$s). It will still be spoofed after its next restart</string>
-    <string name="compat_wechat_title">Location source compatibility (root-free)</string>
-    <string name="compat_wechat_body">AMap and WeChat location SDKs fuse Wi-Fi and cell triangulation over GPS (AMap can snap back to the real fix after ~10 s). Enable this to restrict the selected app to GPS fine location only (our injected test provider) and force-stop it to clear cached real fixes. Reopen the app afterwards.</string>
+    <string name="compat_card_title">Location source compatibility (root-free)</string>
+    <string name="compat_wechat_body">AMap, WeChat, QQ and DingTalk location SDKs fuse Wi-Fi and cell triangulation over GPS (AMap can snap back to the real fix after ~10 s). Enable this to restrict the selected app to GPS fine location only (our injected test provider) and force-stop it to clear cached real fixes. Reopen the app afterwards.</string>
     <string name="compat_note">No Root, no Xposed: install Shizuku (shizuku.rikka.app) and start it from Wireless debugging on Android 11+. If the app still rejects the mock flag on the GPS fix, root-free mode cannot bypass that check; use Hook / System mode instead.</string>
     <string name="compat_target_amap">AMap</string>
     <string name="compat_target_wechat">WeChat</string>
+    <string name="compat_target_qq">QQ</string>
+    <string name="compat_target_dingtalk">DingTalk</string>
     <string name="compat_shizuku_ready">Shizuku ready (shell privilege)</string>
     <string name="compat_shizuku_missing">Shizuku not detected</string>
     <string name="compat_shizuku_permission">Shizuku permission needed</string>

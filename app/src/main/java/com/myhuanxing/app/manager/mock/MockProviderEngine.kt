@@ -35,10 +35,10 @@ import com.myhuanxing.app.manager.log.RunLog
  *    Android's fusion layer ranks our test providers highest.
  *  - Keep an internal LocationListener attached (including passive) so LocationManagerService
  *    immediately flushes mLastLocation caches for every provider.
- *  - Burst 30 x 120 ms on start, then inject every 300 ms continuously; a detected real-location
- *    overwrite triggers an immediate refill plus a 12-shot recovery burst, rebuilding the provider
+ *  - Burst 40 x 120 ms on start, then inject every 200 ms continuously; a detected real-location
+ *    overwrite triggers an immediate refill plus a 20-shot recovery burst, rebuilding the provider
  *    only when it is actually missing/disabled or the overwrite persists.
- *  - Verify getLastKnownLocation every 500 ms across gps/network/fused: a non-mock fix or a fix
+ *  - Verify getLastKnownLocation every 300 ms across gps/network/fused: a non-mock fix or a fix
  *    >75 m away from the target means the real location won. Avoid needless remove/add cycles here,
  *    because the brief gap lets SDKs such as AMap cache the real fix for ~10 s.
  *  - Emit crisp GPS fix metadata (accuracy <= 3 m, elapsedRealtimeUncertaintyNanos,
@@ -58,11 +58,11 @@ object MockProviderEngine {
         "fused",
     )
 
-    private const val STARTUP_BURST_COUNT = 30
+    private const val STARTUP_BURST_COUNT = 40
     private const val BURST_INTERVAL_MS = 120L
-    private const val INJECT_INTERVAL_MS = 300L
-    private const val RECOVERY_BURST_COUNT = 12
-    private const val COVERAGE_CHECK_INTERVAL_MS = 500L
+    private const val INJECT_INTERVAL_MS = 200L
+    private const val RECOVERY_BURST_COUNT = 20
+    private const val COVERAGE_CHECK_INTERVAL_MS = 300L
     private const val COVERAGE_DISTANCE_METERS = 75.0
     private const val PROVIDER_REBUILD_COOLDOWN_MS = 2_000L
     private const val CONSECUTIVE_OVERWRITES_BEFORE_REBUILD = 3

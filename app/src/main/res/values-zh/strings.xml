@@ -326,11 +326,13 @@
     <string name="target_apps_root_required">重新启动目标应用需要 My幻行 拥有 Root 权限。请在您的 Root 管理器中授予该权限。</string>
     <string name="target_apps_auto_stopped">已强制停止 %1$s 一次，下次启动时将加载模块</string>
     <string name="target_apps_auto_stop_skipped">未能强制停止 %1$s（%2$s），下次自然重启后仍会生效</string>
-    <string name="compat_wechat_title">定位源兼容收敛（免 Root）</string>
-    <string name="compat_wechat_body">高德、微信等定位 SDK 会用 Wi-Fi / 基站网络定位覆盖 GPS（高德约 10 秒后可能弹回真实位置）。选择目标应用后执行，可将其限制为「仅 GPS 精确位置」（即我们注入的模拟定位）并强制停止以清掉旧位置缓存，之后重新打开该应用即可。</string>
+    <string name="compat_card_title">定位源兼容收敛（免 Root）</string>
+    <string name="compat_wechat_body">高德、微信、QQ、钉钉等定位 SDK 会用 Wi-Fi / 基站网络定位覆盖 GPS（高德约 10 秒后可能弹回真实位置）。选择目标应用后执行，可将其限制为「仅 GPS 精确位置」（即我们注入的模拟定位）并强制停止以清掉旧位置缓存，之后重新打开该应用即可。</string>
     <string name="compat_note">无需 Root、无需 Xposed：安装 Shizuku（shizuku.rikka.app），Android 11+ 通过无线调试启动即可。若应用仍主动拒绝带模拟标记的 GPS 定位，则属于免 Root 边界，需改用 Hook / 系统模式。</string>
     <string name="compat_target_amap">高德地图</string>
     <string name="compat_target_wechat">微信</string>
+    <string name="compat_target_qq">QQ</string>
+    <string name="compat_target_dingtalk">钉钉</string>
     <string name="compat_shizuku_ready">Shizuku 已就绪（shell 权限）</string>
     <string name="compat_shizuku_missing">未检测到 Shizuku</string>
     <string name="compat_shizuku_permission">需要 Shizuku 授权</string>

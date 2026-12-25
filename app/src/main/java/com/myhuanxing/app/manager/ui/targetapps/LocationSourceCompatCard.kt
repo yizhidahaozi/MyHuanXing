@@ -74,6 +74,8 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
         when (pkg) {
             ShizukuGate.AMAP_PACKAGE -> context.getString(R.string.compat_target_amap)
             ShizukuGate.WECHAT_PACKAGE -> context.getString(R.string.compat_target_wechat)
+            ShizukuGate.QQ_PACKAGE -> context.getString(R.string.compat_target_qq)
+            ShizukuGate.DINGTALK_PACKAGE -> context.getString(R.string.compat_target_dingtalk)
             else -> pkg
         }
     }
@@ -128,7 +130,7 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.compat_wechat_title),
+                        text = stringResource(R.string.compat_card_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium
                     )
@@ -172,19 +174,22 @@ fun LocationSourceCompatCard(onMessage: (String) -> Unit) {
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            Row {
-                ShizukuGate.COMPAT_TARGETS.forEach { pkg ->
-                    FilterChip(
-                        selected = pkg == selectedPkg,
-                        enabled = !busy,
-                        onClick = { selectedPkg = pkg },
-                        label = { Text(labelFor(pkg), style = MaterialTheme.typography.labelSmall) },
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+            // Chunked so four presets never overflow the card width on narrow screens.
+            ShizukuGate.COMPAT_TARGETS.chunked(2).forEach { rowTargets ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    rowTargets.forEach { pkg ->
+                        FilterChip(
+                            selected = pkg == selectedPkg,
+                            enabled = !busy,
+                            onClick = { selectedPkg = pkg },
+                            label = { Text(labelFor(pkg), style = MaterialTheme.typography.labelSmall) },
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row {
                 when (status) {
