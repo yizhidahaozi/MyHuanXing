@@ -38,6 +38,10 @@ object SpoofEngine {
     private val stateLock = Any()
     private var generation = 0L
 
+    /** Compat-target packages whose app-ops were changed by the automatic GPS-only fix. */
+    @Volatile
+    private var autoGpsOnlyPackages: List<String> = emptyList()
+
     private val isTestProviderMode: (String) -> Boolean =
         { mode -> mode == MODE_MOCK_PROVIDER }
 
@@ -91,6 +95,27 @@ object SpoofEngine {
         // Developer mode is root-free: no root-powered auto-relaunch of target apps happens
         // here. Apps that cache their first fix should be opened after the simulation starts,
         // or force-stopped manually from system settings before reopening.
+        //
+        // Root-free fix for location SDKs that fuse Wi-Fi/cell over our injected GPS (~10 s
+        // after launch on AMap): when Shizuku is ready, automatically restrict installed compat
+        // targets to GPS-only and force-stop them so cached real fixes are discarded. Restored
+        // automatically in stop(). Never touches anything if Shizuku is not available.
+        if (error == null && autoGpsOnlyPackages.isEmpty()) {
+            val shizukuStatus = ShizukuGate.status()
+            if (shizukuStatus == ShizukuGate.Status.READY) {
+                val restricted = ShizukuGate.applyGpsOnlyToInstalled(context)
+                autoGpsOnlyPackages = restricted
+                if (restricted.isNotEmpty()) {
+                    RunLog.i("Spoof", "auto gps-only applied: ${restricted.joinToString(",")}")
+                }
+            } else {
+                RunLog.i(
+                    "Spoof",
+                    "auto gps-only skipped: Shizuku status=$shizukuStatus; " +
+                        "use the Location Source Compatibility card or adb commands for AMap/WeChat",
+                )
+            }
+        }
         Result(error)
     }
 
@@ -99,6 +124,12 @@ object SpoofEngine {
         RunLog.i("Spoof", "stop")
         synchronized(stateLock) {
             generation++
+            val applied = autoGpsOnlyPackages
+            autoGpsOnlyPackages = emptyList()
+            if (applied.isNotEmpty()) {
+                ShizukuGate.restoreGpsOnly(applied)
+                RunLog.i("Spoof", "auto gps-only restored: ${applied.joinToString(",")}")
+            }
             MockProviderEngine.stop(context)
         }
     }

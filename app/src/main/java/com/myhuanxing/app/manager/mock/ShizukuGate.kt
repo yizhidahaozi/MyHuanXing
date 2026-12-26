@@ -62,12 +62,12 @@ object ShizukuGate {
     }
 
     /** Commands that force [pkg] to use GPS (fine location) only and clear its cached fix. */
-    fun gpsOnlyCommands(pkg: String): List<String> = listOf(
-        "cmd appops set $pkg android:coarse_location ignore",
-        "cmd appops set $pkg android:wifi_scan ignore",
-        "cmd appops set $pkg android:fine_location allow",
-        "am force-stop $pkg",
-    )
+    fun gpsOnlyCommands(pkg: String, forceStop: Boolean = true): List<String> = buildList {
+        add("cmd appops set $pkg android:coarse_location ignore")
+        add("cmd appops set $pkg android:wifi_scan ignore")
+        add("cmd appops set $pkg android:fine_location allow")
+        if (forceStop) add("am force-stop $pkg")
+    }
 
     /** Commands that restore the default network/Wi-Fi location sources for [pkg]. */
     fun restoreCommands(pkg: String): List<String> = listOf(
@@ -84,9 +84,40 @@ object ShizukuGate {
         context.packageManager.getApplicationInfo(pkg, 0).enabled
     }.getOrDefault(false)
 
-    fun applyGpsOnly(pkg: String): ShellResult = runAll(gpsOnlyCommands(pkg), "gps-only $pkg")
+    fun applyGpsOnly(pkg: String, forceStop: Boolean = true): ShellResult =
+        runAll(gpsOnlyCommands(pkg, forceStop), "gps-only $pkg")
 
     fun restore(pkg: String): ShellResult = runAll(restoreCommands(pkg), "restore $pkg")
+
+    /**
+     * Automatically restricts every installed compat target to GPS-only when Developer-mode
+     * spoofing starts. This is the root-free fix for SDKs (AMap/Tencent/Alibaba) that fuse
+     * Wi-Fi/cell triangulation over our injected GPS test provider ~10 s after launch.
+     *
+     * Returns the packages that were successfully restricted, so [restoreGpsOnly] can undo
+     * exactly those app-op changes when the spoofing session stops.
+     */
+    fun applyGpsOnlyToInstalled(context: Context, forceStop: Boolean = true): List<String> {
+        if (status() != Status.READY) return emptyList()
+        return COMPAT_TARGETS.filter { isPackageInstalled(context, it) }.filter { pkg ->
+            val result = applyGpsOnly(pkg, forceStop)
+            if (!result.ok) {
+                RunLog.w("Shizuku", "auto gps-only failed for $pkg: ${result.output}")
+            }
+            result.ok
+        }
+    }
+
+    /** Restores the app-op changes made by [applyGpsOnlyToInstalled]. */
+    fun restoreGpsOnly(packages: Collection<String>) {
+        if (status() != Status.READY) return
+        packages.forEach { pkg ->
+            val result = restore(pkg)
+            if (!result.ok) {
+                RunLog.w("Shizuku", "auto gps-only restore failed for $pkg: ${result.output}")
+            }
+        }
+    }
 
     private fun runAll(commands: List<String>, label: String): ShellResult {
         val outputs = mutableListOf<String>()

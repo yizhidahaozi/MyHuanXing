@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0.46 (versionCode 2050046)
+- **新增高德定位 SDK 专属 Hook，修复「假位置 ↔ 真实位置来回跳」**：此前只在系统 `Location` / `LocationManager` 层注入，而高德地图及内嵌高德 SDK 的应用走私有 `com.amap.api.location.AMapLocation`，并会用 Wi-Fi / 基站网络定位覆盖系统 GPS，导致蓝点在假点与真点之间反复跳变。现新增 `AMapLocationHook`：Hook `AMapLocationClient#setLocationListener` / `getLastKnownLocation` 与 `AMapLocationListener#onLocationChanged`，同时改写 `AMapLocation` 的经纬度缓存字段与 getter，按 GCJ-02 契约返回模拟坐标；所有运行模式均生效，无高德 SDK 时自动空转。
+
+## 2.5.0.45 (versionCode 2050045)
+- **免 Root 模式自动修复高德等 SDK 融合定位跳回**：启动开发者模式模拟时，若 Shizuku 已就绪，自动对已安装的高德地图 / 微信 / QQ / 钉钉施加 GPS-only 限制（`coarse_location=ignore`、`wifi_scan=ignore`、`fine_location=allow`）并强停清缓存，解决高德启动约 10 秒后用 Wi-Fi/基站融合覆盖注入 GPS 的问题；停止模拟时自动恢复原有 app-op，重复启动不会重复强停目标应用。未安装或未授权 Shizuku 时保持原行为并在运行日志中给出提示。
+
 ## 2.5.0.44 (versionCode 2050044)
 - **修复后台保活唤醒锁失效（日志暴露）**：运行日志里每次启动前台保活服务都报 `wakeLock acquire failed: SecurityException: ... android.permission.WAKE_LOCK`——清单漏声明 `WAKE_LOCK` 权限，导致免 Root 七层防御里的「唤醒锁防冻结」实际从未生效，深度休眠/待机时注入节奏会被系统拉长。现已补上 `android.permission.WAKE_LOCK`，`PARTIAL_WAKE_LOCK` 可正常持有（服务销毁时释放），200 ms 注入节奏在息屏下也能保持。
 

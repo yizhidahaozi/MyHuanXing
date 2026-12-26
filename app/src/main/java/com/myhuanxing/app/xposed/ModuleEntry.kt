@@ -6,6 +6,7 @@ import com.myhuanxing.app.data.MODE_MOCK_PROVIDER
 import com.myhuanxing.app.data.INJECTION_FAST
 import com.myhuanxing.app.data.INJECTION_TWO_STAGE
 import com.myhuanxing.app.data.REMOTE_PREFS_GROUP
+import com.myhuanxing.app.xposed.hooks.AMapLocationHook
 import com.myhuanxing.app.xposed.hooks.AppWifiHooks
 import com.myhuanxing.app.xposed.hooks.GnssApiHooks
 import com.myhuanxing.app.xposed.hooks.GnssNmeaApiHooks
@@ -52,6 +53,16 @@ class ModuleEntry : XposedModule() {
      */
     @Volatile
     private var tencentHookInstalled = false
+
+    /**
+     * Guards the AMap SDK compatibility hook separately from [hooksInstalled].
+     *
+     * AMap's private `AMapLocation` path exists in both Hook/System modes and Developer mode
+     * (where the system test provider cannot override AMap's Wi-Fi/cell fusion fix), so this
+     * hook is installed in every runtime mode. Idempotent per process, no-op without the SDK.
+     */
+    @Volatile
+    private var amapHookInstalled = false
 
     /**
      * Guards the mock-location flag mask separately from [hooksInstalled].
@@ -115,6 +126,7 @@ class ModuleEntry : XposedModule() {
         // but WeChat reads location through the private Tencent SDK, which the test-provider does
         // not reliably override. Fail-safe: the hook is a no-op unless spoofing is active.
         installTencentHook(param.classLoader, param.packageName)
+        installAmapHook(param.classLoader, param.packageName)
 
         // Mock-location flag masking is useful in every mode, including Developer mode where
         // the coordinate comes from the system test-provider but the Location still carries the
@@ -252,6 +264,21 @@ class ModuleEntry : XposedModule() {
             log(Log.INFO, TAG, "Installing Tencent location compat hook for $packageName")
             TencentLocationHook(this, classLoader, TAG).init()
             tencentHookInstalled = true
+        }
+    }
+
+    /**
+     * Installs the AMap SDK compatibility hook once per process, independent of runtime mode.
+     * Called from onPackageReady where the SDK classes are loaded; [amapHookInstalled] keeps it
+     * idempotent. No-op when the AMap SDK is absent.
+     */
+    private fun installAmapHook(classLoader: ClassLoader, packageName: String) {
+        if (amapHookInstalled) return
+        synchronized(this) {
+            if (amapHookInstalled) return
+            log(Log.INFO, TAG, "Installing AMap location compat hook for $packageName")
+            AMapLocationHook(this, classLoader, TAG).init()
+            amapHookInstalled = true
         }
     }
 
