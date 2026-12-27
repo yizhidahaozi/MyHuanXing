@@ -53,21 +53,25 @@ class MockProviderService : Service() {
         private var started = false
 
         /** Starts (or refreshes) the keep-alive foreground service. Never throws. */
-        fun start(context: Context) {
-            if (started) return
-            runCatching {
+        fun start(context: Context): Boolean {
+            if (started) return true
+            return runCatching {
                 ContextCompat.startForegroundService(
                     context.applicationContext,
                     Intent(context.applicationContext, MockProviderService::class.java)
                         .setAction(ACTION_START),
                 )
+                true
             }.onFailure {
                 RunLog.w(
                     "Service",
                     "startForegroundService failed: ${it.javaClass.simpleName}: ${it.message}",
                 )
-            }
+            }.getOrDefault(false)
         }
+
+        /** True only after onStartCommand has successfully entered foreground mode. */
+        fun isForegroundStarted(): Boolean = started
 
         /** Stops the keep-alive service when no test-provider session is running. */
         fun stop(context: Context) {
@@ -98,12 +102,12 @@ class MockProviderService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        started = true
         if (!startInForeground()) {
             started = false
             stopSelf()
             return START_NOT_STICKY
         }
+        started = true
         acquireWakeLock()
         if (intent == null) {
             // START_STICKY restart after the process was reclaimed: bring the test-provider
