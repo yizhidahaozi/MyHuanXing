@@ -45,7 +45,8 @@ import kotlin.math.roundToInt
  * the circle anywhere on screen (useful on large devices so it doesn't cover the map controls),
  * and its position is remembered for the lifetime of this composable. Colour communicates state:
  * green while spoofing is running (tap to stop), amber while idle (tap to start). When there is no
- * spoof target it is dimmed and non-interactive.
+ * spoof target it is dimmed but still tappable, so the caller can explain that a location must
+ * be picked first instead of leaving the user with a dead button.
  */
 @Composable
 internal fun DraggableToggleFab(
@@ -169,7 +170,10 @@ internal fun DraggableToggleFab(
                 )
                 .border(2.dp, ringColor, CircleShape)
                 .background(Brush.linearGradient(gradient), CircleShape)
-                .clickable(enabled = enabled, onClick = onClick),
+                // Always clickable: MapViewModel.togglePlaying() already shows the "pick a point
+                // on the map first" hint when idle without a target, and that hint was previously
+                // unreachable because the disabled button swallowed taps.
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Text(
