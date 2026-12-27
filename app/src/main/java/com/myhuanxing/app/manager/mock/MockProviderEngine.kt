@@ -208,8 +208,21 @@ object MockProviderEngine {
         // Keep this process unfrozen while the user is in a target app. Without a foreground
         // service the OS freezes MyHuanXing shortly after it leaves the screen, the push stops,
         // and the target app falls back to the real location within about a second.
-        MockProviderService.start(context.applicationContext)
-        Log.i(TAG, "Mock provider started at ${initial.latitude}, ${initial.longitude} on ${PROVIDERS.size} providers")
+        val serviceRequestAccepted = MockProviderService.start(context.applicationContext)
+        RunLog.i(
+            "Service",
+            "foreground service start request accepted=$serviceRequestAccepted",
+        )
+        if (!serviceRequestAccepted) {
+            stopInternal(context)
+            MockProviderService.stop(context)
+            return "Location providers started, but Android rejected the foreground-service request"
+        }
+        Log.i(
+            TAG,
+            "Mock provider started at ${initial.latitude}, ${initial.longitude}; " +
+                "enabledProviders=${addedProviders.joinToString()}",
+        )
         return null
     }
 
@@ -296,21 +309,28 @@ object MockProviderEngine {
         }.onFailure {
             RunLog.w("Provider", "$provider add failed: ${it.javaClass.simpleName}: ${it.message}")
         }.isSuccess
-        if (added) {
-            // Some OEM ROMs treat a newly added test provider as unavailable until status is set.
-            runCatching {
-                manager.setTestProviderStatus(
-                    provider,
-                    LocationProvider.AVAILABLE,
-                    null,
-                    System.currentTimeMillis(),
-                )
-                manager.setTestProviderEnabled(provider, true)
-            }.onFailure {
-                RunLog.w("Provider", "$provider enable failed: ${it.javaClass.simpleName}: ${it.message}")
-            }
+        if (!added) return false
+
+        // Registration alone is not readiness: status and enabled state must both succeed.
+        val enabled = runCatching {
+            manager.setTestProviderStatus(
+                provider,
+                LocationProvider.AVAILABLE,
+                null,
+                System.currentTimeMillis(),
+            )
+            manager.setTestProviderEnabled(provider, true)
+            manager.isProviderEnabled(provider)
+        }.onFailure {
+            RunLog.w("Provider", "$provider enable failed: ${it.javaClass.simpleName}: ${it.message}")
+        }.getOrDefault(false)
+
+        if (!enabled) {
+            RunLog.w("Provider", "$provider registered but is not enabled; rolling back")
+            removeProviderQuietly(manager, provider)
+            return false
         }
-        return added
+        return true
     }
 
     /** Keeps AOSP and passive last-known caches flushed while injecting. */
@@ -404,6 +424,7 @@ object MockProviderEngine {
         val elapsedNanos = SystemClock.elapsedRealtimeNanos()
 
         var delivered = 0
+        var gpsDelivered = false
         val failures = mutableListOf<String>()
         PROVIDERS.forEach { provider ->
             val location = buildLocation(provider, lat, lon, value, now, elapsedNanos)
@@ -416,7 +437,12 @@ object MockProviderEngine {
                     ok = runCatching { manager.setTestProviderLocation(provider, location) }.isSuccess
                 }
             }
-            if (ok) delivered++ else failures += "$provider=${providerFailureKind(manager, provider)}"
+            if (ok) {
+                delivered++
+                if (provider == LocationManager.GPS_PROVIDER) gpsDelivered = true
+            } else {
+                failures += "$provider=${providerFailureKind(manager, provider)}"
+            }
         }
         lastDelivered = delivered
         if (failures.size != lastFailureCount) {
@@ -428,8 +454,11 @@ object MockProviderEngine {
                 )
             }
         }
-        // Only GPS is required; a missing NETWORK/fused provider is a normal no-op on some ROMs.
-        return if (delivered == 0) "Injection failed: no test provider accepted the location" else null
+        // GPS is the required base provider; NETWORK/fused are optional on some ROMs.
+        if (!gpsDelivered) {
+            return "Injection failed: GPS test provider did not accept the location"
+        }
+        return null
     }
 
     /** Converts a picked coordinate into the system (WGS-84) datum. */
