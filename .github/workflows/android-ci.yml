@@ -43,6 +43,13 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "PATH=$SDK_ROOT/platform-tools:$PATH" >> "$GITHUB_PATH"
 
+      - name: Resolve version
+        id: version
+        run: |
+          version=$(sed -nE 's/^version=([0-9.]+).*/\1/p' app/src/main/resources/META-INF/xposed/module.prop | head -1)
+          test -n "$version"
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
@@ -50,7 +57,7 @@ jobs:
         run: ./gradlew lintDebug --stacktrace
 
       - name: Build release (includes R8 Gson keep guard)
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew assembleRelease -PappVersionName=${{ steps.version.outputs.name }} --stacktrace
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
@@ -58,3 +65,106 @@ jobs:
           name: app-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        run: |
+          version=$(sed -nE 's/^version=([0-9.]+).*/\1/p' app/src/main/resources/META-INF/xposed/module.prop | head -1)
+          test -n "$version"
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release APK
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release
+          path: release-apk
+
+      - name: Publish GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          if [ -f ".release-notes/${VERSION}.md" ]; then
+            cp ".release-notes/${VERSION}.md" /tmp/notes.md
+          else
+            awk -v ver="$VERSION" '
+              index($0, "## " ver " ") == 1 { flag = 1 }
+              flag && index($0, "## ") == 1 && index($0, "## " ver " ") != 1 { exit }
+              flag { print }
+            ' CHANGELOG.md > /tmp/notes.md
+          fi
+          if [ ! -s /tmp/notes.md ]; then
+            echo "## $VERSION" > /tmp/notes.md
+          fi
+          {
+            cat /tmp/notes.md
+            printf '\n> 本版本签名与 v2.5.0.32 起固定发布证书一致，可直接覆盖安装，设置不丢。\n'
+          } > /tmp/release-notes.md
+
+          apk=$(find release-apk -maxdepth 1 -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" "release-apk/MyHuanXing-${VERSION}-release.apk"
+
+          subject=$(git log -1 --pretty=%s)
+          summary=$(printf '%s' "$subject" | sed -E 's/^[a-zA-Z]+(\([^)]*\))?: //; s/ \(v[0-9.]+\)$//')
+          gh release create "$TAG" "release-apk/MyHuanXing-${VERSION}-release.apk" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "$TAG $summary" \
+            --notes-file /tmp/release-notes.md \
+            --latest
+
+      - name: Sync CHANGELOG
+        if: steps.check.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          if grep -q "^## ${VERSION} " CHANGELOG.md; then
+            echo "CHANGELOG already contains ${VERSION}"
+            exit 0
+          fi
+          if [ -f ".release-notes/${VERSION}.md" ]; then
+            notes=".release-notes/${VERSION}.md"
+          else
+            notes="/tmp/release-notes.md"
+          fi
+          {
+            cat "$notes"
+            printf '\n\n'
+            cat CHANGELOG.md
+          } > /tmp/CHANGELOG.new
+          mv /tmp/CHANGELOG.new CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "docs: 同步 ${VERSION} 更新日志"
+          git push origin HEAD:master
