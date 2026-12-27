@@ -66,6 +66,7 @@ object MockProviderEngine {
     private const val COVERAGE_DISTANCE_METERS = 75.0
     private const val PROVIDER_REBUILD_COOLDOWN_MS = 2_000L
     private const val CONSECUTIVE_OVERWRITES_BEFORE_REBUILD = 3
+    private const val FOREGROUND_START_TIMEOUT_MS = 5_000L
 
     /** Dedicated ticker thread so binder calls never run on the main looper. */
     private val handler = Handler(HandlerThread("MockProviderTicker").apply { start() }.looper)
@@ -108,6 +109,9 @@ object MockProviderEngine {
     private var lastCoverageCheckMillis = 0L
     private var keepAliveAttached = false
     private var activeProviders = emptyList<String>()
+
+    /** Invalidates delayed startup checks when a session is stopped or restarted. */
+    private var startupGeneration = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -154,6 +158,7 @@ object MockProviderEngine {
         // (new point, joystick frame, app restore) should not briefly drop the foreground
         // service that keeps this process alive once the user switches to the target app.
         stopInternal(context)
+        val startupGenerationForThisStart = startupGeneration
         tickCount = 0L
         lastFailureCount = 0
         burstRemaining = STARTUP_BURST_COUNT
@@ -216,8 +221,22 @@ object MockProviderEngine {
         if (!serviceRequestAccepted) {
             stopInternal(context)
             MockProviderService.stop(context)
-            return "Location providers started, but Android rejected the foreground-service request"
+            return "Android rejected the foreground-service start request"
         }
+        // startForegroundService() returning only means Android accepted the request. The
+        // service must still execute onStartCommand() and successfully call startForeground().
+        // Verify that asynchronously so we never block the main thread waiting for the service.
+        handler.postDelayed({
+            if (startupGeneration != startupGenerationForThisStart || !running) return@postDelayed
+            if (!MockProviderService.isForegroundStarted()) {
+                RunLog.e(
+                    "Service",
+                    "foreground service did not enter foreground within ${FOREGROUND_START_TIMEOUT_MS}ms; stopping provider session",
+                )
+                stopInternal(context.applicationContext)
+                MockProviderService.stop(context.applicationContext)
+            }
+        }, FOREGROUND_START_TIMEOUT_MS)
         Log.i(
             TAG,
             "Mock provider started at ${initial.latitude}, ${initial.longitude}; " +
@@ -244,6 +263,7 @@ object MockProviderEngine {
     @SuppressLint("MissingPermission")
     @Synchronized
     private fun stopInternal(context: Context) {
+        startupGeneration++
         running = false
         handler.removeCallbacks(tick)
         config = null
