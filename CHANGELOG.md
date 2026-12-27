@@ -1,3 +1,9 @@
+## 2.5.0.47 (versionCode 2050047)
+- **修复测试位置提供者注册与注入校验不严**：注册测试提供者后必须确认 `setTestProviderStatus(AVAILABLE)` 与 `setTestProviderEnabled(true)` 均成功且 `isProviderEnabled()` 为真，否则回滚移除该提供者并按失败处理，避免部分 OEM ROM 上提供者「已添加但不可用」却被当作就绪。
+- **注入结果以 GPS 为准**：一次推送必须成功写入 GPS 提供者，否则判定注入失败并写入运行日志；NETWORK / fused 提供者缺失仍视为可选，不再因其他提供者成功而掩盖 GPS 注入失败。
+- **前台保活服务启动状态可见并可校验**：`MockProviderService.start()` 返回系统是否接受启动请求，新增 `isForegroundStarted()` 仅在 `startForeground()` 真正成功后为真；引擎在启动 5 秒后异步核验前台服务是否进入前台，超时则自动停止模拟并记录日志；启动请求被拒时立即停止模拟并返回错误，服务只在真正进入前台后才标记为已启动。
+
+
 # Changelog
 
 ## 2.5.0.46 (versionCode 2050046)
